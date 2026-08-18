@@ -707,7 +707,8 @@ let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_path
         let mcx = Module.Standard.initctx in
         let mcx = Sm.add mule.core.name.core mule mcx in
         let mcx = Module.Save.complete_load ~clock:Clocks.parsing mcx in
-        Ok (normalize_modules mcx mule.core.name.core)
+        Clocks.start Clocks.elab ;
+        Ok (Std.finally Clocks.stop (normalize_modules mcx) mule.core.name.core)
     in
     match parse_it () with
     | Ok (mcx, mule) -> Ok (mcx, mule)

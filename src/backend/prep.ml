@@ -1833,7 +1833,11 @@ let prepare_obligation_with_effects ob fpout thyout record print =
     (lazy fp_ob, p, meths)
   end else begin
     let const_fp_ob =
-      lazy (Fingerprints.write_fingerprint (add_expr_level ob))
+      lazy begin
+        let ob = add_expr_level ob in
+        Timing.start Timing.fp_compute ;
+        Std.finally Timing.stop Fingerprints.write_fingerprint ob
+      end
     in
     let p = lazy (normalize_expand (Lazy.force const_fp_ob)
             fpout thyout record
