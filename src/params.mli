@@ -42,6 +42,7 @@ val spass_tptp: exec
 val eprover: exec
 val ls4: exec
 val no_fp: bool ref
+val prune_hidden: bool ref
 val nofp_sl: int ref
 val nofp_el: int ref
 val default_method: Method.t list ref
