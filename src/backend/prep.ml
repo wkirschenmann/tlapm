@@ -1322,6 +1322,83 @@ let elab_normalize_cached ob =
   slot := (raw, states);
   { ob with obl = { ob.obl with core = { context = outs ; active } } }
 
+let prune_context ob =
+  if not !Params.prune_hidden then ob else
+  (* Drop context hypotheses the obligation cannot reach.
+
+     After `expand_defs` has inlined the visible definitions, the obligation
+     still carries every hidden definition and fact imported by `INSTANCE` --
+     most of which a given goal never references.  This pass keeps only the
+     hypotheses transitively reachable, via de Bruijn references, from the goal
+     and the facts, and drops the rest, renumbering with the same
+     substitution machinery as `expand_defs`.
+
+     Only UNREFERENCED HIDDEN hypotheses are dropped, of two kinds: hidden
+     operator/pragma definitions (opaque declarations: when nothing
+     transitively refers to one, the backends never see it) and hidden facts
+     (a fact is hidden here only when the obligation does not cite it -- a
+     `BY`/`USE` citation marks it Visible during proof generation, before this
+     pass -- and the backend translations only assert visible facts, so an
+     unreferenced hidden fact is dead weight carried through every backend
+     encoding pass; dropping a premise can also never turn an unprovable
+     sequent provable).  Everything else is kept -- all declarations
+     (`Fresh`/`Flex`/`FreshTuply`), recursive/instance definitions, visible or
+     referenced hypotheses; un-analyzable hypotheses conservatively keep all
+     their predecessors.
+
+     Self-checking: a dropped slot is filled with a distinctive
+     `Opaque "__pruned__"`.  Because dropped hypotheses are unreachable, it
+     never appears in the result; a reachability bug would surface as that
+     opaque leaking into an obligation (a failing proof), never as a silent
+     miscompilation. *)
+  let sq = ob.obl.core in
+  let n = Deque.size sq.context in
+  if n = 0 then ob else begin
+    let arr = Array.of_list (Deque.to_list sq.context) in  (* arr.(0) = front *)
+    let keep = Array.make n false in
+    let mark m fv =
+      (* mark the positions referenced by free indices `fv` of a node whose
+         enclosing context has size `m` (de Bruijn index k -> position m - k) *)
+      Util.Coll.Is.iter
+        (fun k -> let pos = m - k in if pos >= 0 && pos < n then keep.(pos) <- true)
+        fv
+    in
+    let mark_all_before p = for q = 0 to p - 1 do keep.(q) <- true done in
+    (* seed: keep everything except hidden operator/pragma definitions and
+       hidden (uncited) facts *)
+    for p = 0 to n - 1 do
+      (match arr.(p).core with
+        | Defn ({core = (Operator _ | Bpragma _)}, _, Hidden, _) -> ()
+        | Fact (_, Hidden, _) -> ()
+        | _ -> keep.(p) <- true)
+    done;
+    (* the goal references hypotheses at any depth *)
+    mark n (Expr.Collect.fvs sq.active);
+    (* close: references point strictly front-ward, so one rear-to-front pass
+       reaches the transitive closure *)
+    for p = n - 1 downto 0 do
+      if keep.(p) then begin
+        match arr.(p).core with
+          | Defn ({core = Operator (_, e)}, _, _, _)
+          | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> mark p (Expr.Collect.fvs e)
+          | Fact (e, _, _) -> mark p (Expr.Collect.fvs e)
+          | Fresh (_, _, _, Bounded (dom, _)) -> mark p (Expr.Collect.fvs dom)
+          | Fresh _ | Flex _ | Defn ({core = Recursive _}, _, _, _) -> ()
+          | _ -> mark_all_before p
+      end
+    done;
+    (* rebuild: `bump s` under a kept hypothesis, `scons placeholder s` to drop *)
+    let rec fold s i kept cx = match Deque.front cx with
+      | None -> (s, kept)
+      | Some (h, hs) ->
+          if keep.(i) then fold (bump s) (i + 1) (Deque.snoc kept (app_hyp s h)) hs
+          else fold (scons (Opaque "__pruned__" @@ h) s) (i + 1) kept hs
+    in
+    let (s, context) = fold (shift 0) 0 Deque.empty sq.context in
+    let active = app_expr s sq.active in
+    { ob with obl = { ob.obl with core = { context ; active } } }
+  end
+
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
@@ -1454,6 +1531,11 @@ let normalize_expand ob fpout thyout record
             ~apply_lambdify ~enabled_axioms ~enabled_rewrites
             ~enabled_rules ~level_comparison
             ~used_identifiers in
+        (* NOTE: context pruning happens later, on the backend path only
+           (see `frontend_ob` in `ship`): the triviality check consumes this
+           function's result and discharges support obligations by finding a
+           fact -- hidden ones included -- equal to the goal, so pruning here
+           would lose those premises. *)
         (ob, true)
     with Failure msg ->
         (* `msg` is the message from soundness checks,
@@ -2220,15 +2302,20 @@ let ship ob fpout thyout record =
         | None -> Schedule.Immediate has_success
         | Some meth ->
            let frontend_ob =
+             (* Prune the context only on the backend path: it must happen
+                after every expansion (`expand_defs`, `Expr.Elab.normalize`,
+                the ENABLED/`\cdot` machinery) has introduced its references,
+                and after the triviality check, which can discharge a support
+                obligation from a hidden fact equal to the goal. *)
              match meth with
              (* The obligations sent to FOL backends are normalized using the
               * action frontend by default *)
              | Method.LS4 _ ->
                  lazy (Pltl.process_obligation
-                           (Lazy.force normalize_expand_ob))
+                           (prune_context (Lazy.force normalize_expand_ob)))
              | _ ->
                  lazy (Action.process_obligation
-                           (Lazy.force normalize_expand_ob))
+                           (prune_context (Lazy.force normalize_expand_ob)))
            in
            let tmo = !Params.backend_timeout *. !Params.timeout_stretch in
            print_obl_and_msg
