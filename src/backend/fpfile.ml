@@ -387,6 +387,17 @@ let dominates m1 m2 =
   && Float.abs (get_timeout m1) >= Float.abs (get_timeout m2)
 
 
+(* `--prune` changes the text sent to the provers, so a failure with it says
+   nothing about a run without it, and conversely.  The option is kept with
+   the version of tlapm. *)
+let prune_mark = " --prune"
+
+let run_version () =
+  Params.rawversion () ^ (if !Params.prune_hidden then prune_mark else "")
+
+let pruned version = Filename.check_suffix version prune_mark
+
+
 (* Arbitrary order on the methods, and inside each method the best result
    is greater. *)
 (* FIXME this is slightly broken (as was the previous code) because
@@ -395,8 +406,8 @@ let dominates m1 m2 =
    of a record.
  *)
 let order st1 st2 =
-  let (r1, d1, _, _, _) = st1 in
-  let (r2, d2, _, _, _) = st2 in
+  let (r1, d1, v1, _, _) = st1 in
+  let (r2, d2, v2, _, _) = st2 in
   match r1, r2 with
   | Triv, Triv -> 0
   | Triv, _ -> 1
@@ -409,7 +420,7 @@ let order st1 st2 =
      | RInt, _ -> -1
      | _, RInt -> 1
      | RSucc, RSucc -> compare (get_timeout m2) (get_timeout m1)
-     | RFail _, RFail _ when same_budget m1 m2 ->
+     | RFail _, RFail _ when same_budget m1 m2 && pruned v1 = pruned v2 ->
         compare (Float.abs (get_timeout m1)) (Float.abs (get_timeout m2))
      | RFail _, RFail _ -> compare d1 d2  (* keep the latest *)
      end
@@ -525,7 +536,7 @@ let fp_writes
       (
           st6_to_Vx result,  (* : status_type6 *)
           date_to_Vx date,  (* = date *)
-          Params.rawversion (),  (* : string = `tlapm` version *)
+          run_version (),  (* : string = `tlapm` version *)
           zv,  (* : string = `zenon` version *)
           iv  (* : string = `isabelle` version *)
       )
@@ -1017,7 +1028,7 @@ let query fp meth =
   let m = meth_to_Vx meth in
   try
     let l = record_to_list (Hashtbl.find !fptbl (fp_to_Vx fp)) in
-    let f (dom, others) (st, _, _, _, _) =
+    let f (dom, others) (st, _, version, _, _) =
       match st with
       | Triv -> (dom, others)
       | NTriv (_, m2) when prover_of_method m2 <> prover_of_method m ->
@@ -1025,7 +1036,7 @@ let query fp meth =
       | NTriv (RSucc, m2) -> (* FIXME success dominates shorter timeout *)
          (st :: dom, others)
       | NTriv (RFail _, m2) ->
-         if dominates m2 m
+         if pruned version = !Params.prune_hidden && dominates m2 m
          then (st :: dom, others)
          else (dom, others)
       | NTriv (RInt, _) -> (dom, others)
