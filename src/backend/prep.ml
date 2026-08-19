@@ -1417,6 +1417,44 @@ let normalize_expr ob =
             let expr = Expr.Elab.normalize cx expr in
             Expr.Levels.rm_expr_level cx expr in
         obl_from_expr expr ob
+      end else if Sys.getenv_opt "TLAPM_CHECK_ELABCACHE" <> None then begin
+        (* Differential oracle: run BOTH the cached fold and the original
+           whole-sequent normalization on every obligation and compare
+           the resulting terms structurally (not their print).  Any
+           divergence is fatal and locates the obligation.  Validation
+           mode only — twice the normalization cost. *)
+        let cached = elab_normalize_cached ob in
+        let whole =
+          let cx = Deque.empty in
+          let expr = Expr.Elab.normalize cx (expr_from_obl ob) in
+          obl_from_expr (Expr.Levels.rm_expr_level cx expr) ob in
+        let eq =
+          Expr.Eq.expr
+            (noprops (Expr.T.Sequent cached.obl.core))
+            (noprops (Expr.T.Sequent whole.obl.core)) in
+        (* [Expr.Eq] ignores properties, so compare the level
+           annotations separately (issue #355: none may survive). *)
+        let count_levels sq =
+          let n = ref 0 in
+          let tick w = if Expr.Levels.has_level w then incr n in
+          let visitor = object
+            inherit [unit] Expr.Visit.iter as super
+            method! expr scx e = tick e; super#expr scx e
+            method! hyp scx h = tick h; super#hyp scx h
+            method! defn scx d = tick d; super#defn scx d
+          end in
+          ignore (visitor#sequent ((), Deque.empty) sq);
+          !n in
+        let eq = eq && count_levels cached.obl.core
+                       = count_levels whole.obl.core in
+        if not eq then begin
+          Util.eprintf ~at:ob.obl
+            "TLAPM_CHECK_ELABCACHE: cached normalization diverges from \
+             the whole-sequent one on obligation %d"
+            (Option.default (-1) ob.id);
+          failwith "Backend.Prep.elab_normalize_cached: oracle mismatch"
+        end;
+        cached
       end else
         elab_normalize_cached ob
     in
