@@ -24,6 +24,10 @@ val kind_to_level: kind -> int
 
 class virtual ['s] _rm_expr_level : ['s] E_visit.map_visible_hyp
 
+(* The visitor behind [compute_level], exposed so that Backend.Prep can
+   fold a context hypothesis by hypothesis with a prefix cache. *)
+class virtual ['s] level_computation : ['s] E_visit.map
+
 val compute_level: ctx -> expr -> expr
 val rm_expr_level: ctx -> expr -> expr
 

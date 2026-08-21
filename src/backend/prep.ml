@@ -1322,6 +1322,82 @@ let prune_context ob =
     { ob with obl = { ob.obl with core = { context ; active } } }
   end
 
+(* Cross-obligation prefix cache for the normalization step of
+   [normalize_expr], i.e. `Expr.Elab.normalize` followed by
+   `Expr.Levels.rm_expr_level` (the stale-level clearing of issue #355),
+   same principle as [expand_defs_cached]: consecutive obligations share
+   a long physically-identical (==) context prefix, and all three passes
+   visit hypotheses left to right with a state that only ever grows (the
+   scx of each pass's already-visited prefix), so the visit can resume
+   after the shared prefix instead of re-processing all of it.
+   Checkpoint [i] stores, after the first [i] hypotheses, the scx of the
+   let pass, of the except pass and of the level-clearing pass, and the
+   final output hypotheses.
+
+   The except pass runs only when the whole sequent is non-temporal
+   (decided on the input sequent, as `Expr.Elab.normalize` does), so
+   temporal and non-temporal obligations resume from separate slots.
+
+   Equivalence with
+   [rm_expr_level cx (Expr.Elab.normalize cx (Sequent sq))], cx empty:
+   [normalize] applies the let pass to the whole sequent, then (if
+   non-temporal) the except pass to its result; [rm_expr_level] then
+   visits the result.  Each visitor's sequent case folds the hypotheses
+   through [#hyp], threading its own scx, then visits the active with
+   the full scx.  Interleaving the passes per hypothesis is the same
+   computation: the input of pass k at position i (the output of pass
+   k-1 for hypothesis i) and its scx (pass k's own threaded state over
+   [0..i)) do not depend on the interleaving.  The pass order is the
+   upstream one (let, then except, then level clearing).  Under
+   [--debug noprepcache] the uncached upstream code runs instead. *)
+let rm_level_visitor = object
+  inherit [unit] Expr.Levels._rm_expr_level
+end
+
+let elab_cache :
+    (bool * Expr.T.hyp array
+     * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
+  = ref (true, [||], [||])
+
+let elab_normalize_cached ob =
+  let sq = ob.obl.core in
+  let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let (cnte, craw, cstates) = !elab_cache in
+  let m = if cnte = nte then min n (Array.length craw) else 0 in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let empty4 = (Deque.empty, Deque.empty, Deque.empty, Deque.empty) in
+  let states = Array.make (n + 1) empty4 in
+  (* when [m = 0], [l = 0] and only the empty checkpoint 0 is used *)
+  if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+  let rec fold i ((lcx, ecx, rcx, outs) as st) =
+    if i = n then st
+    else begin
+      let ((), lcx), h = Expr.Elab.let_normalize_hyp ((), lcx) raw.(i) in
+      let (h, ecx) =
+        if nte then
+          let ((), ecx), h = Expr.Elab.except_normalize_hyp ((), ecx) h in
+          (h, ecx)
+        else (h, ecx)
+      in
+      let ((), rcx), h = rm_level_visitor#hyp ((), rcx) h in
+      let st = (lcx, ecx, rcx, Deque.snoc outs h) in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (lcx, ecx, rcx, outs) = fold l states.(l) in
+  let active = Expr.Elab.let_normalize ((), lcx) sq.active in
+  let active = if nte then Expr.Elab.except_normalize ((), ecx) active
+               else active in
+  let active = rm_level_visitor#expr ((), rcx) active in
+  elab_cache := (nte, raw, states);
+  { ob with obl = { ob.obl with core = { context = outs ; active } } }
+
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
@@ -1333,12 +1409,17 @@ let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
         "before `Expr.Elab.normalize`:\n");
-    let expr: Expr.T.expr =
-        let expr = expr_from_obl ob in
-        let cx = Deque.empty in
-        let expr = Expr.Elab.normalize cx expr in
-        Expr.Levels.rm_expr_level cx expr in
-    let ob = obl_from_expr expr ob in
+    let ob =
+      if Params.debugging "noprepcache" then begin
+        let expr: Expr.T.expr =
+            let expr = expr_from_obl ob in
+            let cx = Deque.empty in
+            let expr = Expr.Elab.normalize cx expr in
+            Expr.Levels.rm_expr_level cx expr in
+        obl_from_expr expr ob
+      end else
+        elab_normalize_cached ob
+    in
     print_obl_and_msg ob "Proof obligation after `Expr.Elab.normalize`:\n";
     ob
 
@@ -1923,11 +2004,14 @@ let add_expr_level_nocache ob =
     | _ -> assert false
 
 (* Cross-obligation cache for [add_expr_level], same principle as
-   [expand_defs_cached]: [Expr.Levels.level_computation] is a [Visit.map], so
-   the annotated form of a hypothesis is a pure function of the raw hypothesis
-   and of the annotated hypotheses preceding it ([Visit.map#hyps] adjoins the
-   *mapped* hypothesis), and the annotated prefix cached from the previous
-   obligation can be reused for the physically shared (==) part of the context.
+   [expand_defs_cached]: [Expr.Levels.level_computation] is a [Visit.map]
+   whose [#hyps] fold threads its own scx, so both the annotated form of a
+   hypothesis and the scx after it are pure functions of the raw hypothesis
+   and of the scx before it.  Checkpoint [i] stores, after the first [i]
+   hypotheses, the threaded scx and the annotated output hypotheses (they
+   differ: [level_computation#hyp] adjoins the hypothesis *before* tagging
+   it with its own level, and returns the tagged one), and the visit
+   resumes after the physically shared (==) prefix of the context.
 
    Equivalence with [add_expr_level_nocache]: that function feeds the sequent
    through [level_computation#expr], whose [Sequent] case is
@@ -1935,13 +2019,19 @@ let add_expr_level_nocache ob =
    (mirrored here), plus a level annotation on the *outer* sequent node, which
    [add_expr_level_nocache] discards (it keeps only the inner sequent).  The
    per-node level memo ([exprlevel_cache]) is keyed on the physical identity of
-   the context, so it answers identically for the reused prefix.
+   the elements of the context, which are the same objects on both paths.
 
    Reusing the annotated hypotheses also keeps the context physically shared
    across obligations downstream, which is what makes [expand_defs_cached] and
    [elab_normalize_cached] effective: [level_computation] rebuilds every node,
    so without this cache no two obligations would share a hypothesis. *)
-let level_cache : (Expr.T.hyp array * Expr.T.hyp list) ref = ref ([||], [])
+let level_visitor = object
+  inherit [unit] Expr.Levels.level_computation
+end
+
+let level_cache :
+    (Expr.T.hyp array * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
+  = ref ([||], [||])
 
 let add_expr_level ob =
   if Params.debugging "noprepcache" then add_expr_level_nocache ob
@@ -1949,27 +2039,25 @@ let add_expr_level ob =
     let sq = ob.obl.core in
     let raw = Array.of_list (Deque.to_list sq.context) in
     let n = Array.length raw in
-    let (craw, cann) = !level_cache in
+    let (craw, cstates) = !level_cache in
     let m = min n (Array.length craw) in
     let l = ref 0 in
     while !l < m && raw.(!l) == craw.(!l) do incr l done;
     let l = !l in
-    let rec take k lst =
-      if k = 0 then []
-      else match lst with
-        | x :: xs -> x :: take (k - 1) xs
-        | [] -> assert false
+    let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
+    if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+    let rec fold i ((cx, outs) as st) =
+      if i = n then st
+      else begin
+        let ((), cx), h = level_visitor#hyp ((), cx) raw.(i) in
+        let st = (cx, Deque.snoc outs h) in
+        states.(i + 1) <- st;
+        fold (i + 1) st
+      end
     in
-    let ann_prefix = take l cann in
-    let visitor = object
-      inherit [unit] Expr.Levels.level_computation
-    end in
-    let scx = ((), Deque.of_list ann_prefix) in
-    let suffix = Deque.of_list (Array.to_list (Array.sub raw l (n - l))) in
-    let (scx, ann_suffix) = visitor#hyps scx suffix in
-    let context = Deque.append (Deque.of_list ann_prefix) ann_suffix in
-    let active = visitor#expr scx sq.active in
-    level_cache := (raw, Deque.to_list context);
+    let (cx, context) = fold l states.(l) in
+    let active = level_visitor#expr ((), cx) sq.active in
+    level_cache := (raw, states);
     {ob with obl = { context ; active } @@ ob.obl}
   end
 
