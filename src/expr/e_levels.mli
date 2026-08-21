@@ -27,6 +27,7 @@ class virtual ['s] _rm_expr_level : ['s] E_visit.map_visible_hyp
 (* The visitor behind [compute_level], exposed so that Backend.Prep can
    fold a context hypothesis by hypothesis with a prefix cache. *)
 class virtual ['s] level_computation : ['s] E_visit.map
+val reset_caches: unit -> unit
 (* Empty every level-cache cell filled since the previous call, so the
    per-node memoization cannot pin query contexts beyond one obligation.
    Call between independent query bursts (e.g. per prepared obligation). *)
