@@ -2096,7 +2096,25 @@ let add_expr_level ob =
     let (cx, context) = fold l states.(l) in
     let active = level_visitor#expr ((), cx) sq.active in
     level_cache := (raw, states);
-    {ob with obl = { context ; active } @@ ob.obl}
+    let res = {ob with obl = { context ; active } @@ ob.obl} in
+    if Sys.getenv_opt "TLAPM_CHECK_LEVELCACHE" <> None then begin
+      (* Differential oracle for this cache, validation mode only: the
+         fingerprint reads the level annotations, so equal fingerprints
+         (plus structural equality) mean equal annotated obligations. *)
+      let whole = add_expr_level_nocache ob in
+      let ok =
+        Expr.Eq.expr (noprops (Expr.T.Sequent res.obl.core))
+                     (noprops (Expr.T.Sequent whole.obl.core))
+        && Fingerprints.fingerprint res = Fingerprints.fingerprint whole in
+      if not ok then begin
+        Util.eprintf ~at:ob.obl
+          "TLAPM_CHECK_LEVELCACHE: cached level annotation diverges from \
+           the uncached one on obligation %d"
+          (Option.default (-1) ob.id);
+        failwith "Backend.Prep.add_expr_level: oracle mismatch"
+      end
+    end;
+    res
   end
 
 let is_success st =
