@@ -2246,6 +2246,9 @@ let ship ob fpout thyout record =
   begin try
     let const_fp_ob, p, meths = prepare_obligation_with_effects ob fpout thyout record true in
     let prep_meth m =
+      (* the tasks are prepared before any of them runs: empty the level
+         cache again when this one runs (see above) *)
+      Expr.Levels.reset_caches ();
       let ob = Lazy.force const_fp_ob in
       let m = Method.scale_time m !Params.timeout_stretch in
         (* retrieve results from fingerprints file *)
