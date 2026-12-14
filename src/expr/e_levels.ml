@@ -203,9 +203,14 @@ let get_cached_level e =
    anyway. *)
 let filled_caches : elcache ref list ref = ref []
 
+(* the [Deque.index]es of [level_computation]'s [Ix] case (see [ix_locate]) *)
+let ix_indexes : E_t.hyp Deque.index list ref = ref []
+
 let reset_caches () =
   List.iter (fun r -> r := ELCache_empty) !filled_caches;
-  filled_caches := []
+  filled_caches := [];
+  (* each index holds the whole context it was built on *)
+  ix_indexes := []
 
 (* Scoped release: [cache_mark ()] before a query burst, [cache_release m]
    after it empties the cells filled since the mark (cells filled earlier
@@ -255,7 +260,6 @@ could have exponential complexity.
    contexts make both operations constant-time on any context that extends
    one of them by sharing its cells (as [snoc] and [first_n] do).  The
    results are the same elements and prefixes as the list walks. *)
-let ix_indexes : E_t.hyp Deque.index list ref = ref []
 let ix_max_indexes = 4
 (* validation mode: check every indexed lookup against the list walk *)
 let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None

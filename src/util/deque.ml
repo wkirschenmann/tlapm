@@ -247,19 +247,17 @@ let equal cmp q1 q2 =
 type 'a index = {
   ib : 'a dq ;
   ifront : 'a array ;        (* ifront.(p) = List.nth ib.front p *)
-  irear : 'a array ;         (* irear.(j) = List.nth ib.rear j *)
   itails : 'a list array ;   (* itails.(j) = drop j ib.rear, j = 0..rlen *)
 }
 
 let make_index q =
-  let irear = Array.of_list q.rear in
   let itails = Array.make (q.rlen + 1) [] in
   let rec fill j l =
     itails.(j) <- l ;
     match l with [] -> () | _ :: l -> fill (j + 1) l
   in
   fill 0 q.rear ;
-  { ib = q ; ifront = Array.of_list q.front ; irear ; itails }
+  { ib = q ; ifront = Array.of_list q.front ; itails }
 
 let index_base ix = ix.ib
 
@@ -290,7 +288,8 @@ let nth_back_ix ix (m, j) q n =
   else if n < m then Some (List.nth q.rear n)
   else begin
     let k = j + (n - m) in
-    if k < ix.ib.rlen then Some ix.irear.(k)
+    if k < ix.ib.rlen then
+      (match ix.itails.(k) with x :: _ -> Some x | [] -> assert false)
     else
       (* in [front]: backwards distance from the end of [front] *)
       Some ix.ifront.(q.flen - 1 - (k - ix.ib.rlen))

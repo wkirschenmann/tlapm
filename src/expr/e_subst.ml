@@ -166,18 +166,24 @@ and app_ix s n =
      constructing only the terminal value from `n` is equivalent.  On
      deep `Cons` spines (e.g. the single-pass expand_defs substitution)
      this removes one allocation per spine step. *)
-  let rec go s i = match s with
-    | Shift m -> Ix (m + i) @@ n
-    | Cons (op, _) when i = 1 -> op.core @@ n  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
-    | Cons (_, s) -> go s (i - 1)  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
-    | Compose (ss, tt) -> app_expr ss (go tt i)
-      (* `app_ix` returns `Ix` so could call `app_ix` directly,
-      instead of `app_expr` *)
-    | Bump (k, _) when i <= k -> Ix i @@ n
-    | Bump (k, ss) -> app_expr (Shift k) (go ss (i - k))
-      (* could call `app_ix` directly, instead of `app_expr` *)
+  (* [go s i k] = [app_expr (Shift k) (app_ix s (i @@ n))]: the shifts of
+     the [Bump] layers crossed on the way down are accumulated in [k] and
+     applied once to the result, instead of once per layer (which rebuilt
+     a substituted definition body at every [Bump] it crossed: shifts
+     compose by adding, [Shift a] after [Shift b] is [Shift (a + b)]). *)
+  (* [k < 0]: no [Bump] crossed (no shift at all, not even [Shift 0],
+     which [app_expr] would apply, normalizing applications) *)
+  let shifted k e = if k < 0 then e else app_expr (Shift k) e in
+  let add k j = if k < 0 then j else k + j in
+  let rec go s i k = match s with
+    | Shift m -> Ix (m + i + max k 0) @@ n
+    | Cons (op, _) when i = 1 -> shifted k (op.core @@ n)  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
+    | Cons (_, s) -> go s (i - 1) k  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
+    | Compose (ss, tt) -> shifted k (app_expr ss (go tt i (-1)))
+    | Bump (j, _) when i <= j -> Ix (i + max k 0) @@ n
+    | Bump (j, ss) -> go ss (i - j) (add k j)
   in
-  go s n.core
+  go s n.core (-1)
 
 and app_defn s d =
   { d with core = app_defn_ s d.core }
