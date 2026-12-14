@@ -1602,6 +1602,80 @@ let get_val_from_id cx n =
         "unknown bound variable"
 
 
+(* Positional lookups in large contexts.
+
+   [hyp_nth_back cx k] = [Deque.nth ~backwards:true cx k] and
+   [cx_front cx n] = [Deque.first_n cx (Deque.size cx - n)] walk [k] or
+   [n] list cells, and module contexts hold thousands of hypotheses.  A
+   few [Deque.index]es over recently seen large contexts answer instead,
+   for every context that extends one of them by sharing its cells (see
+   deque.ml).  An index is extended, as a new version, when a context has
+   grown far above it.  The results are the same elements and prefixes.
+
+   TLAPM_CHECK_DEQUEIX=1 compares each answer with the list walk. *)
+let ix_small = 32          (* walk at most this many cells *)
+let ix_min_size = 256      (* do not index smaller contexts *)
+let ix_reach = 4096        (* longest walk to find an index to extend *)
+let ix_max_indexes = 4
+let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None
+let ix_indexes : hyp Deque.index list ref = ref []
+
+let reset_ix_indexes () = ix_indexes := []
+
+let ix_keep ix =
+  let rec keep k = function
+    | [] -> []
+    | x :: xs -> if k = 0 then [] else x :: keep (k - 1) xs in
+  ix_indexes := ix :: keep (ix_max_indexes - 1) !ix_indexes
+
+(* an index and a location of [cx] in it, walking at most [ix_small]
+   cells; or [None] for a small context *)
+let ix_locate cx =
+  let rec find walk = function
+    | [] -> None
+    | ix :: rest ->
+        begin match Deque.index_locate ix cx walk with
+        | Some loc -> Some (ix, loc)
+        | None -> find walk rest
+        end
+  in
+  match find ix_small !ix_indexes with
+  | Some _ as r -> r
+  | None ->
+      if Deque.size cx < ix_min_size then None
+      else begin
+        let ix = match find ix_reach !ix_indexes with
+          | Some (ix, loc) -> Deque.index_extend ix loc cx
+          | None -> Deque.make_index cx
+        in
+        ix_keep ix ;
+        (* [cx] is indexed in [ix]: its location walks no cell *)
+        match Deque.index_locate ix cx 0 with
+        | Some loc -> Some (ix, loc)
+        | None -> assert false
+      end
+
+let hyp_nth_back cx k =
+  let walk () = Deque.nth ~backwards:true cx k in
+  if k < ix_small then walk ()
+  else match ix_locate cx with
+    | None -> walk ()
+    | Some (ix, loc) ->
+        let r = Deque.nth_back_ix ix loc cx k in
+        if ix_check && (match r, walk () with
+            | Some a, Some b -> a != b
+            | None, None -> false
+            | _ -> true) then
+          failwith "Expr.T.hyp_nth_back: index mismatch" ;
+        r
+
+let get_hyp_from_id cx n =
+  (* = [get_val_from_id cx n] *)
+  match hyp_nth_back cx (n - 1) with
+  | Some e -> e
+  | None -> failwith "unknown bound variable"
+
+
 let name_of_ix
         (index: int)
         (cx: ctx):
@@ -1737,8 +1811,15 @@ let print_cx cx =
 let cx_front cx n =
     (* Omit `n` last elements of deque `cx`. *)
     let k = (Deque.size cx) - n in
-    let new_cx = Deque.first_n cx k in
-    new_cx
+    let walk () = Deque.first_n cx k in
+    if n <= ix_small then walk ()
+    else match ix_locate cx with
+      | None -> walk ()
+      | Some (ix, loc) ->
+          let r = Deque.first_n_ix ix loc cx k in
+          if ix_check && not (Deque.equal (==) r (walk ())) then
+            failwith "Expr.T.cx_front: index mismatch" ;
+          r
 
 
 let scx_front scx n =
