@@ -51,6 +51,11 @@ let location ?(cap=true) lw = match query_locus lw with
   | Some loc -> string_of_locus ~cap:cap loc
 
 
+(* Incremented by every message printer that is not a [Util] formatter
+   ([Errors], toolbox messages): lets `Module.Elab` know that a stretch of
+   elaboration printed something it cannot replay. *)
+let output_epoch = ref 0
+
 let err_formatter = ref Format.err_formatter
 let std_formatter = ref Format.std_formatter
 let redirect_stderr fmt = err_formatter := fmt

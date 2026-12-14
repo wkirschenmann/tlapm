@@ -43,6 +43,11 @@ end
 
 val redirect_stderr : Format.formatter -> unit
 val redirect_stdout : Format.formatter -> unit
+val err_formatter : Format.formatter ref
+val std_formatter : Format.formatter ref
+val output_epoch : int ref
+(* Incremented by message printers that do not go through the [Util]
+   formatters ([Errors], toolbox messages). *)
 
 val sprintf :
   ?debug:string -> ?at:('a wrapped) -> ?prefix:string -> ?nonl:unit ->
