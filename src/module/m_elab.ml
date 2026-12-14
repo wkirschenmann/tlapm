@@ -1335,6 +1335,7 @@ let assert_module_exists name mcx mu =
 
 (* is_anon = false => not yet anonymised *)
 let rec normalize mcx cx m =
+  let lvmark = Expr.Levels.cache_mark () in
   let origbody = m.core.body in
   let prefix = ref Deque.empty in
   let emit mu = prefix := Deque.snoc !prefix mu in
@@ -1553,6 +1554,11 @@ let rec normalize mcx cx m =
         end
   in
   let _cx = spin mcx cx (List.map (fun x -> x, false) m.core.body) in
+  (* The level-cache cells filled while elaborating this module each pin
+     the context of their query (whole module contexts here), and nothing
+     reads them once the module is elaborated; release them so that they
+     do not accumulate across the modules of a run. *)
+  Expr.Levels.cache_release lvmark ;
     Util.eprintf ~debug:"noprinting" "%a"
         (fun fmt cx -> ignore (
             Expr.Fmt.pp_print_sequent (Deque.empty, Ctx.dot) fmt cx))

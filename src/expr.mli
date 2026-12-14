@@ -884,6 +884,9 @@ module Levels: sig
         expr -> unit
     val kind_to_level:
         kind -> int
+    type cache_mark
+    val cache_mark: unit -> cache_mark
+    val cache_release: cache_mark -> unit
     val reset_caches:
         unit -> unit
 
