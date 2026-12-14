@@ -439,7 +439,7 @@ and fmt_apply (hx, vx as cx) op args = match op.core, args with
           fprintf ff "@[<h>@<1>%s%a@<1>%s@]"
             "<[" (pp_print_expr cx) e "]>"
       end
-  | _ ->
+  | (Ix _ | Opaque _ | Internal _), _ ->
       let top = match op.core with
         | Ix n ->
             let id =
@@ -464,12 +464,7 @@ and fmt_apply (hx, vx as cx) op args = match op.core, args with
               else { top with Optable.name = "?" ^ top.Optable.name }
         | Internal b ->
             Optable.standard_form b
-        | _ ->
-            Util.eprintf ~at:op
-              "Cannot print this (con: %d):@\n  @[%a@]@."
-              (Property.unsafe_con op)
-              (pp_print_expr cx) op ;
-            failwith "impossible"
+        | _ -> assert false
       in
       begin
         if List.length args = 0 then
@@ -527,6 +522,18 @@ and fmt_apply (hx, vx as cx) op args = match op.core, args with
                   top.Optable.name ^ "`, with " ^
                   (string_of_int (List.length args)) ^ " arguments.\n");
               failwith "`Expr.Fmt`: arity mismatch"
+      end
+  | _, _ ->
+      (* The operator is an expression, not a name.  For example, the
+         prime of a defined operator that is applied to constant arguments
+         is [(F')(c)] once [Action] has commuted the prime inside
+         [(F(c))'].  Parenthesize the operator, so that the text is not
+         ambiguous: [Coalesce] hashes this text to name subexpressions. *)
+      Fu.Atm begin
+        fun ff ->
+          fprintf ff "@[<b2>(%a)@[<b1>(%a)@]@]"
+            (pp_print_expr cx) op
+            (pp_print_delimited (pp_print_expr cx)) args
       end
 
 and fmt_bounds cx bs =
