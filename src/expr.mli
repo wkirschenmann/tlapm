@@ -830,6 +830,8 @@ end
 module Anon: sig
     open T
     val hyp_is_named: string -> hyp -> bool
+    val find_named: hyp Deque.dq -> string -> (int * hyp) option
+    val mem_named: hyp Deque.dq -> string -> bool
     class anon: [string list] Visit.map
     val anon: anon
 end
