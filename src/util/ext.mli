@@ -69,6 +69,7 @@ end
 
 module Std : sig
   val unique : unit -> int
+  val unique_count : unit -> int
   val input_file : ?bin:bool -> string -> string
   val input_list : in_channel -> string list
   val input_all : ?bsize:int -> in_channel -> string
