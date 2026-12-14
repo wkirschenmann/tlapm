@@ -329,3 +329,27 @@ let extension base q =
       split m q.rear []
     end
   end
+
+(* [extension_among bases q maxwalk] = [Some (k, xs)] when [q] is
+   [bases.(k)] followed by [xs] (oldest first), as for [extension], with
+   at most [maxwalk] cells in [xs]; the base with the fewest such cells
+   is chosen.  [None] otherwise.  [q]'s [rear] is walked once, and each
+   cell is compared with the [rear] of every base. *)
+let extension_among bases q maxwalk =
+  let nb = Array.length bases in
+  let rec at k l =
+    if k = nb then -1
+    else match bases.(k) with
+      | Some b when b.rear == l && b.front == q.front && b.flen = q.flen
+                    && b.rlen <= q.rlen -> k
+      | _ -> at (k + 1) l
+  in
+  let rec go m l acc =
+    let k = at 0 l in
+    if k >= 0 then Some (k, acc)
+    else if m >= maxwalk then None
+    else match l with
+      | x :: l -> go (m + 1) l (x :: acc)
+      | [] -> None
+  in
+  go 0 q.rear []
