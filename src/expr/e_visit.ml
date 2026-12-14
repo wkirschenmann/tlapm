@@ -1474,7 +1474,21 @@ let set_to_list table =
     Stdlib.List.of_seq seq
 
 
-let collect_identifiers cx e =
+(* The identifiers of the context part depend only on the hypotheses
+   (the visitor below records names, never consults its scx), so the set
+   for a context that extends the previous call's context by sharing its
+   cells is that previous set plus the names of the new hypotheses.
+   Callers (`Module.Elab.lambdify_expr`, once per definition of every
+   instantiated module, and `Backend.Prep.normalize_expand`) pass contexts
+   that grow this way, and re-visiting the whole context (definition
+   bodies included) at every call was quadratic in the module size.  The
+   result is used only for membership ([List.mem]), so the order of the
+   list is irrelevant; its set of elements is unchanged. *)
+let collect_identifiers_cache :
+    (hyp Deque.dq * (string, unit) Hashtbl.t * string list ref) option ref
+  = ref None
+
+let collect_identifiers_nocache cx e =
     (* Return a `string list` of all declared and
     defined identifiers in the context `cx` and the expression `e`.
     *)
@@ -1527,6 +1541,91 @@ let collect_identifiers cx e =
     let scx = ((), cx) in
     visitor#expr scx e;
     set_to_list identifiers
+
+let collect_identifiers cx e =
+    let make_visitor add_id =
+        let add_ids vs = List.iter add_id vs in
+        object (self: 'self)
+        inherit [unit] iter as super
+
+        method expr scx oe =
+            let vs = match oe.core with
+                | Lambda (vs, _) -> List.map (fun (v, _) -> v) vs
+                | Tquant (_, vs, _) -> vs
+                | Choose (v, _, _) -> [v]
+                | SetSt (v, _, _) -> [v]
+                | _ -> [] in
+            add_ids vs;
+            super#expr scx oe
+
+        method defn scx df =
+            let v = match df.core with
+                | Recursive (nm, _) -> nm
+                | Operator (nm, _) -> nm
+                | Bpragma (nm, _, _) -> nm
+                | Instance (nm, _) -> nm in
+            add_id v;
+            super#defn scx df
+
+        method bounds scx bs =
+            let vs = List.map (fun (v, _, _) -> v) bs in
+            add_ids vs;
+            super#bounds scx bs
+
+        method instance scx i =
+            assert false  (* called after `Module.Elab`
+                expands `INSTANCE` *)
+
+        method hyp scx h =
+            begin match h.core with
+            | Fresh (nm, _, _, _) -> add_id nm
+            | FreshTuply (hints, _) -> List.iter add_id hints
+            | Flex nm -> add_id nm
+            | Defn _ -> ()  (* handled in the method `self#defn` *)
+            | Fact _ -> () end;
+            super#hyp scx h
+        end in
+    if Params.debugging "noprepcache" then collect_identifiers_nocache cx e
+    else begin
+    (* context part: resume from the previous call when possible *)
+    let (tbl, lst, new_hyps) =
+        match !collect_identifiers_cache with
+        | Some (base, tbl, lst) ->
+            begin match Deque.extension base cx with
+            | Some xs -> (tbl, lst, xs)
+            | None -> (Hashtbl.create 1024, ref [], Deque.to_list cx)
+            end
+        | None -> (Hashtbl.create 1024, ref [], Deque.to_list cx)
+    in
+    let add_ctx v =
+        if not (Hashtbl.mem tbl v.core) then begin
+            Hashtbl.replace tbl v.core ();
+            lst := v.core :: !lst
+        end in
+    let visitor = make_visitor add_ctx in
+    ignore (visitor#hyps ((), Deque.empty) (Deque.of_list new_hyps));
+    collect_identifiers_cache := Some (cx, tbl, lst);
+    (* expression part: names not already in the context set *)
+    let local = Hashtbl.create 16 in
+    let extra = ref [] in
+    let add_expr v =
+        if not (Hashtbl.mem tbl v.core) && not (Hashtbl.mem local v.core)
+        then begin
+            Hashtbl.replace local v.core ();
+            extra := v.core :: !extra
+        end in
+    let visitor = make_visitor add_expr in
+    visitor#expr ((), cx) e;
+    let res = List.rev_append !extra !lst in
+    if Sys.getenv_opt "TLAPM_CHECK_IDS" <> None then begin
+      (* validation mode: same set of names as the uncached visit *)
+      let sort l = Stdlib.List.sort_uniq compare l in
+      if sort res <> sort (collect_identifiers_nocache cx e) then
+        failwith "Expr.Visit.collect_identifiers: cache mismatch"
+    end;
+    res
+    end
+
 
 let collect_primed_vars cx e =
     let primed_vars = Hashtbl.create 16 in
