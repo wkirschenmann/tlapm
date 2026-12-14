@@ -227,6 +227,69 @@ calls to invoke level computation.
 Note: Expanding declarations has linear complexity, but expanding definitions
 could have exponential complexity.
 *)
+(* De Bruijn resolution for [level_computation]'s [Ix] case.  Resolving
+   [Ix n] walks [n] list cells of the context ([E_t.get_val_from_id], and
+   [E_t.scx_front] for the prefix), and the contexts here are whole module
+   contexts: elaboration computes the level of every theorem's sequent in
+   its module's context (`Module.Elab.normalize`), so these walks dominated
+   it on large modules.  A few [Deque.index]es over recently seen large
+   contexts make both operations constant-time on any context that extends
+   one of them by sharing its cells (as [snoc] and [first_n] do).  The
+   results are the same elements and prefixes as the list walks. *)
+let ix_indexes : E_t.hyp Deque.index list ref = ref []
+let ix_max_indexes = 4
+(* validation mode: check every indexed lookup against the list walk *)
+let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None
+let ix_small = 32          (* [Ix n] with [n <= ix_small]: plain walk *)
+let ix_min_size = 256      (* do not index smaller contexts *)
+
+let ix_locate cx =
+  let rec find = function
+    | [] -> None
+    | ix :: rest ->
+        begin match Deque.index_locate ix cx ix_small with
+        | Some loc -> Some (ix, loc)
+        | None -> find rest
+        end
+  in
+  match find !ix_indexes with
+  | Some _ as r -> r
+  | None ->
+      if Deque.size cx < ix_min_size then None
+      else begin
+        let ix = Deque.make_index cx in
+        let rec keep k = function
+          | [] -> []
+          | x :: xs -> if k = 0 then [] else x :: keep (k - 1) xs in
+        ix_indexes := ix :: keep (ix_max_indexes - 1) !ix_indexes ;
+        Some (ix, (0, 0))
+      end
+
+let ix_get_val cx n =
+  (* = [E_t.get_val_from_id cx n] *)
+  if n <= ix_small then E_t.get_val_from_id cx n
+  else match ix_locate cx with
+    | None -> E_t.get_val_from_id cx n
+    | Some (ix, loc) ->
+        let r = match Deque.nth_back_ix ix loc cx (n - 1) with
+          | Some e -> e
+          | None -> failwith "unknown bound variable" in
+        if ix_check && r != E_t.get_val_from_id cx n then
+          failwith "Expr.Levels.ix_get_val: index mismatch" ;
+        r
+
+let ix_scx_front ((s, cx) as scx) n =
+  (* = [E_t.scx_front scx n] *)
+  if n <= ix_small then E_t.scx_front scx n
+  else match ix_locate cx with
+    | None -> E_t.scx_front scx n
+    | Some (ix, loc) ->
+        let r = (s, Deque.first_n_ix ix loc cx (Deque.size cx - n)) in
+        if ix_check
+           && not (Deque.equal (==) (snd r) (snd (E_t.scx_front scx n))) then
+          failwith "Expr.Levels.ix_scx_front: index mismatch" ;
+        r
+
 class virtual ['s] level_computation = object (self : 'self)
     inherit ['s] Visit.map as super
 
@@ -350,7 +413,7 @@ class virtual ['s] level_computation = object (self : 'self)
         let e_ = match e.core with
         | Ix n -> begin
             assert (n >= 1);
-            let hyp = E_t.get_val_from_id cx n in
+            let hyp = ix_get_val cx n in
             let e_level_info = match hyp_level_info_direct hyp with
                 | Some level_info ->
                     (* Fast path: the level is determinable without slicing
@@ -365,7 +428,7 @@ class virtual ['s] level_computation = object (self : 'self)
                     been computed, so this call will return after finding the
                     level information in the property that annotates the
                     definition. *)
-                    let hyp_scx = E_t.scx_front scx n in
+                    let hyp_scx = ix_scx_front scx n in
                     let (_, e_) = self#hyp hyp_scx hyp in
                     get_level_info e_
                 in
