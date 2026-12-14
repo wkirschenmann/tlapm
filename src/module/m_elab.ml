@@ -193,13 +193,13 @@ let complete_with_statement_params
         if HintMap.mem (s @@ inst) subst then
             subst
         else
-            match Deque.find cx (Expr.Anon.hyp_is_named s) with
-            | None ->
+            match Expr.Anon.mem_named cx s with
+            | false ->
                 Errors.err ~at:inst "%s" (
                     "Required parameter " ^ s ^ " for module " ^
                     inst.core.inst_mod ^ " could not be inferred.\n");
                 failwith "Module.Elab.complete_with_statement_params"
-            | Some _ ->
+            | true ->
             HintMap.add (s @@ inst) (Opaque s @@ inst) subst
     in
     StringSet.fold f module_parameters substitution_map
@@ -1428,7 +1428,7 @@ let importance_insensitive cx u =
       && (match nm with
           | None -> true
           | Some nm ->
-              Deque.find cx (Expr.Anon.hyp_is_named nm.core) = None)
+              not (Expr.Anon.mem_named cx nm.core))
   | _ -> true
 
 (* [renumber lo hi d str]: every "$n" of [str] with lo < n <= hi becomes
@@ -1589,8 +1589,7 @@ let rec normalize mcx cx m =
         let redundant nm = match nm with
             | None -> false
             | Some nm ->
-                let what = Expr.Anon.hyp_is_named nm.core in
-                Deque.find cx what != None
+                Expr.Anon.mem_named cx nm.core
         in
         let map_proof cx nm sq pf mu m = begin
         (* add a definition for the theorem if it is named,
@@ -1684,8 +1683,7 @@ let rec normalize mcx cx m =
             let mu = Definition (df, wd, vis, ex) @@ mu in
             (* merge identical operator definitions *)
             let h = Defn (df, wd, vis, ex) @@ mu in
-            match Deque.find ~backwards:true cx
-                             (Expr.Anon.hyp_is_named nm.core) with
+            match Expr.Anon.find_named cx nm.core with
             | Some (x, ({core = Defn (d, _, _, _)} as oh)) ->
                 let oh = app_hyp (shift (x + 1)) oh in
                 let eq =

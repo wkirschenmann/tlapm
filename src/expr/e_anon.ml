@@ -31,6 +31,136 @@ let hyp_is_named what h = match h.core with
         case *)
 
 
+(* Lookup of a hypothesis by name.
+
+   [find_named cx name] = [Deque.find ~backwards:true cx (hyp_is_named name)]
+   and [mem_named cx name] = [Deque.find cx (hyp_is_named name) <> None].
+   The linear search compares the name with each hypothesis, newest
+   first, and goes through the whole context when the name is absent,
+   which is the usual case when a module defines a new name.
+
+   For a large context, a persistent map from each name to the position
+   of its newest hypothesis answers instead.  The map is built for a
+   context [base] and serves every context that extends [base] by
+   sharing its cells (see [Deque.extension]), as contexts grow with
+   [snoc] and [append_list]: the hypotheses added after [base] are
+   searched first, then the map.  A map is extended, without changing
+   it, when the context has grown by many hypotheses.  A few maps are
+   kept, for the contexts in use at a time.
+
+   A context that holds a [FreshTuply] gets no map: [hyp_is_named]
+   fails on it, and the linear search only fails if it reaches it.
+
+   TLAPM_CHECK_NAMEIX=1 compares each answer with the linear search. *)
+
+module SMap = Map.Make (String)
+
+type name_index = {
+  nbase : hyp Deque.dq ;
+  nmap : (int * hyp) SMap.t ;  (* forward position, hypothesis *)
+}
+
+exception No_index
+
+let name_of_hyp h = match h.core with
+  | Fresh (nm, _, _, _)
+  | Flex nm
+  | Defn ({core = Operator (nm, _) | Instance (nm, _)
+                 | Bpragma (nm, _, _) | Recursive (nm, _)}, _, _, _) ->
+      Some nm.core
+  | Fact _ -> None
+  | FreshTuply _ -> raise No_index
+
+(* [xs] are the hypotheses at forward positions [p0], [p0 + 1], ... *)
+let add_names map p0 xs =
+  let rec go p map = function
+    | [] -> map
+    | h :: xs ->
+        let map = match name_of_hyp h with
+          | Some nm -> SMap.add nm (p, h) map
+          | None -> map
+        in
+        go (p + 1) map xs
+  in
+  go p0 map xs
+
+let nameix_small = 64      (* below this size, search linearly *)
+let nameix_walk = 32       (* hypotheses searched before the map *)
+let nameix_reach = 1024    (* longest extension of a map's context *)
+let nameix_slots = 16
+let nameix : name_index option array = Array.make nameix_slots None
+let nameix_bases : hyp Deque.dq option array = Array.make nameix_slots None
+let nameix_next = ref 0
+
+let nameix_check =
+  match Sys.getenv_opt "TLAPM_CHECK_NAMEIX" with
+  | Some ("" | "0") | None -> false
+  | Some _ -> true
+
+let nameix_store ix =
+  nameix.(!nameix_next) <- Some ix ;
+  nameix_bases.(!nameix_next) <- Some ix.nbase ;
+  nameix_next := (!nameix_next + 1) mod nameix_slots
+
+(* the map for [cx], with the hypotheses of [cx] that it lacks, newest
+   first; or [raise No_index] *)
+let nameix_for cx =
+  match Deque.extension_among nameix_bases cx nameix_reach with
+  | Some (k, xs) ->
+      let ix = Option.get nameix.(k) in
+      if Deque.size cx - Deque.size ix.nbase <= nameix_walk then
+        (ix, List.rev xs)
+      else begin
+        let ix = { nbase = cx ;
+                   nmap = add_names ix.nmap (Deque.size ix.nbase) xs } in
+        nameix_store ix ;
+        (ix, [])
+      end
+  | None ->
+      let ix = { nbase = cx ;
+                 nmap = add_names SMap.empty 0 (Deque.to_list cx) } in
+      nameix_store ix ;
+      (ix, [])
+
+let find_named_ix cx name =
+  let (ix, recent) = nameix_for cx in
+  let rec search k = function
+    | h :: hs -> if hyp_is_named name h then Some (k, h) else search (k + 1) hs
+    | [] -> begin match SMap.find_opt name ix.nmap with
+        | Some (p, h) -> Some (Deque.size cx - 1 - p, h)
+        | None -> None
+      end
+  in
+  search 0 recent
+
+let find_named cx name =
+  if Deque.size cx < nameix_small then
+    Deque.find ~backwards:true cx (hyp_is_named name)
+  else match find_named_ix cx name with
+    | exception No_index -> Deque.find ~backwards:true cx (hyp_is_named name)
+    | r ->
+        if nameix_check then begin
+          let l = Deque.find ~backwards:true cx (hyp_is_named name) in
+          let same = match r, l with
+            | None, None -> true
+            | Some (k, h), Some (k', h') -> k = k' && h == h'
+            | _ -> false in
+          if not same then failwith ("Expr.Anon: name index mismatch on " ^ name)
+        end ;
+        r
+
+let mem_named cx name =
+  if Deque.size cx < nameix_small then
+    Deque.find cx (hyp_is_named name) <> None
+  else match find_named_ix cx name with
+    | exception No_index -> Deque.find cx (hyp_is_named name) <> None
+    | r ->
+        let r = r <> None in
+        if nameix_check && r <> (Deque.find cx (hyp_is_named name) <> None)
+        then failwith ("Expr.Anon: name index mismatch on " ^ name) ;
+        r
+
+
 let anon_apply index op args =
     let ix = Ix index @@ op in
     match args with
@@ -78,10 +208,7 @@ class anon_sg = object (self: 'self)
                 sels
                 is_inst =
             begin
-            let hyp = Deque.find
-                ~backwards:true
-                (snd scx)
-                (hyp_is_named pfx) in
+            let hyp = find_named (snd scx) pfx in
             match hyp with
             | None -> begin
                 match sels with
@@ -185,8 +312,7 @@ class anon_sg = object (self: 'self)
             begin
                 let args = List.map (self#expr scx) args in
                 let cx = snd scx in
-                let name_test = hyp_is_named name in
-                let pair = Deque.find ~backwards:true cx name_test in
+                let pair = find_named cx name in
                 match pair with  (* Replace operator application with the
                     de Bruijn index of the operator.
                     Defined operators are not expanded. *)
@@ -260,7 +386,7 @@ class anon_sg = object (self: 'self)
   method pform scx pf = match pf.core with
     | Nlabel (l, ns) ->
         let xs = List.map begin
-          fun n -> match Deque.find ~backwards:true (snd scx) (hyp_is_named n.core) with
+          fun n -> match find_named (snd scx) n.core with
             | None ->
                 Util.eprintf ~at:pf "Identifier \"%s\" in label parameters not found" n.core ;
                 Errors.set pf (Printf.sprintf "Identifier \"%s\" in label parameters not found" n.core);
