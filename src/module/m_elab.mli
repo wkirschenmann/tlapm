@@ -14,3 +14,7 @@ open M_t
 val normalize:
     modctx -> Expr.T.ctx -> mule ->
         modctx * mule * summary
+
+val sharing: bool ref
+(* Share the elaboration of common unit prefixes between the top-level
+   modules normalized in this process (set by the command-line driver). *)

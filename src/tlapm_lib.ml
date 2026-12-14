@@ -644,6 +644,7 @@ let main fs =
     let mcx = Module.Save.complete_load ~clock:Clocks.parsing mcx in
     (* flatten the modules *)
     let (mcx, mods) = Module.Dep.schedule mcx in
+      Module.Elab.sharing := true ;
       let f mcx m =
         (* processing the proofs in the commandline modules *)
         let (mcx, m) = process_module mcx m in

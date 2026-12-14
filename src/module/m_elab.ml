@@ -1335,6 +1335,195 @@ let assert_module_exists name mcx mu =
     end
 
 
+(* Sharing the elaboration of common prefixes between modules.
+
+   Flattening copies the exported units of the extended modules into every
+   extending module, so modules that extend the same base (directly, or
+   through a diamond of EXTENDS, which flattening resolves by including
+   each extendee once) all start with the same units, and `normalize`
+   elaborated that common prefix again for each of them.  `spin` is
+   deterministic in its input units, its context, the modules of [mcx] it
+   instantiates (normalized once per run) and the global counters it
+   reads; so the state of a previous top-level module before its flat
+   unit [k] (emitted units, context) is the state the current module
+   reaches before its unit [k] when their first [k] flat units are
+   equivalent (`unit_equiv`: the same parsed components, as flattening
+   produces them), up to the numbering of LOCAL definitions (below).  The
+   elaboration resumes from that state.
+
+   - Top-level modules only (empty initial context); no `Submod` in the
+     shared units (submodules extend [mcx]); no merged duplicate
+     definition in them (merging rewrites the remaining units).
+   - [salt_counter] numbers the LOCAL definitions of instantiated modules
+     (`Op$n`).  It is global and only grows, so the numbers drawn while a
+     module elaborated its units [0, k) are exactly the interval
+     (salt0, saltk] of its counter values, and the full elaboration of the
+     current module would draw the same sequence from its own start value
+     c0.  Reusing renumbers n to n - salt0 + c0 in that interval (unit and
+     hypothesis names, replayed text), and sets the counter to
+     c0 + saltk - salt0, as the full elaboration leaves it.
+   - [Std.unique] (step names) and the printers that cannot be replayed
+     ([Util.output_epoch]: [Errors], toolbox messages) must not have moved
+     over the shared units.
+   - The text printed through the [Util] formatters while elaborating the
+     shared units (e.g. `[INFO]: Auto-expanding ...`) is recorded and
+     replayed at the same point (these printers end their messages with
+     a flush, so nothing is pending in a formatter between two units).
+   - When the two modules differ in importance (the important module also
+     simplifies the proofs of its theorems), only theorems with omitted
+     proofs that are not renamed as redundant are shared: simplification
+     and the ENABLED-axioms check leave omitted proofs unchanged.
+   Enabled by the command-line driver ([sharing]); off under any --debug
+   flag (`--debug noelabshare` to compare). *)
+type share_event =
+  | Share_err of string | Share_err_flush
+  | Share_std of string | Share_std_flush
+
+(* state before a flat unit *)
+type share_snap = {
+  sn_pre : modunit Deque.dq ;          (* emitted units *)
+  sn_cx : hyp Deque.dq ;               (* context *)
+  sn_log : share_event array ref ;     (* log of the run that made it *)
+  sn_nlog : int ;                      (* events of [sn_log] before it *)
+  sn_salt0 : int ;                     (* counter at the start of that run *)
+  sn_salt : int ;                      (* counter at this point *)
+}
+
+type share_run = {
+  sr_units : modunit array ;
+  sr_snaps : share_snap array ;        (* [sr_snaps.(k)]: before unit k *)
+  sr_important : bool ;
+}
+
+let sharing = ref false
+let share_runs : share_run list ref = ref []
+
+let proof_equiv p1 p2 =
+  p1 == p2 || (p1.props == p2.props && match p1.core, p2.core with
+    | Omitted o1, Omitted o2 -> o1 = o2
+    | _ -> false)
+
+let unit_equiv a b =
+  (match a.core with Submod _ -> false | _ -> true)
+  && (a == b || (a.props == b.props && match a.core, b.core with
+    | Constants l1, Constants l2 -> l1 == l2
+    | Recursives l1, Recursives l2 -> l1 == l2
+    | Variables l1, Variables l2 -> l1 == l2
+    | Definition (d1, w1, v1, e1), Definition (d2, w2, v2, e2) ->
+        d1 == d2 && w1 = w2 && v1 = v2 && e1 = e2
+    | Axiom (n1, e1), Axiom (n2, e2) -> n1 == n2 && e1 == e2
+    | Theorem (n1, s1, x1, p1, o1, u1), Theorem (n2, s2, x2, p2, o2, u2) ->
+        n1 == n2 && s1 == s2 && x1 = x2 && o1 == o2 && u1 == u2
+        && proof_equiv p1 p2
+    | Mutate (h1, u1), Mutate (h2, u2) -> h1 = h2 && u1 == u2
+    | Anoninst (i1, e1), Anoninst (i2, e2) -> i1 == i2 && e1 = e2
+    | _ -> false))
+
+(* unit [u] elaborates the same in an important and an unimportant module,
+   in context [cx] *)
+let importance_insensitive cx u =
+  match u.core with
+  | Theorem (nm, _, _, pf, _, _) ->
+      (match pf.core with Omitted _ -> true | _ -> false)
+      && (match nm with
+          | None -> true
+          | Some nm ->
+              Deque.find cx (Expr.Anon.hyp_is_named nm.core) = None)
+  | _ -> true
+
+(* [renumber lo hi d str]: every "$n" of [str] with lo < n <= hi becomes
+   "$(n+d)" ([salt] appends "$n"; TLA+ identifiers contain no '$') *)
+let renumber lo hi d str =
+  if d = 0 || lo >= hi || not (String.contains str '$') then str
+  else begin
+    let b = Buffer.create (String.length str + 8) in
+    let len = String.length str in
+    let i = ref 0 in
+    while !i < len do
+      let c = str.[!i] in
+      Buffer.add_char b c ;
+      incr i ;
+      if c = '$' then begin
+        let j = ref !i in
+        while !j < len && str.[!j] >= '0' && str.[!j] <= '9' do incr j done ;
+        if !j > !i && !j - !i <= 9 then begin
+          let n = int_of_string (String.sub str !i (!j - !i)) in
+          if lo < n && n <= hi then Buffer.add_string b (string_of_int (n + d))
+          else Buffer.add_string b (String.sub str !i (!j - !i)) ;
+          i := !j
+        end
+      end
+    done ;
+    Buffer.contents b
+  end
+
+(* renumber the names of the definitions in [pre] and [cx] *)
+let renumber_state lo hi d pre cx =
+  if d = 0 || lo >= hi then (pre, cx)
+  else begin
+    let done_ = Hashtbl.create 64 in    (* name -> (old df, new df) list *)
+    let rn_df df =
+      let nm = match df.core with
+        | Operator (nm, _) | Bpragma (nm, _, _) | Instance (nm, _)
+        | Recursive (nm, _) -> nm in
+      let nm' = renumber lo hi d nm.core in
+      if nm' == nm.core then df
+      else begin
+        let prev = try Hashtbl.find done_ nm.core with Not_found -> [] in
+        match List.find_opt (fun (o, _) -> o == df) prev with
+        | Some (_, n) -> n
+        | None ->
+            let nm' = nm' @@ nm in
+            let df' = (match df.core with
+              | Operator (_, e) -> Operator (nm', e)
+              | Bpragma (_, e, m) -> Bpragma (nm', e, m)
+              | Instance (_, i) -> Instance (nm', i)
+              | Recursive (_, s) -> Recursive (nm', s)) @@ df in
+            Hashtbl.replace done_ nm.core ((df, df') :: prev) ;
+            df'
+      end in
+    let rn_unit mu = match mu.core with
+      | Definition (df, wd, vis, ex) ->
+          let df' = rn_df df in
+          if df' == df then mu else Definition (df', wd, vis, ex) @@ mu
+      | _ -> mu in
+    let rn_hyp h = match h.core with
+      | Defn (df, wd, vis, ex) ->
+          let df' = rn_df df in
+          if df' == df then h else Defn (df', wd, vis, ex) @@ h
+      | _ -> h in
+    (Deque.map (fun _ mu -> rn_unit mu) pre, Deque.map (fun _ h -> rn_hyp h) cx)
+  end
+
+(* replay the first [n] events of [log], renumbered *)
+let share_replay lo hi d log n out_log =
+  let oe = Format.pp_get_formatter_out_functions !Util.err_formatter () in
+  let os = Format.pp_get_formatter_out_functions !Util.std_formatter () in
+  let pend = Buffer.create 256 and pend_err = ref true in
+  let push e = out_log e in
+  let flush_pend () =
+    if Buffer.length pend > 0 then begin
+      let s = renumber lo hi d (Buffer.contents pend) in
+      Buffer.clear pend ;
+      if !pend_err then begin
+        oe.Format.out_string s 0 (String.length s) ; push (Share_err s)
+      end else begin
+        os.Format.out_string s 0 (String.length s) ; push (Share_std s)
+      end
+    end in
+  for i = 0 to n - 1 do
+    match log.(i) with
+    | Share_err s ->
+        if not !pend_err then flush_pend () ;
+        pend_err := true ; Buffer.add_string pend s
+    | Share_std s ->
+        if !pend_err then flush_pend () ;
+        pend_err := false ; Buffer.add_string pend s
+    | Share_err_flush -> flush_pend () ; oe.Format.out_flush () ; push Share_err_flush
+    | Share_std_flush -> flush_pend () ; os.Format.out_flush () ; push Share_std_flush
+  done ;
+  flush_pend ()
+
 (* is_anon = false => not yet anonymised *)
 let rec normalize mcx cx m =
   let lvmark = Expr.Levels.cache_mark () in
@@ -1342,8 +1531,38 @@ let rec normalize mcx cx m =
   let prefix = ref Deque.empty in
   let emit mu = prefix := Deque.snoc !prefix mu in
   let gencx = cx in
+  (* prefix sharing (see [share_run]) *)
+  let share_top = !sharing && Deque.size cx = 0
+                  && not (Params.any_debugging ()) in
+  let units = Array.of_list origbody in
+  let nunits = Array.length units in
+  let zbody = List.map (fun x -> x, false) origbody in
+  let cells = Array.make (nunits + 1) [] in
+  let rec fill k l =
+    cells.(k) <- l ;
+    match l with [] -> () | _ :: l -> fill (k + 1) l in
+  fill 0 zbody ;
+  let recording = ref share_top in
+  let snaps = ref [] and nsnaps = ref 0 in
+  let log = ref [] and nlog = ref 0 in
+  let log_final = ref [||] in
+  let salt0 = !salt_counter in
+  let guard () = (Std.unique_count (), !Util.output_epoch) in
+  let guard0 = guard () in
+  let snapshot_at l cx =
+    if !recording && !nsnaps <= nunits && l == cells.(!nsnaps) then begin
+      if guard () <> guard0 then recording := false
+      else begin
+        snaps := { sn_pre = !prefix ; sn_cx = cx ; sn_log = log_final ;
+                   sn_nlog = !nlog ; sn_salt0 = salt0 ;
+                   sn_salt = !salt_counter } :: !snaps ;
+        incr nsnaps
+      end
+    end in
   (* let submod_obs: Proof.T.obligation list ref = ref [] in *)
-  let rec spin mcx cx = function
+  let rec spin mcx cx l =
+    snapshot_at l cx ;
+    match l with
     | [] -> cx
     | (mu, is_anon) :: mus ->
       begin
@@ -1475,6 +1694,8 @@ let rec normalize mcx cx m =
                   | _ -> Expr.Eq.hyp oh h
                 in
                 if eq then begin
+                  (* the remaining units are rewritten: stop recording *)
+                  recording := false ;
                   let mus,flags = List.split mus in
                   let (_, mus) =
                     M_subst.app_modunits (scons (Ix (x + 1) @@ h) (shift 0)) (mus) in
@@ -1555,7 +1776,71 @@ let rec normalize mcx cx m =
             continue mcx cx mu "Submod"
         end
   in
-  let _cx = spin mcx cx (List.map (fun x -> x, false) m.core.body) in
+  let start =
+    if not share_top then None
+    else
+      let consider (best, bk) r =
+        let lim = min (Array.length r.sr_snaps - 1) nunits in
+        let same_imp = (r.sr_important = m.core.important) in
+        let k = ref 0 in
+        while !k < lim
+              && unit_equiv r.sr_units.(!k) units.(!k)
+              && (same_imp
+                  || importance_insensitive r.sr_snaps.(!k).sn_cx units.(!k))
+        do incr k done ;
+        if !k > bk then (Some r, !k) else (best, bk) in
+      match List.fold_left consider (None, 0) !share_runs with
+      | (Some r, k) -> Some (r, k)
+      | (None, _) -> None
+  in
+  let (start_cx, start_list) = match start with
+    | None -> (cx, zbody)
+    | Some (r, k) ->
+        let sn = r.sr_snaps.(k) in
+        let lo = sn.sn_salt0 and hi = sn.sn_salt and d = salt0 - sn.sn_salt0 in
+        let (pre, cxk) = renumber_state lo hi d sn.sn_pre sn.sn_cx in
+        share_replay lo hi d !(sn.sn_log) sn.sn_nlog
+          (fun e -> log := e :: !log ; incr nlog) ;
+        salt_counter := salt0 + (hi - lo) ;
+        prefix := pre ;
+        (* this module's states before units 0..k-1 are those of [r]
+           (in its numbering); its own start here *)
+        snaps := List.rev (Array.to_list (Array.sub r.sr_snaps 0 k)) ;
+        nsnaps := k ;
+        (cxk, cells.(k))
+  in
+  (* record the text printed through the [Util] formatters *)
+  let tap ff mk mkflush =
+    let o = Format.pp_get_formatter_out_functions ff () in
+    Format.pp_set_formatter_out_functions ff { o with
+      Format.out_string = (fun s p n ->
+        o.Format.out_string s p n ;
+        if !recording then begin
+          log := mk (String.sub s p n) :: !log ; incr nlog
+        end) ;
+      Format.out_flush = (fun () ->
+        o.Format.out_flush () ;
+        if !recording then begin log := mkflush :: !log ; incr nlog end) } ;
+    (ff, o) in
+  let taps =
+    if not share_top then []
+    else
+      let te = tap !Util.err_formatter (fun s -> Share_err s) Share_err_flush in
+      if !Util.std_formatter == !Util.err_formatter then [te]
+      else [te ; tap !Util.std_formatter (fun s -> Share_std s) Share_std_flush]
+  in
+  let untap () =
+    List.iter (fun (ff, o) -> Format.pp_set_formatter_out_functions ff o) taps in
+  let _cx =
+    Fun.protect ~finally:untap (fun () -> spin mcx start_cx start_list) in
+  if share_top then begin
+    log_final := Array.of_list (List.rev !log) ;
+    share_runs := {
+      sr_units = units ;
+      sr_snaps = Array.of_list (List.rev !snaps) ;
+      sr_important = m.core.important ;
+    } :: !share_runs
+  end ;
   (* The level-cache cells filled while elaborating this module each pin
      the context of their query (whole module contexts here), and nothing
      reads them once the module is elaborated; release them so that they
