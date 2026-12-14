@@ -21,6 +21,7 @@ let debug_flags : (string, unit) Hashtbl.t = Hashtbl.create 3
 let add_debug_flag flg = Hashtbl.add debug_flags flg ()
 let rm_debug_flag flg = Hashtbl.remove debug_flags flg
 let debugging flg = Hashtbl.mem debug_flags flg
+let any_debugging () = Hashtbl.length debug_flags > 0
 
 let nprocs = Sysconf.nprocs ()
 
