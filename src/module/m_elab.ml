@@ -305,7 +305,41 @@ let lambdify_enabled_cdot cx mus =
     mus
 
 
-let rec apply_subst body body_len subst = function
+(* Deep equality of two values, for the validation modes below: same
+   structure down to the leaves, with closures and abstract values
+   compared physically, and physically equal subvalues not walked. *)
+let deep_equal (a : 'a) (b : 'a) =
+  let rec eq (x : Obj.t) (y : Obj.t) =
+    x == y ||
+    (Obj.is_block x && Obj.is_block y && begin
+      let tx = Obj.tag x and ty = Obj.tag y in
+      tx = ty && Obj.size x = Obj.size y &&
+      (if tx = Obj.string_tag || tx = Obj.double_tag
+          || tx = Obj.double_array_tag || tx = Obj.custom_tag then
+         compare x y = 0
+       else if tx >= Obj.no_scan_tag || tx = Obj.closure_tag
+               || tx = Obj.infix_tag || tx = Obj.lazy_tag
+               || tx = Obj.object_tag || tx = Obj.forward_tag then
+         false
+       else begin
+         let n = Obj.size x in
+         let rec fields i =
+           i >= n || (eq (Obj.field x i) (Obj.field y i) && fields (i + 1)) in
+         fields 0
+       end)
+    end)
+  in
+  eq (Obj.repr a) (Obj.repr b)
+
+let check_msubst =
+  match Sys.getenv_opt "TLAPM_CHECK_MSUBST" with
+  | Some ("" | "0") | None -> false
+  | Some _ -> true
+
+(* The substitution of an instance, applied unit by unit (the original
+   form): each parameter's substitution is applied to all the units that
+   follow it, so the units are rewritten once per parameter. *)
+let rec apply_subst_seq body body_len subst = function
     (* Perform the substitution. *)
     | [] -> List.rev body
     | mu :: mus -> begin match mu.core with
@@ -314,20 +348,64 @@ let rec apply_subst body body_len subst = function
             let e = HintMap.find nm subst in
             let e = app_expr (shift body_len) e in
             let (_, mus) = M_subst.app_modunits (scons e (shift 0)) mus in
-            apply_subst body body_len subst mus
+            apply_subst_seq body body_len subst mus
         | Constants (c :: cs) ->
-            apply_subst body body_len subst (
+            apply_subst_seq body body_len subst (
                 (Constants [c] @@ mu)
                     :: (Constants cs @@ mu)
                     :: mus)
         | Variables (v :: vs) ->
-            apply_subst body body_len subst (
+            apply_subst_seq body body_len subst (
                 (Variables [v] @@ mu)
                     :: (Variables vs @@ mu)
                     :: mus)
         | _ ->
-            apply_subst (mu :: body) (body_len + hyp_size mu) subst mus
+            apply_subst_seq (mu :: body) (body_len + hyp_size mu) subst mus
         end
+
+
+(* The same substitution, with the substitutions of the parameters seen
+   so far composed into [pend] and applied to each later unit once, as
+   [M_subst.app_modunits] applies one substitution ([None]: no parameter
+   seen yet, the units are unchanged). *)
+let rec apply_subst_comp body body_len subst pend = function
+    | [] -> List.rev body
+    | mu :: mus -> begin match mu.core with
+        | Constants [nm, _]
+        | Variables [nm] ->
+            let e = HintMap.find nm subst in
+            let e = app_expr (shift body_len) e in
+            let s = scons e (shift 0) in
+            (* the units that follow had [bump pend] pending *)
+            let pend = match pend with
+              | None -> s
+              | Some p -> compose s (bump p) in
+            apply_subst_comp body body_len subst (Some pend) mus
+        | Constants (c :: cs) ->
+            apply_subst_comp body body_len subst pend (
+                (Constants [c] @@ mu)
+                    :: (Constants cs @@ mu)
+                    :: mus)
+        | Variables (v :: vs) ->
+            apply_subst_comp body body_len subst pend (
+                (Variables [v] @@ mu)
+                    :: (Variables vs @@ mu)
+                    :: mus)
+        | _ ->
+            let (pend, mu) = match pend with
+              | None -> (None, mu)
+              | Some p ->
+                  let (p, mu) = M_subst.app_modunit p mu in
+                  (Some p, mu) in
+            apply_subst_comp (mu :: body) (body_len + hyp_size mu) subst pend mus
+        end
+
+let apply_subst body body_len subst mus =
+  let r = apply_subst_comp body body_len subst None mus in
+  if check_msubst
+     && not (deep_equal r (apply_subst_seq body body_len subst mus)) then
+    failwith "Module.Elab.apply_subst: composed substitution differs" ;
+  r
 
 
 let tweak iname nm =
