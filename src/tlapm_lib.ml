@@ -655,7 +655,7 @@ let main fs =
         let (mcx, m) = process_module mcx m in
         Sm.add m.core.name.core m mcx
       in
-      ignore (List.fold_left f mcx mods)
+      Module.Elab.with_sharing (fun () -> ignore (List.fold_left f mcx mods))
   end
   end ;
   if !Params.stats then Clocks.report () ;

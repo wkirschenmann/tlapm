@@ -13,6 +13,7 @@ val module_jar_paths : string list ref
 
 (* expr/fmt.ml *)
 val debugging: string -> bool
+val any_debugging: unit -> bool
 val notl: bool ref
 
 (* proof/gen.ml *)

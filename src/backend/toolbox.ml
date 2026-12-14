@@ -143,10 +143,12 @@ let print_old_res ob st really_print =
 (* FIXME obsolete these functions *)
 
 let print_message msg =
+  incr Util.output_epoch ;
   if !Params.toolbox then Toolbox_msg.print_warning msg
 
 
 let print_message_url msg url =
+  incr Util.output_epoch ;
   if !Params.toolbox then Toolbox_msg.print_error msg url
 
 
