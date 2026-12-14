@@ -57,9 +57,16 @@ type level_info =  (* Stores information for computing the
 
 let exprlevel : level_info pfuncs =
     Property.make "Expr.Levels.exprlevel"
-type elcache =
-  | ELCache_full of hyp Deque.dq * expr_ * level_info
-  | ELCache_empty
+(* A cache cell, shared by a node and every copy of it made with `@@` or
+   [Property.assign] (they copy the cell reference with the properties).
+   [el_lv]: the level computed for a node whose core is [ecore] in context
+   [cx] (upstream's memo).  [el_res]: the result of the query of that very
+   node ([==]) in context [cx] (see [level_computation#expr]). *)
+type elcache = {
+  el_lv : (hyp Deque.dq * expr_ * level_info) option ;
+  el_res : (hyp Deque.dq * expr * expr) option ;
+}
+let elcache_empty = { el_lv = None ; el_res = None }
 let exprlevel_cache : elcache ref pfuncs =
     Property.make "Expr.Levels.exprlevel_cache"
 
@@ -177,13 +184,13 @@ let kind_to_level (kind: kind): int =
 let has_cached_level cx e =
   match Property.get e exprlevel_cache with
   | exception Not_found -> false
-  | {contents = ELCache_full (cx2, ecore, l)}
+  | {contents = { el_lv = Some (cx2, ecore, l) ; _ }}
     when ecore == e.core && Deque.equal (==) cx2 cx -> true
   | _ -> false
 
 let get_cached_level e =
   match Property.get e exprlevel_cache with
-  | {contents = ELCache_full (_, _, l)} -> l
+  | {contents = { el_lv = Some (_, _, l) ; _ }} -> l
   | _ -> assert false
   | exception Not_found -> assert false
 
@@ -207,7 +214,7 @@ let filled_caches : elcache ref list ref = ref []
 let ix_indexes : E_t.hyp Deque.index list ref = ref []
 
 let reset_caches () =
-  List.iter (fun r -> r := ELCache_empty) !filled_caches;
+  List.iter (fun r -> r := elcache_empty) !filled_caches;
   filled_caches := [];
   (* each index holds the whole context it was built on *)
   ix_indexes := []
@@ -226,7 +233,7 @@ let cache_release (m : cache_mark) =
   let rec pop l =
     if l == m then true
     else match l with
-      | r :: rest -> r := ELCache_empty ; pop rest
+      | r :: rest -> r := elcache_empty ; pop rest
       | [] -> false
   in
   filled_caches := (if pop !filled_caches then m else [])
@@ -234,11 +241,68 @@ let cache_release (m : cache_mark) =
 let set_cached_level e cx l =
   match Property.get e exprlevel_cache with
   | r ->
-      (match !r with
-       | ELCache_empty -> filled_caches := r :: !filled_caches
-       | ELCache_full _ -> ());
-      r := ELCache_full (cx, e.core, l)
+      if !r == elcache_empty then filled_caches := r :: !filled_caches ;
+      r := { !r with el_lv = Some (cx, e.core, l) }
   | exception Not_found -> ()
+
+(* Result memo of [level_computation#expr] ([el_res]).
+
+   The level memo above ([el_lv]) is keyed on the core of the node that a
+   query *returns*, which for every inner node is a rebuilt one, while
+   later queries come with the original node: it only ever hits on
+   leaves.  [el_res] records instead, for the queried node itself, the
+   expression the query returned, and a later query of the same node
+   ([==]) in the same context returns it.
+
+   That is the expression the query computes again: `#expr` is a function
+   of the node and of the context (the visitor state is [unit]), whatever
+   the level memo holds -- a level-memo hit returns, for a node whose
+   core a query returned before (an original leaf, or a copy of a rebuilt
+   node), the node with the memoized level, which is what the query
+   computes for it.  The one exception: the [Apply (Opaque _)] case
+   records in the level memo of the operator node the level of the
+   operator *applied* (its arity), not the level of the node queried
+   alone (arity 0), so later queries of that operator node alone depend
+   on which came first.  Queries during which that happens are not
+   recorded ([unmemo_count]), so their order dependence is unchanged.
+
+   The [el_res] entries hold the result and the context; they are emptied
+   with the level memo ([reset_caches], [cache_release]). *)
+let unmemo_count = ref 0
+(* validation mode: recompute every hit and compare *)
+let res_check = Sys.getenv_opt "TLAPM_CHECK_LVRES" <> None
+
+let get_cached_res cx e =
+  match Property.get e exprlevel_cache with
+    | exception Not_found -> None
+    | {contents = { el_res = Some (cx2, e2, r) ; _ }}
+      when e2 == e && Deque.equal (==) cx2 cx -> Some r
+    | _ -> None
+
+let set_cached_res e cx r =
+  match Property.get e exprlevel_cache with
+  | c ->
+      if !c == elcache_empty then filled_caches := c :: !filled_caches ;
+      c := { !c with el_res = Some (cx, e, r) }
+  | exception Not_found -> ()
+
+(* [res_check]: the levels annotating every node of [e], preorder *)
+let level_skeleton (e : expr) =
+  let acc = ref [] in
+  let note : 'a. 'a Property.wrapped -> unit = fun x ->
+    acc := (match Property.query x exprlevel with
+            | None -> None
+            | Some (LevelInfo (l, w, a)) -> Some (l, w, StringSet.elements a))
+           :: !acc in
+  let v = object
+    inherit [unit] Visit.iter as super
+    method! expr scx e = note e ; super#expr scx e
+    method! hyp scx h = note h ; super#hyp scx h
+    method! defn scx d = note d ; super#defn scx d
+  end in
+  v#expr ((), Deque.empty) e ;
+  List.rev !acc
+
 
 (*
 The level property is stored in the syntax tree nodes.
@@ -321,8 +385,11 @@ class virtual ['s] level_computation = object (self : 'self)
             e
         else if has_cached_level cx e then
             assign e exprlevel (get_cached_level e)
-        else
-        begin
+        else match get_cached_res cx e with
+        | Some r when not res_check -> r
+        | cached ->
+        let unmemo0 = !unmemo_count in
+        let e_ = begin
         let assign e tag l =
           assert (tag == exprlevel);
           set_cached_level e cx l;
@@ -563,6 +630,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let arity = List.length args in
             let level_info = make_level_info_arity 0 arity in
             let op = assign op exprlevel level_info in
+            incr unmemo_count ;  (* see [unmemo_count] *)
             apply_operator op args
         | Opaque name ->
             (* Opaque operator with arity `_` *)
@@ -1091,7 +1159,14 @@ class virtual ['s] level_computation = object (self : 'self)
             assert false  (* not implemented *)
         in
         e_
-        end
+        end in
+        (match cached with
+         | Some r ->
+             if not (E_eq.expr r e_ && level_skeleton r = level_skeleton e_)
+             then failwith "Expr.Levels: result memo mismatch"
+         | None -> ()) ;
+        if !unmemo_count = unmemo0 then set_cached_res e cx e_ ;
+        e_
 
     method defn scx df =
         match df.core with
@@ -1210,7 +1285,7 @@ class virtual ['s] level_computation = object (self : 'self)
 
 end
 
-let newcache e = Property.assign e exprlevel_cache (ref ELCache_empty)
+let newcache e = Property.assign e exprlevel_cache (ref elcache_empty)
 
 let compute_level cx expr =
     let visitor = object
