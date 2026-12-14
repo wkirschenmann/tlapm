@@ -67,7 +67,7 @@ class virtual const_visitor = object (self : 'self)
         let cx = snd scx in
         let const = match e.core with
           | Ix n -> begin
-              match Deque.nth ~backwards:true cx (n - 1) with
+              match E_t.hyp_nth_back cx (n - 1) with
                 | Some h -> begin match h.core with
                     | Defn ({core = Operator (_, op)}, _, _, _) ->
                         is_const op

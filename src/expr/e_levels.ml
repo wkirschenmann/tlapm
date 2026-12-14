@@ -210,14 +210,11 @@ let get_cached_level e =
    anyway. *)
 let filled_caches : elcache ref list ref = ref []
 
-(* the [Deque.index]es of [level_computation]'s [Ix] case (see [ix_locate]) *)
-let ix_indexes : E_t.hyp Deque.index list ref = ref []
-
 let reset_caches () =
   List.iter (fun r -> r := elcache_empty) !filled_caches;
   filled_caches := [];
   (* each index holds the whole context it was built on *)
-  ix_indexes := []
+  E_t.reset_ix_indexes ()
 
 (* Scoped release: [cache_mark ()] before a query burst, [cache_release m]
    after it empties the cells filled since the mark (cells filled earlier
@@ -316,66 +313,13 @@ Note: Expanding declarations has linear complexity, but expanding definitions
 could have exponential complexity.
 *)
 (* De Bruijn resolution for [level_computation]'s [Ix] case.  Resolving
-   [Ix n] walks [n] list cells of the context ([E_t.get_val_from_id], and
-   [E_t.scx_front] for the prefix), and the contexts here are whole module
-   contexts: elaboration computes the level of every theorem's sequent in
-   its module's context (`Module.Elab.normalize`), so these walks dominated
-   it on large modules.  A few [Deque.index]es over recently seen large
-   contexts make both operations constant-time on any context that extends
-   one of them by sharing its cells (as [snoc] and [first_n] do).  The
-   results are the same elements and prefixes as the list walks. *)
-let ix_max_indexes = 4
-(* validation mode: check every indexed lookup against the list walk *)
-let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None
-let ix_small = 32          (* [Ix n] with [n <= ix_small]: plain walk *)
-let ix_min_size = 256      (* do not index smaller contexts *)
-
-let ix_locate cx =
-  let rec find = function
-    | [] -> None
-    | ix :: rest ->
-        begin match Deque.index_locate ix cx ix_small with
-        | Some loc -> Some (ix, loc)
-        | None -> find rest
-        end
-  in
-  match find !ix_indexes with
-  | Some _ as r -> r
-  | None ->
-      if Deque.size cx < ix_min_size then None
-      else begin
-        let ix = Deque.make_index cx in
-        let rec keep k = function
-          | [] -> []
-          | x :: xs -> if k = 0 then [] else x :: keep (k - 1) xs in
-        ix_indexes := ix :: keep (ix_max_indexes - 1) !ix_indexes ;
-        Some (ix, (0, 0))
-      end
-
-let ix_get_val cx n =
-  (* = [E_t.get_val_from_id cx n] *)
-  if n <= ix_small then E_t.get_val_from_id cx n
-  else match ix_locate cx with
-    | None -> E_t.get_val_from_id cx n
-    | Some (ix, loc) ->
-        let r = match Deque.nth_back_ix ix loc cx (n - 1) with
-          | Some e -> e
-          | None -> failwith "unknown bound variable" in
-        if ix_check && r != E_t.get_val_from_id cx n then
-          failwith "Expr.Levels.ix_get_val: index mismatch" ;
-        r
-
-let ix_scx_front ((s, cx) as scx) n =
-  (* = [E_t.scx_front scx n] *)
-  if n <= ix_small then E_t.scx_front scx n
-  else match ix_locate cx with
-    | None -> E_t.scx_front scx n
-    | Some (ix, loc) ->
-        let r = (s, Deque.first_n_ix ix loc cx (Deque.size cx - n)) in
-        if ix_check
-           && not (Deque.equal (==) (snd r) (snd (E_t.scx_front scx n))) then
-          failwith "Expr.Levels.ix_scx_front: index mismatch" ;
-        r
+   [Ix n] walks [n] list cells of the context, and the contexts here are
+   whole module contexts: elaboration computes the level of every
+   theorem's sequent in its module's context (`Module.Elab.normalize`).
+   [E_t.get_hyp_from_id] and [E_t.scx_front] use an index over large
+   contexts instead (see e_t.ml), with the same results. *)
+let ix_get_val = E_t.get_hyp_from_id
+let ix_scx_front = E_t.scx_front
 
 class virtual ['s] level_computation = object (self : 'self)
     inherit ['s] Visit.map as super

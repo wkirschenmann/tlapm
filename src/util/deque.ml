@@ -236,78 +236,121 @@ let equal cmp q1 q2 =
   end
 
 
-(* Random-access index over a (large) deque [ib], also valid for every
-   deque that extends [ib] by sharing its cells physically: same [front]
-   list, and a [rear] list that ends with a tail of [ib]'s [rear] (what
-   [snoc] and [first_n] produce).  For such a deque, an element or prefix
-   at distance [d] from the end is found by walking only the cells not
-   shared with [ib], then reading an array, instead of walking [d] list
-   cells.  Results are identical to [nth ~backwards:true] and [first_n]:
-   the shared cells hold the very same elements. *)
-type 'a index = {
-  ib : 'a dq ;
-  ifront : 'a array ;        (* ifront.(p) = List.nth ib.front p *)
-  itails : 'a list array ;   (* itails.(j) = drop j ib.rear, j = 0..rlen *)
+(* Random-access index over deques that share their cells.
+
+   An index holds the elements of a [front] list in an array, and the
+   suffixes of [rear] lists by length: [tails.arr.(l)] is a suffix of
+   length [l] of the [rear] of an indexed deque, for [l <= valid].  It
+   serves every deque [q] with the same [front] list whose [rear] has,
+   as a physical suffix, the indexed suffix of the same length: [snoc]
+   and [append_list] add cells on top of [rear] and [first_n] drops cells
+   from it, so they all keep this sharing.  Locating [q] walks only the
+   cells of [q] above the shared suffix.
+
+   The array of suffixes is shared by successive versions of an index.
+   A version that extends another one writes the suffixes above [valid]
+   in place when no other version has written there, so an index grows
+   with the deque in linear total time; otherwise it copies the shared
+   part.  A version only reads the slots up to its own [valid], which no
+   version changes once written.
+
+   Results are identical to [nth ~backwards:true] and [first_n]: the
+   shared cells hold the very same elements. *)
+type 'a tails = {
+  mutable arr : 'a list array ;
+  mutable filled : int ;     (* slots 0..filled are written *)
 }
 
+type 'a index = {
+  ifront : 'a list ;         (* physically, the [front] of indexed deques *)
+  iflen : int ;
+  farr : 'a array ;          (* farr.(p) = List.nth ifront p *)
+  tails : 'a tails ;
+  valid : int ;              (* tails.arr.(l) is valid for l <= valid *)
+}
+
+(* a location of [q] in an index: [(d, len)] when the [rear] of [q] is
+   [d] cells on top of the indexed suffix of length [len] *)
+type loc = int * int
+
 let make_index q =
-  let itails = Array.make (q.rlen + 1) [] in
-  let rec fill j l =
-    itails.(j) <- l ;
-    match l with [] -> () | _ :: l -> fill (j + 1) l
+  let arr = Array.make (q.rlen + 1) [] in
+  let rec fill l cells =
+    arr.(l) <- cells ;
+    match cells with [] -> () | _ :: cells -> fill (l - 1) cells
   in
-  fill 0 q.rear ;
-  { ib = q ; ifront = Array.of_list q.front ; itails }
+  fill q.rlen q.rear ;
+  { ifront = q.front ; iflen = q.flen ; farr = Array.of_list q.front ;
+    tails = { arr ; filled = q.rlen } ; valid = q.rlen }
 
-let index_base ix = ix.ib
+let index_size ix = ix.iflen + ix.valid
 
-(* [Some (m, j)] when the [rear] of [q], after its first [m] cells, is
-   physically [ix.itails.(j)] (so [q] = [ix.ib] restricted, then extended
-   by those [m] cells), with [m <= maxwalk]. *)
 let index_locate ix q maxwalk =
-  if q.front != ix.ib.front || q.flen <> ix.ib.flen then None
+  if q.front != ix.ifront || q.flen <> ix.iflen then None
   else begin
-    let rec go m l =
-      if m > maxwalk then None
-      else begin
-        let j = ix.ib.rlen - (q.rlen - m) in
-        if j >= 0 && j <= ix.ib.rlen && l == ix.itails.(j) then Some (m, j)
-        else match l with
-          | [] -> None
-          | _ :: l -> go (m + 1) l
-      end
+    let arr = ix.tails.arr in
+    let rec go d len cells =
+      if len <= ix.valid && arr.(len) == cells then Some (d, len)
+      else if d >= maxwalk then None
+      else match cells with
+        | [] -> None
+        | _ :: cells -> go (d + 1) (len - 1) cells
     in
-    go 0 q.rear
+    go 0 q.rlen q.rear
   end
 
-(* [nth_back_ix ix (m, j) q n] = [nth ~backwards:true q n], for a
-   location [(m, j)] returned by [index_locate ix q _]. *)
-let nth_back_ix ix (m, j) q n =
+(* a version of [ix] that also indexes the [d] cells of [q] above the
+   shared suffix, for a location [(d, len)] of [q] in [ix] *)
+let index_extend ix (d, len) q =
+  let t =
+    if ix.tails.filled = len then ix.tails
+    else begin
+      (* other versions wrote above [len]: copy the shared part *)
+      let arr = Array.make (max 16 (2 * (len + d) + 1)) [] in
+      Array.blit ix.tails.arr 0 arr 0 (len + 1) ;
+      { arr ; filled = len }
+    end
+  in
+  let need = len + d + 1 in
+  if Array.length t.arr < need then begin
+    let arr = Array.make (max need (2 * Array.length t.arr)) [] in
+    Array.blit t.arr 0 arr 0 (t.filled + 1) ;
+    t.arr <- arr
+  end ;
+  let rec fill k l cells =
+    if k > 0 then begin
+      t.arr.(l) <- cells ;
+      match cells with
+      | _ :: cells -> fill (k - 1) (l - 1) cells
+      | [] -> assert false
+    end
+  in
+  fill d q.rlen q.rear ;
+  t.filled <- len + d ;
+  { ix with tails = t ; valid = len + d }
+
+(* [nth_back_ix ix loc q n] = [nth ~backwards:true q n], for a location
+   [loc] of [q] in [ix] *)
+let nth_back_ix ix (d, _) q n =
   if n >= size q then None
   else if n < 0 then failwith "Deque.nth: internal error"
-  else if n < m then Some (List.nth q.rear n)
+  else if n < d then Some (List.nth q.rear n)
   else begin
-    let k = j + (n - m) in
-    if k < ix.ib.rlen then
-      (match ix.itails.(k) with x :: _ -> Some x | [] -> assert false)
-    else
-      (* in [front]: backwards distance from the end of [front] *)
-      Some ix.ifront.(q.flen - 1 - (k - ix.ib.rlen))
+    let p = size q - 1 - n in           (* forward position *)
+    if p < q.flen then Some ix.farr.(p)
+    else match ix.tails.arr.(p - q.flen + 1) with
+      | x :: _ -> Some x
+      | [] -> assert false
   end
 
-(* [first_n_ix ix (m, j) q n] = [first_n q n], same location contract. *)
-let first_n_ix ix (m, j) q n =
+(* [first_n_ix ix loc q n] = [first_n q n], same location contract *)
+let first_n_ix ix (d, len) q n =
   if n <= q.flen || n > size q then first_n q n
   else begin
-    let d = size q - n in   (* rear cells to drop *)
-    let rear =
-      if d <= m then begin
-        let rec drop k l = if k = 0 then l else match l with
-          | _ :: l -> drop (k - 1) l | [] -> assert false in
-        drop d q.rear
-      end else ix.itails.(j + (d - m))
-    in
-    { front = q.front ; flen = q.flen ; rear ; rlen = n - q.flen }
+    let r = n - q.flen in               (* rear cells kept *)
+    if r <= len then
+      { front = q.front ; flen = q.flen ; rear = ix.tails.arr.(r) ; rlen = r }
+    else first_n q n
   end
 
 (* [extension base q] = [Some xs] (oldest first) when [q] is [base]

@@ -439,6 +439,13 @@ module From_hint:
 
 val get_val_from_id:
     'hyp Deque.dq -> int -> 'hyp
+
+(** [hyp_nth_back cx k] = [Deque.nth ~backwards:true cx k], and
+    [get_hyp_from_id cx n] = [get_val_from_id cx n], with an index over
+    large contexts (see e_t.ml); [cx_front] uses it too. *)
+val hyp_nth_back: ctx -> int -> hyp option
+val get_hyp_from_id: ctx -> int -> hyp
+val reset_ix_indexes: unit -> unit
 val name_of_ix:
     int -> ctx -> hint
 
