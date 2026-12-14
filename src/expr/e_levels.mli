@@ -33,6 +33,12 @@ val reset_caches: unit -> unit
    per-node memoization cannot pin query contexts beyond one obligation.
    Call between independent query bursts (e.g. per prepared obligation). *)
 
+type cache_mark
+val cache_mark: unit -> cache_mark
+val cache_release: cache_mark -> unit
+(* Scoped variant: [cache_release m] empties only the cells filled since
+   [m = cache_mark ()], e.g. those of one elaborated module. *)
+
 val compute_level: ctx -> expr -> expr
 val rm_expr_level: ctx -> expr -> expr
 

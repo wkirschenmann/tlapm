@@ -207,6 +207,25 @@ let reset_caches () =
   List.iter (fun r -> r := ELCache_empty) !filled_caches;
   filled_caches := []
 
+(* Scoped release: [cache_mark ()] before a query burst, [cache_release m]
+   after it empties the cells filled since the mark (cells filled earlier
+   stay, with the contexts they hold).  Pure memoization: emptying a cell
+   only means recomputing that level on a later query. *)
+type cache_mark = elcache ref list
+
+let cache_mark () = !filled_caches
+
+let cache_release (m : cache_mark) =
+  (* [true] when the mark is met; [false] when a full [reset_caches] in
+     between already emptied the cells below the mark *)
+  let rec pop l =
+    if l == m then true
+    else match l with
+      | r :: rest -> r := ELCache_empty ; pop rest
+      | [] -> false
+  in
+  filled_caches := (if pop !filled_caches then m else [])
+
 let set_cached_level e cx l =
   match Property.get e exprlevel_cache with
   | r ->
