@@ -117,11 +117,14 @@ end
 
 module Std = struct
 
+  let unique_counter = ref 0
+
   let unique : unit -> int =
-    let count = ref 0 in
     fun () ->
-      incr count ;
-      !count
+      incr unique_counter ;
+      !unique_counter
+
+  let unique_count () = !unique_counter
 
   let finally : (unit -> unit) -> ('a -> 'b) -> 'a -> 'b =
     fun cleanup fn x ->
