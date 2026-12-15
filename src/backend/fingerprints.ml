@@ -581,6 +581,15 @@ let fp_sequent sq ignore_levels =
   buf
 
 
+(* Version of the translation that an obligation undergoes after its
+   fingerprint is computed (coalescing, backend encodings).  A change to
+   that translation which can make a proved obligation unprovable, such
+   as a soundness fix, must increment it: the results stored under an
+   older version are then not found, and the obligations are proved
+   again.  Version 0 adds nothing to the fingerprint.
+   1: coalesced formulas take their arguments in order of occurrence. *)
+let encoding_version = 1
+
 let fingerprint ?(ignore_levels=false) ob =
     let enabledrules = if Expr.T.has_enabledaxioms ob.obl then
         begin if Expr.T.get_enabledaxioms ob.obl then
@@ -592,6 +601,7 @@ let fingerprint ?(ignore_levels=false) ob =
     let buf = fp_sequent ob.Proof.T.obl.core ignore_levels in
     bprintf buf "%s" enabledrules;
     if ignore_levels then bprintf buf ";IgnoreLevels";
+    if encoding_version > 0 then bprintf buf ";Encoding%d" encoding_version;
     (* Buffer.output_buffer stdout buf; *)
     to_string buf
 
