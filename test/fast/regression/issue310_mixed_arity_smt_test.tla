@@ -20,4 +20,3 @@ stderr: prover:smt
 nostderr: status:failed
 nostderr: ending abnormally
 stretch: 1
-known: https://github.com/tlaplus/tlapm/issues/310
