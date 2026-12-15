@@ -57,7 +57,7 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Levels: keep the node's properties when rebuilding 14 kinds of nodes | 5a83b92 | bugfix, no observable effect | none, on purpose | `issue-levels-binder.md` (not filed) |
 | Add the texts of the issues reported upstream | eb50f24 | docs | — | — |
 | Add a status table of the fixes carried by this branch | f4c92ce | docs | — | — |
-| SIGTERM fix: mark it as local; add its issue text; this table | this commit | docs | — | — |
+| SIGTERM fix: mark it as local; add its issue text; this table | 5566a9f | docs | — | — |
 
 ## Issues without a change on this branch
 
