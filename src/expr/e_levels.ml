@@ -821,15 +821,15 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_with = With (expr_, m) in
             let new_e = new_with @@ e in
             assign new_e exprlevel level_info
-        | Let (ds, e) ->
+        | Let (ds, body) ->
             let (e_scx, ds_) = self#defns scx ds in
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let level_info = get_level_info e_ in
             let new_let = Let (ds_, e_) in
             let new_e = new_let @@ e in
             assign new_e exprlevel level_info
-        | If (e, f, g) ->
-            let es = [e; f; g] in
+        | If (c, f, g) ->
+            let es = [c; f; g] in
             let (level_info, es_) = level_info_from_args scx es in
             let e_ = List.nth es_ 0 in
             let f_ = List.nth es_ 1 in
@@ -842,7 +842,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_list = List (q, es_) in
             let new_e = new_list @@ e in
             assign new_e exprlevel level_info
-        | Quant (q, bs, e) ->
+        | Quant (q, bs, body) ->
             (* The expression `\E x:  P(x)` has the same level as `P(x)`.
             So the expression `\E x \in S:  P(x)` has the same level as the
             expression `P(x) /\ (x \in S)`.
@@ -854,7 +854,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -864,15 +864,15 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_quant = Quant (q, bs_, e_) in
             let new_e = new_quant @@ e in
             assign new_e exprlevel level_info
-        | Tquant (q, vs, e) ->
+        | Tquant (q, vs, body) ->
             let new_tquant =
                 let scx = adjs scx (List.map (fun v -> Flex v @@ v) vs) in
-                let e = self#expr scx e in
-                Tquant (q, vs, e) in
+                let body = self#expr scx body in
+                Tquant (q, vs, body) in
             let new_e = new_tquant @@ e in
             let level_info = make_level_info_arity 3 0 in
             assign new_e exprlevel level_info
-        | Choose (v, optdom, e) ->  (* 0, 1, 2 *)
+        | Choose (v, optdom, body) ->  (* 0, 1, 2 *)
             (* extend context with bound constant *)
             let optdom_ = Option.map (self#expr scx) optdom in
             let dom = match optdom_ with
@@ -882,7 +882,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let h = Fresh (v, Shape_expr, Constant, dom) @@ v in
             let e_scx = adj scx h in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* domain `dom` *)
@@ -902,7 +902,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_choose = Choose (v, optdom_, e_) in
             let new_e = new_choose @@ e in
             assign new_e exprlevel level_info
-        | SetSt (v, dom, e) ->  (* {x \in S:  P(x)} *)
+        | SetSt (v, dom, body) ->  (* {x \in S:  P(x)} *)
             (* domain bound `dom` *)
             let dom_ = self#expr scx dom in
             let dom_level = get_level dom_ in
@@ -911,7 +911,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let e_scx = adj scx (
                 Fresh (v, Shape_expr, Constant,
                        Bounded (dom, Visible)) @@ v) in
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -923,7 +923,7 @@ class virtual ['s] level_computation = object (self : 'self)
                 v dom_ e_ in
             let new_e = new_setst.core @@ e in
             assign new_e exprlevel level_info
-        | SetOf (e, bs) ->  (* {f(x):  x \in S} *)
+        | SetOf (body, bs) ->  (* {f(x):  x \in S} *)
                 (* There is one bound constant in the expression
                 `{x \in S:  P(x)}`, so the constructor `SetSt` takes
                 one domain `dom`.
@@ -935,7 +935,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -952,12 +952,12 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_setenum = SetEnum es_ in
             let new_e = new_setenum @@ e in
             assign new_e exprlevel level_info
-        | Fcn (bs, e) ->  (* [x \in S |-> P(x)] *)
+        | Fcn (bs, body) ->  (* [x \in S |-> P(x)] *)
             (* domain bounds `bs` *)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -1010,9 +1010,9 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_record = Record fs_ in
             let new_e = new_record @@ e in
             assign new_e exprlevel level_info
-        | Except (e, xs) ->
+        | Except (ex, xs) ->
             (* e *)
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx ex in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* xs *)
@@ -1069,16 +1069,16 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_except @@ e in
             assign new_e exprlevel level_info
         (* Record field operator:  r.a *)
-        | Dot (e, f) ->
-            let e_ = self#expr scx e in
+        | Dot (ex, f) ->
+            let e_ = self#expr scx ex in
             let level_info = get_level_info e_ in
             let new_dot = Dot (e_, f) in
             let new_e = new_dot @@ e in
             assign new_e exprlevel level_info
         (* The subscript in the action-level expression:  [A]_v *)
-        | Sub (s, e, f) ->
+        | Sub (s, a, f) ->
             let level = 2 in
-            let (_, level_args, ef_) = max_args_level scx [e; f] in
+            let (_, level_args, ef_) = max_args_level scx [a; f] in
             assert ((List.length ef_) == 2);
             let e_ = List.nth ef_ 0 in
             let f_ = List.nth ef_ 1 in
@@ -1087,16 +1087,16 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_sub @@ e in
             assign new_e exprlevel level_info
         (* The subscript in the temporal-level expression:  [][A]_v *)
-        | Tsub (s, e, f) ->
+        | Tsub (s, a, f) ->
             let level_info = make_level_info 3 in
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx a in
             let f_ = self#expr scx f in
             let new_tsub = Tsub (s, e_, f_) in
             let new_e = new_tsub @@ e in
             assign new_e exprlevel level_info
-        | Fair (fop, e, f) ->
+        | Fair (fop, a, f) ->
             let level_info = make_level_info 3 in
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx a in
             let f_ = self#expr scx f in
             let new_fair = Fair (fop, e_, f_) in
             let new_e = new_fair @@ e in
@@ -1139,8 +1139,8 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_at @@ e in
             assign new_e exprlevel level_info
             *)
-        | Parens (e, pf) ->
-            let e_ = self#expr scx e in
+        | Parens (ex, pf) ->
+            let e_ = self#expr scx ex in
             let e_level_info = get_level_info e_ in
             (* `super#pform` returns `pf` *)
             let pf_ = self#pform scx pf in
@@ -1323,3 +1323,23 @@ let rm_expr_level cx expr =
     end in
     let scx = ((), cx) in
     visitor#expr scx expr
+
+
+(* The node rebuilt by [compute_level] keeps the properties of the node,
+   its location among them, not those of one of its subexpressions. *)
+let%test_module "compute_level keeps the location of the node" = (module struct
+  let loc line =
+    let pt col = Loc.Actual { Loc.line = line ; bol = 0 ; col } in
+    { Loc.start = pt 1 ; stop = pt 10 ; file = "t.tla" }
+  let at line e = Util.locate e (loc line)
+  let line_of e = Loc.line (Util.get_locus e).Loc.start
+  let body = at 2 (Internal Builtin.TRUE)
+  let cx = Deque.empty
+  let%test "Quant" =
+    let e = at 1 (Quant (Forall, [(noprops "y", Constant, No_domain)], body)) in
+    line_of (compute_level cx e) = 1
+  let%test "If" =
+    let e = at 1 (If (body, at 3 (Internal Builtin.TRUE),
+                      at 4 (Internal Builtin.FALSE))) in
+    line_of (compute_level cx e) = 1
+end)
