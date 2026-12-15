@@ -1,22 +1,68 @@
-# Status of the fixes on this branch
+# Status of the changes on this branch
 
-Fixes carried by this branch on top of tlaplus/tlapm 3d9a552, oldest
-first. Performance-only commits are not listed: their output is
-identical to upstream's.
+Every commit of this branch on top of tlaplus/tlapm 3d9a552, oldest
+first.
 
-Rule: a fix that changes what a user observes must be covered by an
-upstream issue, with a TLA+ module that reproduces the bug. A fix with
-no observable effect may be kept without an issue. When upstream fixes
-a bug, the local fix is removed in favour of the upstream one.
+Rule: a change that alters what a user observes must be covered by an
+upstream issue that reports an observable bug with a TLA+ module that
+reproduces it. A change with no observable effect may be kept without
+an issue. When upstream fixes a bug, the local fix is removed in favour
+of the upstream one.
 
-| Fix | Commit | Observable effect | Upstream issue | Status |
+Types: **perf**, output identical to upstream; **bugfix**, corrects a
+bug; **tooling**, timing and differential oracles, off by default;
+**docs**.
+
+| Change | Commit | Type | Issue | Issue text |
 |---|---|---|---|---|
-| Kill timed-out provers with SIGTERM instead of SIGHUP; under `nohup`, timed-out provers kept running | 80f183f | yes: leaked provers, time and memory | **none** | merged, issue text to write |
-| Prepare all proof tasks before proving, as upstream does; fixes a regression of this branch (45c6298), not an upstream bug | 658d6f2 | restores upstream's output | not applicable | merged |
-| Print an application whose operator is an expression ("Cannot print this") | 7c83411 | yes: the module is no longer aborted | #375 | merged |
-| Coalesce: do not pass temporal LAMBDA arguments to the backends | 44c2114 | yes: a false theorem is no longer proved | filed (`issue-flex-lambda.md`) | merged |
-| Coalesce: order the arguments of a coalesced formula by occurrence | 06c1c51 | yes: a false theorem is no longer proved; `issue310_enabled_binder_order_stest` now fails as intended | #376 (and #310) | merged |
-| Levels: keep the node's properties when rebuilding 14 kinds of nodes | 5a83b92 | none: backend inputs, fingerprints and outputs identical over the 349 test modules | none, on purpose (`issue-levels-binder.md`) | merged |
-| Coalesced symbol carries its arity in its name | — | yes: Zenon fails cleanly instead of crashing | filed (`issue-arity.md`) | ready, not merged |
-| `compute_vars`: shift the expression of a visible definition | — | none: the code is not reached | filed (`issue-coalesce-defn.md`), to be closed | dropped |
-| Temporal lemmas do not apply after renaming a parameter (completeness) | — | yes: the proof fails | filed (`issue-rename.md`) | no fix |
+| Make clock accounting nestable | ae32600 | tooling | — | — |
+| Host the named pipeline clocks | 59b5322 | tooling | — | — |
+| Attribute generation, fingerprinting and fp saving to their clocks | eadecb1 | tooling | — | — |
+| Reap finished provers early; refresh the deadline clock | 2025b9a | bugfix, perf | **none**: no TLA+ reproduction yet, upstream exposure not checked | — |
+| Kill timed-out provers with SIGTERM, not SIGHUP | 80f183f | bugfix | to be filed | `issue-sighup.md` |
+| Deque: cheaper `nth`, `first_n` and `equal` on rear-heavy deques | a07b7b4 | perf | — | — |
+| Prune hidden definitions unreachable from the goal | ff8140c | perf | — | — |
+| Prune unreferenced hidden facts from obligation contexts | aa843cb | perf | — | — |
+| Reuse preparation work across obligations sharing a context prefix | ef13006 | perf | — | — |
+| Prefix-resume cache for `Elab.normalize` | 7cbfa61 | perf | — | — |
+| Differential oracle for the normalize cache | 52844df | tooling | — | — |
+| Differential oracle for the level-annotation cache | f3476a7 | tooling | — | — |
+| Pull tasks from a stream instead of a materialized list | 45c6298 | perf | — | — |
+| Make ENABLED-axioms detection linear in context size | e2bcdba | perf | — | — |
+| Resolve de Bruijn reference levels without slicing the context | 890e364 | perf | — | — |
+| Memoize the two instances of each grammar rule | 291f937 | perf | — | — |
+| Monomorphic pid equality, loop-based property lookups | ab6cda9 | perf | — | — |
+| LSP: sorted obligation pool instead of per-step `RangeMap.partition` | 6dcb041 | perf | — | — |
+| Ctx: logarithmic index lookup | 5d3aeee | perf | — | — |
+| Smtlib: compile identifier-escaping regexes once | 564dc63 | perf | — | — |
+| Subst: walk substitution spines in `app_ix` without allocating | 818f93e | perf | — | — |
+| Skip identity rebuilds when flattening extracts nothing | cb15905 | perf | — | — |
+| Emit obligation comments into solver files only when kept | 37fed85 | perf | — | — |
+| Stop the level cache pinning one context per obligation | 724ef35 | perf | — | — |
+| LSP: carry fingerprints positionally across versions, opt-in (`TLAPM_LSP_SCOPED`) | 712f70d | perf | — | — |
+| Levels: constant-time de Bruijn lookups on large contexts | 0087a55 | perf | — | — |
+| Visit: incremental `collect_identifiers` | 2e95b87 | perf | — | — |
+| Levels: release the level cache of each elaborated module | 1a4907e | perf | — | — |
+| Elab: share the elaboration of common unit prefixes between modules | 7f17311 | perf | — | — |
+| Prepare all proof tasks before proving, as upstream does; fixes a regression of 45c6298, not an upstream bug | 658d6f2 | bugfix | not applicable | — |
+| Subst: apply the shifts of crossed Bump layers once; trim level indexes | d9e286f | perf | — | — |
+| Levels: memoize the result of the level computation per node | 7005d97 | perf | — | — |
+| Fmt: print an application whose operator is an expression | 7c83411 | bugfix | #375 | not kept here |
+| Start with a 16 MB minor heap | 44688d2 | perf | — | — |
+| Anon: look hypotheses up by name in a persistent map | 38d6ab6 | perf | — | — |
+| Deque: extend positional indexes instead of rebuilding them | 1c25c8f | perf | — | — |
+| Elab: compose the substitutions of an instance's parameters | 1e037fb | perf | — | — |
+| Coalesce: do not pass temporal LAMBDA arguments to the backends | 44c2114 | bugfix | filed | `issue-flex-lambda.md` |
+| Coalesce: order the arguments of a coalesced formula by occurrence | 06c1c51 | bugfix | #376, and #310 | `issue-coalesce.md` |
+| Levels: keep the node's properties when rebuilding 14 kinds of nodes | 5a83b92 | bugfix, no observable effect | none, on purpose | `issue-levels-binder.md` (not filed) |
+| Add the texts of the issues reported upstream | eb50f24 | docs | — | — |
+| Add a status table of the fixes carried by this branch | f4c92ce | docs | — | — |
+| SIGTERM fix: mark it as local; add its issue text; this table | this commit | docs | — | — |
+
+## Issues without a change on this branch
+
+| Subject | Issue | Issue text | Status |
+|---|---|---|---|
+| Coalesced symbol emitted with two arities; Zenon crashes | filed | `issue-arity.md` | fix ready, not merged |
+| Temporal lemmas apply only with the lemma's own parameter names (completeness) | filed | `issue-rename.md` | no fix |
+| `compute_vars` and visible non-constant definitions | filed, to be closed: no observable effect, no TLA+ reproduction | `issue-coalesce-defn.md` | fix dropped |
