@@ -16,5 +16,7 @@ observe, with a TLA+ module that reproduces it.
 The printer crash on a primed operator applied to arguments is #375
 (local fix 7c83411); its text is not kept here.
 
+See `STATUS.md` for the status of every fix on this branch.
+
 When upstream fixes one of these bugs, the local fix is removed in
 favour of the upstream one.
