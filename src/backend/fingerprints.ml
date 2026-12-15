@@ -589,8 +589,9 @@ let fp_sequent sq ignore_levels =
    again.  Version 0 adds nothing to the fingerprint.
    1: coalesced formulas take their arguments in order of occurrence.
    2: an application with a LAMBDA argument of non-constant level is
-      coalesced. *)
-let encoding_version = 2
+      coalesced.
+   3: the name of a coalesced operator carries its arity. *)
+let encoding_version = 3
 
 let fingerprint ?(ignore_levels=false) ob =
     let enabledrules = if Expr.T.has_enabledaxioms ob.obl then
