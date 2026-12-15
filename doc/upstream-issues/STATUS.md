@@ -59,7 +59,7 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Add a status table of the fixes carried by this branch | f4c92ce | docs | — | — |
 | SIGTERM fix: mark it as local; add its issue text; this table | 5566a9f | docs | — | — |
 | Status table: name the commit of the last row | f9ac952 | docs | — | — |
-| Coalesce: put the arity of a coalesced symbol in its name | this commit | bugfix | filed | `issue-arity.md` |
+| Coalesce: put the arity of a coalesced symbol in its name | afcc12c | bugfix | filed | `issue-arity.md` |
 
 ## Issues without a change on this branch
 
