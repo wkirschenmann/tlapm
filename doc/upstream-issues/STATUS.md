@@ -58,11 +58,12 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Add the texts of the issues reported upstream | eb50f24 | docs | — | — |
 | Add a status table of the fixes carried by this branch | f4c92ce | docs | — | — |
 | SIGTERM fix: mark it as local; add its issue text; this table | 5566a9f | docs | — | — |
+| Status table: name the commit of the last row | f9ac952 | docs | — | — |
+| Coalesce: put the arity of a coalesced symbol in its name | this commit | bugfix | filed | `issue-arity.md` |
 
 ## Issues without a change on this branch
 
 | Subject | Issue | Issue text | Status |
 |---|---|---|---|
-| Coalesced symbol emitted with two arities; Zenon crashes | filed | `issue-arity.md` | fix ready, not merged |
 | Temporal lemmas apply only with the lemma's own parameter names (completeness) | filed | `issue-rename.md` | no fix |
 | `compute_vars` and visible non-constant definitions | filed, to be closed: no observable effect, no TLA+ reproduction | `issue-coalesce-defn.md` | fix dropped |

@@ -356,6 +356,18 @@ let coalesce_modal_visitor = object (self)
             begin
             let vars = compute_vars cx e in
             let op = coalesce cx e in
+            (* Local fix, until upstream fixes it (see
+               doc/upstream-issues/issue-arity.md).  The same text can be
+               coalesced with a different number of arguments in two places
+               of one obligation, because hidden definitions are not passed
+               as arguments; one symbol then has two arities and Zenon
+               crashes.  Put the arity in the name.  If upstream fixes this
+               differently, its fix takes precedence: drop this change and
+               take theirs. *)
+            let op = match op.core with
+                | Opaque h when vars <> [] ->
+                    Opaque (h ^ "_" ^ string_of_int (List.length vars)) @@ op
+                | _ -> op in
             match vars with
             | [] -> op
             | _ -> Apply (op, vars) @@ e
