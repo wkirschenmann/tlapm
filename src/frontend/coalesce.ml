@@ -333,6 +333,16 @@ let compute_vars cx e =
     vars_visitor#compute cx e
 
 
+(* The coalesced form of `e`: the opaque operator named by its text,
+applied to the variables that occur free in it. *)
+let coalesce_apply cx e =
+    let vars = compute_vars cx e in
+    let op = coalesce cx e in
+    match vars with
+    | [] -> op
+    | _ -> Apply (op, vars) @@ e
+
+
 let coalesce_modal_visitor = object (self)
     inherit [unit] Expr.Visit.map_visible_hyp as super
 
@@ -353,13 +363,26 @@ let coalesce_modal_visitor = object (self)
                 | Builtin.Box _ | Builtin.Diamond
                 | Builtin.Leadsto | Builtin.ENABLED | Builtin.Cdot
                 | Builtin.UNCHANGED)}, args) ->
-            begin
-            let vars = compute_vars cx e in
-            let op = coalesce cx e in
-            match vars with
-            | [] -> op
-            | _ -> Apply (op, vars) @@ e
-            end
+            coalesce_apply cx e
+        | Apply ({core = Ix _}, args) when List.exists
+                (fun a -> match a.core with
+                    | Lambda _ ->
+                        let a = Expr.Levels.compute_level cx a in
+                        Expr.Levels.get_level a > 0
+                    | _ -> false) args ->
+            (* Local fix, until upstream fixes it: an operator argument of
+            non-constant level must not reach the backends as a term,
+            because a fact about a constant operator parameter
+            (`NEW F(_)`) could be instantiated with it.  With
+            `ApX == ASSUME NEW F(_) PROVE Ap(F, x) <=> F(x)` and
+            `Ap(LAMBDA y : [](x = y), x)`, the instance
+            `F := LAMBDA y : [](x = y)` turns `[](x = x)` into a statement
+            about the current value of `x`, and false theorems such as
+            `ASSUME x = 1, z = 1 PROVE Ap(LAMBDA y : [](x = y), z)` were
+            proved.  Coalesce the whole application instead.  If upstream
+            fixes this differently, its fix takes precedence: drop this
+            change and take theirs. *)
+            coalesce_apply cx e
         | Apply ({core = Ix n} as index, args) ->
             let hyp = get_val_from_id cx n in
             begin match hyp.core with
