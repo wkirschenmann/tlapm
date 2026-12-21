@@ -70,7 +70,8 @@ bug; **tooling**, timing and differential oracles, off by default;
 | SIGTERM fix: cite upstream issue #351 | c8ef573 | docs | — | — |
 | Issue index: name the arity fix; status table: name the #351 commit | f76eac7 | docs | — | — |
 | Merge upstream main 342a744 | 6aefbc9 | merge | — | — |
-| Status table: new base 342a744; issues still to be filed | (this commit) | docs | — | — |
+| Status table: new base 342a744; issues still to be filed | 950a539 | docs | — | — |
+| Add `doc/version-a-utiliser.md`, which version to use | (this commit) | docs | — | — |
 
 ## Issues without a change on this branch
 

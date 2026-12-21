@@ -1,0 +1,45 @@
+# Version de tlapm à utiliser
+
+La version à utiliser est la tête de la branche **`tlapm-performance-upstream-proposal-v2`** du fork `wkirschenmann/tlapm`. Le dernier commit qui modifie le code est **`6aefbc9`** ; les commits suivants ne touchent que la documentation.
+
+```
+git fetch origin tlapm-performance-upstream-proposal-v2
+git checkout FETCH_HEAD
+```
+
+Par rapport à `5a83b92`, la version précédemment conseillée, elle ajoute le correctif d'arité (`afcc12c`), les derniers commits de l'amont et de la documentation.
+
+**Recompilez Zenon depuis cette branche.** L'amont a corrigé un trou de Zenon (tlaplus/tlapm#345) dans les sources de Zenon lui-même. Un ancien binaire Zenon prouve encore le lemme faux du test `issue345_zenon_test`.
+
+## Ce qu'elle contient
+
+Elle contient l'amont `tlaplus/tlapm` jusqu'au commit `342a744` (18 décembre), et 49 commits à nous, écrits au-dessus de `3d9a552` puis fusionnés avec `342a744`. Le tableau `doc/upstream-issues/STATUS.md` de la branche donne, pour chaque commit, son type et l'issue amont qui le couvre.
+
+- **Performance.** Les commits d'optimisation reprennent la série proposée à l'amont : caches, index, partage de l'élaboration, tas mineur de 16 Mo. Sur `EngineConcurrentAbstractLiveEscReturnTheorems_proofs`, le chargement prenait 515 s et 12,5 Go avec `c9927bb`. Avec `7c83411`, il prend 35 s et 1,5 Go, selon votre mesure. Sur notre machine, pour le chargement seul du même module, les commits suivants ramènent le temps de 18-19 s avec `7c83411` à 10-13 s avec `1e037fb`, le dernier commit de performance, pour environ 660 Mo.
+- **Corrections, en attendant l'amont.** Chacune est marquée comme locale dans son commit et son commentaire. Quand l'amont aura corrigé, on supprimera la nôtre et on prendra la sienne :
+  - `80f183f` : les prouveurs arrêtés pour dépassement de temps reçoivent SIGTERM au lieu de SIGHUP. Sous `nohup`, ils ne survivent plus à leur délai. Voir tlaplus/tlapm#351.
+  - `7c83411` : l'afficheur ne plante plus sur un opérateur primé appliqué à des arguments (« Cannot print this »). Voir tlaplus/tlapm#375.
+  - `44c2114` : un LAMBDA temporel n'est plus transmis aux prouveurs, qui pouvaient s'en servir pour instancier un lemme sur `NEW F(_)` et prouver des théorèmes faux.
+  - `06c1c51` : l'ordre des arguments des formules temporelles ne dépend plus de l'ordre de déclaration des variables, qui permettait de prouver des théorèmes faux. Voir tlaplus/tlapm#376. Ce commit corrige aussi le test `issue310_enabled_binder_order_stest`, que l'amont classe comme bug connu (tlaplus/tlapm#310).
+  - `afcc12c` : un symbole temporel n'est plus émis avec deux arités différentes. Zenon ne plante plus (« prove.ml, line 215 ») et z3 ne rejette plus le fichier. Le cas se produit aussi sur le test amont `issue310_bound_var_capture_stest`.
+  - `5a83b92` : correctif interne du calcul des niveaux, sans effet observable. Il n'est pas remonté en amont.
+
+Le statut de chaque obligation est identique à celui obtenu avec l'amont `342a744`, sauf pour les obligations touchées par ces corrections.
+
+## Validation
+
+- Suite officielle de l'amont : 298/298 tests réussis avec Zenon recompilé depuis la branche, aucun échec sur les tests de soundness.
+- Comparaison avec l'amont `342a744`, obligation par obligation, sur les 349 modules de test : seul le statut du test #310 corrigé diffère. Le motif d'échec de neuf tests `issue355_substitutivity_*`, en échec dans les deux versions, change : « Unexpected Lambda constructor » devient « timeout » ou « Operator-valued expression is not supported here ».
+
+## Ce que ça change en pratique
+
+- **Empreintes.** Le codage des obligations temporelles qui contiennent des variables libres change, donc leurs empreintes aussi. Ces obligations seront recalculées une fois, au premier passage.
+- **Preuves qui pourraient échouer.** Une preuve qui passait grâce à l'un des trous corrigés échouera désormais. C'est voulu : cette preuve n'était pas valide. Si cela arrive, faites-nous remonter le cas.
+- **Ancienne version.** La branche `tlapm-performance-upstream-proposal` (`c9927bb`) reste en place et ne sera pas modifiée. Elle prouve des théorèmes faux que la nouvelle version refuse : elle ne doit plus servir de référence.
+
+## Limites connues, non corrigées dans cette version
+
+Ces limites existent aussi dans l'amont.
+
+- Un lemme temporel ne s'applique que si l'appelant utilise les mêmes noms de variables liées que le lemme, y compris sous ENABLED. Contournements : reprendre les noms du lemme, passer par des définitions cachées et `PTL`, ou `ExpandENABLED DEF …`.
+- `BY ENABLEDaxioms` ne reconnaît que certaines formes. Il échoue sur une conjonction en liste à puces sous ENABLED, sur trois conjoints, sous `\A` ou `=>`, et avec `=` au lieu de `<=>`. La forme infixe passe. Contournements : prouver la forme infixe, puis passer à la forme à puces par `ENABLEDrules DEF …` ; ou `ExpandENABLED DEF …`.
