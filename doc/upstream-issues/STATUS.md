@@ -1,7 +1,13 @@
 # Status of the changes on this branch
 
 Every commit of this branch on top of tlaplus/tlapm 3d9a552, oldest
-first.
+first.  The branch was then merged with upstream main at 342a744
+(merge commit 6aefbc9); its base is now 342a744.
+
+Upstream fixed #345 in Zenon's own sources (`zenon/ext_tla.ml`,
+2ca4ef8).  Rebuild Zenon from this branch to get that fix: an older
+Zenon binary still proves the false lemma of
+`test/fast/regression/issue345_zenon_test.tla`.
 
 Rule: a change that alters what a user observes must be covered by an
 upstream issue that reports an observable bug with a TLA+ module that
@@ -11,7 +17,7 @@ of the upstream one.
 
 Types: **perf**, output identical to upstream; **bugfix**, corrects a
 bug; **tooling**, timing and differential oracles, off by default;
-**docs**.
+**docs**; **merge**.
 
 | Change | Commit | Type | Issue | Issue text |
 |---|---|---|---|---|
@@ -52,21 +58,23 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Anon: look hypotheses up by name in a persistent map | 38d6ab6 | perf | — | — |
 | Deque: extend positional indexes instead of rebuilding them | 1c25c8f | perf | — | — |
 | Elab: compose the substitutions of an instance's parameters | 1e037fb | perf | — | — |
-| Coalesce: do not pass temporal LAMBDA arguments to the backends | 44c2114 | bugfix | filed | `issue-flex-lambda.md` |
+| Coalesce: do not pass temporal LAMBDA arguments to the backends | 44c2114 | bugfix | to be filed | `issue-flex-lambda.md` |
 | Coalesce: order the arguments of a coalesced formula by occurrence | 06c1c51 | bugfix | #376, and #310 | `issue-coalesce.md` |
 | Levels: keep the node's properties when rebuilding 14 kinds of nodes | 5a83b92 | bugfix, no observable effect | none, on purpose | `issue-levels-binder.md` (not filed) |
 | Add the texts of the issues reported upstream | eb50f24 | docs | — | — |
 | Add a status table of the fixes carried by this branch | f4c92ce | docs | — | — |
 | SIGTERM fix: mark it as local; add its issue text; this table | 5566a9f | docs | — | — |
 | Status table: name the commit of the last row | f9ac952 | docs | — | — |
-| Coalesce: put the arity of a coalesced symbol in its name | afcc12c | bugfix | filed | `issue-arity.md` |
+| Coalesce: put the arity of a coalesced symbol in its name | afcc12c | bugfix | to be filed | `issue-arity.md` |
 | Status table: name the commit of the arity fix | 4465dae | docs | — | — |
 | SIGTERM fix: cite upstream issue #351 | c8ef573 | docs | — | — |
-| Issue index: name the arity fix; status table: name the #351 commit | (this commit) | docs | — | — |
+| Issue index: name the arity fix; status table: name the #351 commit | f76eac7 | docs | — | — |
+| Merge upstream main 342a744 | 6aefbc9 | merge | — | — |
+| Status table: new base 342a744; issues still to be filed | (this commit) | docs | — | — |
 
 ## Issues without a change on this branch
 
 | Subject | Issue | Issue text | Status |
 |---|---|---|---|
-| Temporal lemmas apply only with the lemma's own parameter names (completeness) | filed | `issue-rename.md` | no fix |
-| `compute_vars` and visible non-constant definitions | filed, to be closed: no observable effect, no TLA+ reproduction | `issue-coalesce-defn.md` | fix dropped |
+| Temporal lemmas apply only with the lemma's own parameter names (completeness) | to be filed | `issue-rename.md` | no fix |
+| `compute_vars` and visible non-constant definitions | not to be filed: no observable effect, no TLA+ reproduction | `issue-coalesce-defn.md` | fix dropped |
