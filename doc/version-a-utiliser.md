@@ -9,7 +9,7 @@ git checkout FETCH_HEAD
 
 Par rapport à `5a83b92`, la version précédemment conseillée, elle ajoute le correctif d'arité (`afcc12c`), les derniers commits de l'amont et de la documentation.
 
-**Compilez tlapm avec OCaml 5.5.2**, la version qu'utilisent l'intégration continue et les versions publiées de l'amont. Sur `EngineConcurrentLoopsDlqGuardsEscTheorems_proofs` (1 316 obligations), le pic mémoire de tlapm est de 5,16 Gio avec OCaml 5.5.2, contre 7,9 Gio avec OCaml 5.1 ou 5.3, pour le même temps. Sur les 349 modules de test, les résultats, les entrées des prouveurs et les empreintes sont identiques avec les deux compilateurs.
+**Compilez tlapm avec OCaml 5.5.2**, la version qu'utilisent l'intégration continue et les versions publiées de l'amont. Sur `EngineConcurrentLoopsDlqGuardsEscTheorems_proofs` (1 316 obligations), le pic mémoire de tlapm à la tête de la branche est de 4,92 Gio avec OCaml 5.5.2, contre 7,10 Gio avec OCaml 5.1, pour le même temps (181 s contre 184 s). Sur `EngineConcurrentAbstractTheorems_proofs` (4 871 obligations), il est de 3,10 Gio contre 4,55 Gio (474 s contre 456 s). Ce sont des mesures uniques, faites sur notre machine. Sur les 349 modules de test, compilés depuis `00f49b7`, les résultats, les entrées des prouveurs et les empreintes sont identiques avec les deux compilateurs.
 
 **Recompilez Zenon depuis cette branche.** L'amont a corrigé un trou de Zenon (tlaplus/tlapm#345) dans les sources de Zenon lui-même. Un ancien binaire Zenon prouve encore le lemme faux du test `issue345_zenon_test`.
 
