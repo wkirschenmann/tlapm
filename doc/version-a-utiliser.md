@@ -1,6 +1,6 @@
 # Version de tlapm à utiliser
 
-La version à utiliser est la tête de la branche **`tlapm-performance-upstream-proposal-v2`** du fork `wkirschenmann/tlapm`. Le dernier commit qui modifie le code est **`6aefbc9`** ; les commits suivants ne touchent que la documentation.
+La version à utiliser est la tête de la branche **`tlapm-performance-upstream-proposal-v2`** du fork `wkirschenmann/tlapm`. Le dernier commit qui modifie le code est **`cc00b90`** ; les commits suivants ne touchent que la documentation.
 
 ```
 git fetch origin tlapm-performance-upstream-proposal-v2
@@ -8,6 +8,8 @@ git checkout FETCH_HEAD
 ```
 
 Par rapport à `5a83b92`, la version précédemment conseillée, elle ajoute le correctif d'arité (`afcc12c`), les derniers commits de l'amont et de la documentation.
+
+**Compilez tlapm avec OCaml 5.5.2**, la version qu'utilisent l'intégration continue et les versions publiées de l'amont. Sur `EngineConcurrentLoopsDlqGuardsEscTheorems_proofs` (1 316 obligations), le pic mémoire de tlapm est de 5,16 Gio avec OCaml 5.5.2, contre 7,9 Gio avec OCaml 5.1 ou 5.3, pour le même temps. Sur les 349 modules de test, les résultats, les entrées des prouveurs et les empreintes sont identiques avec les deux compilateurs.
 
 **Recompilez Zenon depuis cette branche.** L'amont a corrigé un trou de Zenon (tlaplus/tlapm#345) dans les sources de Zenon lui-même. Un ancien binaire Zenon prouve encore le lemme faux du test `issue345_zenon_test`.
 
