@@ -1,3 +1,8 @@
+> **Not filed.** This bug is already reported upstream as
+> https://github.com/tlaplus/tlapm/issues/351, with the same diagnosis.
+> The text is kept for its TLA+ reproduction, which can be added to #351
+> as a comment.
+
 ### Timed-out provers keep running when tlapm is started under `nohup`
 
 **Summary**

@@ -19,7 +19,7 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Host the named pipeline clocks | 59b5322 | tooling | — | — |
 | Attribute generation, fingerprinting and fp saving to their clocks | eadecb1 | tooling | — | — |
 | Reap finished provers early; refresh the deadline clock | 2025b9a | bugfix, perf | **none**: no TLA+ reproduction yet, upstream exposure not checked | — |
-| Kill timed-out provers with SIGTERM, not SIGHUP | 80f183f | bugfix | to be filed | `issue-sighup.md` |
+| Kill timed-out provers with SIGTERM, not SIGHUP | 80f183f | bugfix | #351 | `issue-sighup.md` (not filed: duplicate of #351) |
 | Deque: cheaper `nth`, `first_n` and `equal` on rear-heavy deques | a07b7b4 | perf | — | — |
 | Prune hidden definitions unreachable from the goal | ff8140c | perf | — | — |
 | Prune unreferenced hidden facts from obligation contexts | aa843cb | perf | — | — |
@@ -60,6 +60,8 @@ bug; **tooling**, timing and differential oracles, off by default;
 | SIGTERM fix: mark it as local; add its issue text; this table | 5566a9f | docs | — | — |
 | Status table: name the commit of the last row | f9ac952 | docs | — | — |
 | Coalesce: put the arity of a coalesced symbol in its name | afcc12c | bugfix | filed | `issue-arity.md` |
+| Status table: name the commit of the arity fix | 4465dae | docs | — | — |
+| SIGTERM fix: cite upstream issue #351 | (this commit) | docs | — | — |
 
 ## Issues without a change on this branch
 

@@ -6,7 +6,7 @@ observe, with a TLA+ module that reproduces it.
 
 | File | Subject | Upstream | Local fix |
 |---|---|---|---|
-| `issue-sighup.md` | Timed-out provers keep running when tlapm is started under `nohup` | to be filed | 80f183f |
+| `issue-sighup.md` | Timed-out provers keep running when tlapm is started under `nohup` | not filed: duplicate of #351 | 80f183f |
 | `issue-coalesce.md` | Argument order of coalesced symbols depends on declaration order (unsound) | #376 | 06c1c51 |
 | `issue-flex-lambda.md` | A fact about a constant operator parameter is instantiated with a temporal LAMBDA (unsound) | filed | 44c2114 |
 | `issue-arity.md` | Coalesced symbol emitted with two arities; Zenon crashes | filed | none yet |

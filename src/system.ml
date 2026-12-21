@@ -28,8 +28,8 @@ let win_kill pid =
    to 6.9 GB.  SIGTERM is the conventional "stop now" signal and no
    launcher pre-ignores it.
 
-   Local fix, until upstream fixes it (see
-   doc/upstream-issues/issue-sighup.md).  If upstream fixes this
+   Local fix, until upstream fixes it: see
+   https://github.com/tlaplus/tlapm/issues/351.  If upstream fixes this
    differently, its fix takes precedence: drop this change and take
    theirs. *)
 let unix_kill pid =
