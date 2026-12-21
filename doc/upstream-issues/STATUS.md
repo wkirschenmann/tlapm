@@ -61,7 +61,8 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Status table: name the commit of the last row | f9ac952 | docs | — | — |
 | Coalesce: put the arity of a coalesced symbol in its name | afcc12c | bugfix | filed | `issue-arity.md` |
 | Status table: name the commit of the arity fix | 4465dae | docs | — | — |
-| SIGTERM fix: cite upstream issue #351 | (this commit) | docs | — | — |
+| SIGTERM fix: cite upstream issue #351 | c8ef573 | docs | — | — |
+| Issue index: name the arity fix; status table: name the #351 commit | (this commit) | docs | — | — |
 
 ## Issues without a change on this branch
 
