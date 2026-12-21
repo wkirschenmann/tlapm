@@ -1344,7 +1344,10 @@ let prune_context ob =
 
    The except pass runs only when the whole sequent is non-temporal
    (decided on the input sequent, as `Expr.Elab.normalize` does), so
-   temporal and non-temporal obligations resume from separate slots.
+   temporal and non-temporal obligations resume from separate slots:
+   one per kind, so that an obligation of one kind does not discard
+   the checkpoints of the other (with a single slot, each switch of
+   kind recomputed the whole context).
 
    Equivalence with
    [rm_expr_level cx (Expr.Elab.normalize cx (Sequent sq))], cx empty:
@@ -1363,18 +1366,20 @@ let rm_level_visitor = object
 end
 
 let elab_cache :
-    (bool * Expr.T.hyp array
+    (Expr.T.hyp array
      * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
-        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
-  = ref (true, [||], [||])
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref array
+  (* index 0: temporal obligations; 1: non-temporal ones *)
+  = [| ref ([||], [||]) ; ref ([||], [||]) |]
 
 let elab_normalize_cached ob =
   let sq = ob.obl.core in
   let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
   let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
-  let (cnte, craw, cstates) = !elab_cache in
-  let m = if cnte = nte then min n (Array.length craw) else 0 in
+  let slot = elab_cache.(if nte then 1 else 0) in
+  let (craw, cstates) = !slot in
+  let m = min n (Array.length craw) in
   let l = ref 0 in
   while !l < m && raw.(!l) == craw.(!l) do incr l done;
   let l = !l in
@@ -1403,7 +1408,7 @@ let elab_normalize_cached ob =
   let active = if nte then Expr.Elab.except_normalize ((), ecx) active
                else active in
   let active = rm_level_visitor#expr ((), rcx) active in
-  elab_cache := (nte, raw, states);
+  slot := (raw, states);
   { ob with obl = { ob.obl with core = { context = outs ; active } } }
 
 let normalize_expr ob =
@@ -2092,6 +2097,48 @@ let add_expr_level ob =
     let l = !l in
     let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
     if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+    (* Past the shared prefix, keep reusing the previous obligation's
+       results while its hypotheses are the same objects, or differ from
+       them only in visibility: `BY DEF X` and `HIDE DEF X` replace the
+       definition of X by a copy that keeps its definition body, its
+       other fields and its properties ([Proof.Gen.set_defn]), so that
+       the contexts of two consecutive obligations often differ only
+       there, near the end of the module-level part.  The level
+       computation does not read the visibility of a hypothesis
+       ([level_computation#hyp] passes it through unchanged and no
+       level depends on it), so the annotated hypothesis and the
+       adjoined one are those of the previous obligation, with the new
+       visibility.  Measured on the first 150 s of a module of 1316
+       obligations (about 10 700 hypotheses each): the hypotheses
+       recomputed after such differences fall from 677 742 to 12 558. *)
+    let vis_only i = match raw.(i).core, craw.(i).core with
+      | Defn (d1, w1, _, e1), Defn (d2, w2, _, e2) ->
+          d1 == d2 && w1 = w2 && e1 = e2 && raw.(i).props == craw.(i).props
+      | _ -> false
+    in
+    let last q = match Deque.rear q with
+      | Some (_, x) -> x
+      | None -> assert false
+    in
+    let revis h vis = match h.core with
+      | Defn (d, w, _, e) -> { h with core = Defn (d, w, vis, e) }
+      | _ -> assert false
+    in
+    let rec reuse i ((cx, outs) as st) =
+      if i < m && (raw.(i) == craw.(i) || vis_only i) then begin
+        let (ocx, oouts) = cstates.(i + 1) in
+        let ch = last ocx and oh = last oouts in
+        let (ch, oh) =
+          if raw.(i) == craw.(i) then (ch, oh)
+          else match raw.(i).core with
+            | Defn (_, _, vis, _) -> (revis ch vis, revis oh vis)
+            | _ -> assert false
+        in
+        let st = (Deque.snoc cx ch, Deque.snoc outs oh) in
+        states.(i + 1) <- st;
+        reuse (i + 1) st
+      end else (i, st)
+    in
     let rec fold i ((cx, outs) as st) =
       if i = n then st
       else begin
@@ -2101,7 +2148,8 @@ let add_expr_level ob =
         fold (i + 1) st
       end
     in
-    let (cx, context) = fold l states.(l) in
+    let (l, st) = reuse l states.(l) in
+    let (cx, context) = fold l st in
     let active = level_visitor#expr ((), cx) sq.active in
     level_cache := (raw, states);
     let res = {ob with obl = { context ; active } @@ ob.obl} in
@@ -2110,9 +2158,17 @@ let add_expr_level ob =
          fingerprint reads the level annotations, so equal fingerprints
          (plus structural equality) mean equal annotated obligations. *)
       let whole = add_expr_level_nocache ob in
+      (* [Expr.Eq] ignores visibility, which the reuse above sets *)
+      let vis h = match h.core with
+        | Defn (_, _, v, _) | Fact (_, v, _) -> Some v
+        | Fresh (_, _, _, Bounded (_, v)) -> Some v
+        | _ -> None
+      in
+      let viss q = List.map vis (Deque.to_list q) in
       let ok =
         Expr.Eq.expr (noprops (Expr.T.Sequent res.obl.core))
                      (noprops (Expr.T.Sequent whole.obl.core))
+        && viss res.obl.core.context = viss whole.obl.core.context
         && Fingerprints.fingerprint res = Fingerprints.fingerprint whole in
       if not ok then begin
         Util.eprintf ~at:ob.obl

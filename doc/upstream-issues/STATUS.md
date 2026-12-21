@@ -71,7 +71,8 @@ bug; **tooling**, timing and differential oracles, off by default;
 | Issue index: name the arity fix; status table: name the #351 commit | f76eac7 | docs | — | — |
 | Merge upstream main 342a744 | 6aefbc9 | merge | — | — |
 | Status table: new base 342a744; issues still to be filed | 950a539 | docs | — | — |
-| Add `doc/version-a-utiliser.md`, which version to use | (this commit) | docs | — | — |
+| Add `doc/version-a-utiliser.md`, which version to use | 00f49b7 | docs | — | — |
+| Prep caches: one normalize slot per kind; level cache reuses hypotheses that differ only in visibility | (this commit) | perf | — | — |
 
 ## Issues without a change on this branch
 
