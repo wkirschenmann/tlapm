@@ -30,7 +30,13 @@ let source_to_sany_xml_str (module_path : string) (stdlib_path : string) : (stri
   let in_chan = Unix.in_channel_of_descr out_fd in
   let output = In_channel.input_all in_chan in
   In_channel.close in_chan;
-  match Unix.waitpid [] pid with
+  (* A signal can interrupt the wait: on macOS, the SIGCHLD of this very
+     process does if a handler is installed, as Eio's POSIX backend does
+     in the LSP server. *)
+  let rec wait () =
+    try Unix.waitpid [] pid with Unix.Unix_error (EINTR, _, _) -> wait ()
+  in
+  match wait () with
   | (_, WEXITED 0) -> Ok output
   | (_, WEXITED exit_code) -> Error (None, Printf.sprintf "%d\n%s" exit_code output)
   | _ -> failwith "Process terminated abnormally"
@@ -397,7 +403,17 @@ and assume_prove_node = {
 
 and assume_prove_like =
   | AssumeProveNode of assume_prove_node
-  | AssumeProveSubstitution of subst_in_node
+  | AssumeProveSubstitution of ap_subst_in_node
+
+(** The statement of a theorem of an instance with substitutions, which may
+    be an ASSUME/PROVE. *)
+and ap_subst_in_node = {
+  node : node;
+  substitutions : substitution list;
+  body : expr_or_assume_prove;
+  instance_from_mule_ref : int;
+  instance_to_mule_ref : int;
+}
 
 and new_symbol_node = {
   node        : node;
@@ -528,8 +544,23 @@ and xml_to_new_symbol_node (children : tree list) : new_symbol_node =
 and xml_to_expr_or_assume_prove (xml : tree) : expr_or_assume_prove =
   match xml with
   | Node ("AssumeProveNode", children) -> AssumeProveLike (AssumeProveNode (xml_to_assume_prove_node children))
-  | Node ("APSubstInNode", children) -> AssumeProveLike (AssumeProveSubstitution (xml_to_subst_in_node children))
+  | Node ("APSubstInNode", children) -> AssumeProveLike (AssumeProveSubstitution (xml_to_ap_subst_in_node children))
   | expr -> Expression (xml_to_expression expr)
+
+and xml_to_ap_subst_in_node (children : tree list) : ap_subst_in_node =
+  match extract_inline_node children with
+  | node, [
+    Node ("substs", substitutions);
+    Node ("body", [body]);
+    Node ("instFrom", [Node ("ModuleNodeRef", [Node ("UID", [IValue instance_from_mule_ref])])]);
+    Node ("instTo", [Node ("ModuleNodeRef", [Node ("UID", [IValue instance_to_mule_ref])])])] -> {
+      node;
+      substitutions = List.map xml_to_substitution substitutions;
+      body = xml_to_expr_or_assume_prove body;
+      instance_from_mule_ref;
+      instance_to_mule_ref
+    }
+  | _ -> ls_conversion_failure __FUNCTION__ children
 
 and xml_to_substitution (xml : tree) : substitution =
   match xml with
