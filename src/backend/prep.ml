@@ -1242,6 +1242,86 @@ let obl_from_expr
     | _ -> failwith "Backend.Prep.obl_from_expr"
 
 
+(* Cross-obligation prefix cache for the normalization step of
+   [normalize_expr], i.e. `Expr.Elab.normalize` followed by
+   `Expr.Levels.rm_expr_level` (the stale-level clearing of issue #355),
+   same principle as [expand_defs_cached]: consecutive obligations share
+   a long physically-identical (==) context prefix, and all three passes
+   visit hypotheses left to right with a state that only ever grows (the
+   scx of each pass's already-visited prefix), so the visit can resume
+   after the shared prefix instead of re-processing all of it.
+   Checkpoint [i] stores, after the first [i] hypotheses, the scx of the
+   let pass, of the except pass and of the level-clearing pass, and the
+   final output hypotheses.
+
+   The except pass runs only when the whole sequent is non-temporal
+   (decided on the input sequent, as `Expr.Elab.normalize` does), so
+   temporal and non-temporal obligations resume from separate slots:
+   one per kind, so that an obligation of one kind does not discard
+   the checkpoints of the other.
+
+   Equivalence with
+   [rm_expr_level cx (Expr.Elab.normalize cx (Sequent sq))], cx empty:
+   [normalize] applies the let pass to the whole sequent, then (if
+   non-temporal) the except pass to its result; [rm_expr_level] then
+   visits the result.  Each visitor's sequent case folds the hypotheses
+   through [#hyp], threading its own scx, then visits the active with
+   the full scx.  Interleaving the passes per hypothesis is the same
+   computation: the input of pass k at position i (the output of pass
+   k-1 for hypothesis i) and its scx (pass k's own threaded state over
+   [0..i)) do not depend on the interleaving.  The pass order is the
+   upstream one (let, then except, then level clearing).  Under
+   [--debug noprepcache] the uncached upstream code runs instead. *)
+let rm_level_visitor = object
+  inherit [unit] Expr.Levels._rm_expr_level
+end
+
+let elab_cache :
+    (Expr.T.hyp array
+     * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref array
+  (* index 0: temporal obligations; 1: non-temporal ones *)
+  = [| ref ([||], [||]) ; ref ([||], [||]) |]
+
+let elab_normalize_cached ob =
+  let sq = ob.obl.core in
+  let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let slot = elab_cache.(if nte then 1 else 0) in
+  let (craw, cstates) = !slot in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let empty4 = (Deque.empty, Deque.empty, Deque.empty, Deque.empty) in
+  let states = Array.make (n + 1) empty4 in
+  (* when [m = 0], [l = 0] and only the empty checkpoint 0 is used *)
+  if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+  let rec fold i ((lcx, ecx, rcx, outs) as st) =
+    if i = n then st
+    else begin
+      let ((), lcx), h = Expr.Elab.let_normalize_hyp ((), lcx) raw.(i) in
+      let (h, ecx) =
+        if nte then
+          let ((), ecx), h = Expr.Elab.except_normalize_hyp ((), ecx) h in
+          (h, ecx)
+        else (h, ecx)
+      in
+      let ((), rcx), h = rm_level_visitor#hyp ((), rcx) h in
+      let st = (lcx, ecx, rcx, Deque.snoc outs h) in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (lcx, ecx, rcx, outs) = fold l states.(l) in
+  let active = Expr.Elab.let_normalize ((), lcx) sq.active in
+  let active = if nte then Expr.Elab.except_normalize ((), ecx) active
+               else active in
+  let active = rm_level_visitor#expr ((), rcx) active in
+  slot := (raw, states);
+  { ob with obl = { ob.obl with core = { context = outs ; active } } }
+
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
@@ -1253,12 +1333,17 @@ let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
         "before `Expr.Elab.normalize`:\n");
-    let expr: Expr.T.expr =
-        let expr = expr_from_obl ob in
-        let cx = Deque.empty in
-        let expr = Expr.Elab.normalize cx expr in
-        Expr.Levels.rm_expr_level cx expr in
-    let ob = obl_from_expr expr ob in
+    let ob =
+      if Params.debugging "noprepcache" then begin
+        let expr: Expr.T.expr =
+            let expr = expr_from_obl ob in
+            let cx = Deque.empty in
+            let expr = Expr.Elab.normalize cx expr in
+            Expr.Levels.rm_expr_level cx expr in
+        obl_from_expr expr ob
+      end else
+        elab_normalize_cached ob
+    in
     print_obl_and_msg ob "Proof obligation after `Expr.Elab.normalize`:\n";
     ob
 
