@@ -1472,7 +1472,7 @@ let expand_enabled_cdot ob
         ~(enabled_rewrites: bool)
         ~(enabled_rules: bool)
         ~(level_comparison: bool)
-        ~(used_identifiers: string list) =
+        ~(used_identifiers: string list Lazy.t) =
     (* Instantiate modules, use de Bruijn indices, expand action operators,
     automatically expand definitions necessary for soundness of expanding
     the operators `ENABLED` and `\cdot`.
@@ -1490,7 +1490,7 @@ let expand_enabled_cdot ob
                 ~expand_enabled:expand_enabled
                 ~expand_cdot:expand_cdot
                 ~autouse:autouse
-                ~used_identifiers:used_identifiers
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if apply_lambdify then begin
             let cx = Deque.empty in
@@ -1499,7 +1499,7 @@ let expand_enabled_cdot ob
                 ~lambdify_enabled:apply_lambdify
                 ~lambdify_cdot:apply_lambdify
                 ~autouse:autouse
-                ~used_identifiers:used_identifiers
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if level_comparison then begin
             let cx = Deque.empty in
@@ -1543,7 +1543,11 @@ let normalize_expand ob fpout thyout record
         ~(enabled_rewrites: bool)
         ~(enabled_rules: bool)
         ~(level_comparison: bool) =
-    let used_identifiers =
+    (* Needed only to pick fresh names when `ENABLED` or `\cdot` are
+       expanded or lambdified: computed on demand, as visiting the whole
+       sequent was a large part of the preparation of every obligation.
+       The input [ob] is immutable, so forcing later gives the same list. *)
+    let used_identifiers = lazy begin
         let expr = expr_from_obl ob in
         let cx = Deque.empty in
         let identifiers = Expr.Visit.collect_identifiers cx expr in
@@ -1551,7 +1555,7 @@ let normalize_expand ob fpout thyout record
         print_string "Identifiers:\n";
         List.iter (fun v -> print_string v; print_string ", ") identifiers;
         *)
-        identifiers in
+        identifiers end in
     let ob = normalize_expr ob in
     try
         let ob = expand_enabled_cdot
