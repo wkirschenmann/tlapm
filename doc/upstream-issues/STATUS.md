@@ -81,7 +81,10 @@ removes (−), as `git show --numstat` counts them.
 | Status table: list the files of each commit with their added and removed lines | 54de149 | docs | — | — | `doc/upstream-issues/STATUS.md` +60 −55 |
 | Subst: constant-time substitution table for the cached `expand_defs` | ab445e3 | perf | — | — | `src/backend/prep.ml` +36 −8<br>`src/expr.mli` +4 −0<br>`src/expr/e_subst.ml` +53 −0<br>`src/expr/e_subst.mli` +7 −0 |
 | Prep: collect the identifiers of an obligation only when needed | ed1c785 | perf | — | — | `src/backend/prep.ml` +9 −5 |
-| Status table and version note: the two commits above | (this commit) | docs | — | — | `doc/upstream-issues/STATUS.md` +4 −1<br>`doc/version-a-utiliser.md` +4 −4 |
+| Status table and version note: the two commits above | d375614 | docs | — | — | `doc/upstream-issues/STATUS.md` +4 −1<br>`doc/version-a-utiliser.md` +4 −4 |
+| Elab: key the actplus recursion guard on context positions | 5426aca | perf | — | — | `src/module/m_elab.ml` +9 −6 |
+| Visit: return unchanged nodes from `map` instead of copies | e02d8f4 | perf | — | — | `src/expr/e_visit.ml` +168 −84 |
+| Status table and version note: the two commits above | (this commit) | docs | — | — | `doc/upstream-issues/STATUS.md` +4 −1<br>`doc/version-a-utiliser.md` +5 −4 |
 
 ## Issues without a change on this branch
 
