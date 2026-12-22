@@ -586,8 +586,11 @@ let instantiated_actplus cx body =
     (* The first `-+->` in the body, or nothing if there is none. *)
     let found = ref None in
     let base = Deque.size cx in
-    (* Definitions already entered through an `Ix`, so a recursive
-    operator is not expanded again. *)
+    (* Positions, from the start of the context, of the definitions
+    already entered through an `Ix`, so a recursive operator is not
+    expanded again.  A position names one definition even when the same
+    node occurs at two positions, which more sharing of unchanged nodes
+    by `Expr.Visit.map` makes possible. *)
     let entered = ref [] in
     (* Follow an `Ix` into the operator it names, including one defined
     in an enclosing module. *)
@@ -605,11 +608,11 @@ let instantiated_actplus cx body =
                     (* Already visited as a unit of this module. *)
                     if n <= Deque.size cx - base then () else
                     match Deque.nth ~backwards:true cx (n - 1) with
-                    | Some ({core = Defn ({core =
+                    | Some {core = Defn ({core =
                             Operator (_, body) | Bpragma (_, body, _)},
-                            _, _, _)} as hyp)
-                      when not (List.exists (fun h -> h == hyp) !entered) ->
-                        entered := hyp :: !entered ;
+                            _, _, _)}
+                      when not (List.mem (Deque.size cx - n) !entered) ->
+                        entered := (Deque.size cx - n) :: !entered ;
                         self#expr ((), Expr.T.cx_front cx n) body
                     | _ -> ()
                     end
