@@ -90,6 +90,8 @@ let expand_cache
     : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) ref
   = ref ([||], [||])
 
+let expand_table = Expr.Subst.table_create ()
+
 let expand_defs_cached ob =
   let sq = ob.obl.core in
   let raw = Array.of_list (Deque.to_list sq.context) in
@@ -101,17 +103,31 @@ let expand_defs_cached ob =
   let l = !l in
   let states = Array.make (n + 1) (None, Deque.empty) in
   Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
+  (* The substitution after [i] hypotheses is [table_sub expand_table i]
+     (or [None] before the first inlining), the constant-time form of the
+     [scons_sub]/[bump] spine that [expand_defs] builds: entry [i] of the
+     table is a function of hypotheses [0..i], so the entries below [l]
+     are those of the previous obligation, and the substitutions of the
+     checkpoints below [l] stay valid.  The fold overwrites the entries
+     from [l] on, which the cached checkpoints above [l] read: drop the
+     cache until the fold completes, so that an exception raised by the
+     fold cannot leave checkpoints that read the new entries. *)
+  expand_cache := ([||], [||]);
+  let tbl = expand_table in
   let rec fold i ((s, kept) as st) =
     if i = n then st
     else begin
       let h = app_sub app_hyp s raw.(i) in
+      let inline e =
+        Expr.Subst.table_set tbl i (Some e);
+        (Some (Expr.Subst.table_sub tbl (i + 1)), kept) in
       let st = match h.core with
-        | Defn ({core = Operator (_, e)}, _, Visible, _) ->
-            (scons_sub e s, kept)
-        | Defn ({core = Bpragma (_, e, _)}, _, _, _) ->
-            (scons_sub e s, kept)
+        | Defn ({core = Operator (_, e)}, _, Visible, _) -> inline e
+        | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> inline e
         | _ ->
-            (Option.map bump s, Deque.snoc kept h)
+            Expr.Subst.table_set tbl i None;
+            (Option.map (fun _ -> Expr.Subst.table_sub tbl (i + 1)) s,
+             Deque.snoc kept h)
       in
       states.(i + 1) <- st;
       fold (i + 1) st
@@ -1403,9 +1419,21 @@ let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
     let ob =
-              (if Params.debugging "noprepcache" then expand_defs ?what:None
-         else expand_defs_cached)
-        ob
+      if Params.debugging "noprepcache" then expand_defs ?what:None ob
+      else if Sys.getenv_opt "TLAPM_CHECK_EXPANDCACHE" <> None then begin
+        (* Differential oracle (validation mode only): the cached
+           expansion must equal the uncached one. *)
+        let cached = expand_defs_cached ob in
+        let whole = expand_defs ?what:None ob in
+        if not (Expr.Eq.expr (noprops (Expr.T.Sequent cached.obl.core))
+                  (noprops (Expr.T.Sequent whole.obl.core))) then begin
+          Util.eprintf ~at:ob.obl
+            "TLAPM_CHECK_EXPANDCACHE: cached expansion diverges on \
+             obligation %d" (Option.default (-1) ob.id);
+          failwith "Backend.Prep.expand_defs_cached: oracle mismatch"
+        end;
+        cached
+      end else expand_defs_cached ob
     in
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
