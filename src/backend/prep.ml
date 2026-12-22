@@ -71,6 +71,57 @@ let expand_defs ?(what = fun _ -> true) ob =
   let active = app_sub app_expr s sq.active in
   { ob with obl = { ob.obl with core = { context ; active } } }
 
+(* Cross-obligation cache for [expand_defs] (default [what] only, which is its
+   single live call site, in [normalize_expr]).
+
+   All obligations of a module share a long, physically identical (==) context
+   prefix (the module-level scope; measured: the median obligation shares >99%
+   of its context with the previous one).  The fold state of [expand_defs]
+   after position [i] -- the substitution [s] ([None] for the identity, as in
+   [expand_defs]) and the kept-hypotheses deque -- is a pure function of
+   hypotheses [0..i-1], so for the shared prefix it is
+   the same value as for the previous obligation and can be resumed instead of
+   recomputed.  Keying on physical equality makes stale hits impossible: nodes
+   from another module or a rebuilt context compare unshared and fall back to
+   a full (cache-refreshing) fold.  The cache pins the previous obligation's
+   context and fold snapshots; everything is substructure-shared, so the
+   footprint is one array of pairs per module. *)
+let expand_cache
+    : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) ref
+  = ref ([||], [||])
+
+let expand_defs_cached ob =
+  let sq = ob.obl.core in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let (craw, cstates) = !expand_cache in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let states = Array.make (n + 1) (None, Deque.empty) in
+  Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
+  let rec fold i ((s, kept) as st) =
+    if i = n then st
+    else begin
+      let h = app_sub app_hyp s raw.(i) in
+      let st = match h.core with
+        | Defn ({core = Operator (_, e)}, _, Visible, _) ->
+            (scons_sub e s, kept)
+        | Defn ({core = Bpragma (_, e, _)}, _, _, _) ->
+            (scons_sub e s, kept)
+        | _ ->
+            (Option.map bump s, Deque.snoc kept h)
+      in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (s, context) = fold l states.(l) in
+  let active = app_sub app_expr s sq.active in
+  expand_cache := (raw, states);
+  { ob with obl = { ob.obl with core = { context ; active } } }
+
 (*
 let expand_defs ?(what = fun _ -> true) ob =
   debug_time "expand_defs" (fun () -> expand_defs ~what ob) ()
@@ -1194,7 +1245,11 @@ let obl_from_expr
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
-    let ob = expand_defs ob in
+    let ob =
+              (if Params.debugging "noprepcache" then expand_defs ?what:None
+         else expand_defs_cached)
+        ob
+    in
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
         "before `Expr.Elab.normalize`:\n");
