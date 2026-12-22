@@ -1622,6 +1622,16 @@ let compute_meth def args usept =
   meth
 
 
+(* Stabilizer for the two [find_meth] branches that rebuild a hypothesis with
+   the properties of the defined operator's NAME node (the historical
+   behavior, which downstream code may rely on).  The rebuild is a pure
+   per-node function, but a fresh node per obligation would break the
+   physical (==) sharing of the context prefix across obligations that the
+   preparation caches depend on, so the node rebuilt for the previous
+   obligation is reused whenever the input node at the same position is
+   physically the same. *)
+let find_meth_stable : (hyp array * hyp array) ref = ref ([||], [||])
+
 let find_meth ob =
   match query ob.obl Proof.T.Props.meth with
   | Some _ -> ob
@@ -1629,21 +1639,35 @@ let find_meth ob =
      let meths = ref [] in
      let use_loc = ref Loc.unknown in
      let stack : (meth_or_premeth option) list ref = ref [] in
+     let raw = Array.of_list (Deque.to_list ob.obl.core.context) in
+     let (cin, cout) = !find_meth_stable in
+     let out = Array.copy raw in
+     let stable i rebuild =
+       let h' =
+         if i < Array.length cin && raw.(i) == cin.(i) then cout.(i)
+         else rebuild ()
+       in
+       out.(i) <- h';
+       h'
+     in
      let f n h =
        match h.core with
-       | Fact ({core = With (_, m)} as fac, Visible, tm) -> (* FIXME remove *)
+       | Fact ({core = With (_, m)}, Visible, _) -> (* FIXME remove *)
           meths := [m] :: !meths ;
           stack := None :: !stack;
-          Fact (fac, Visible, tm) @@ h
-       | Defn ({core = Bpragma (h, e, l)} as def,
+          h
+       | Defn ({core = Bpragma (nm, _, l)} as def,
                 wheredef, visibility, export) ->
            stack := Some (Premeth (l)) :: !stack;
-           Defn (def, wheredef, visibility, export) @@ h
-       | Fact ({core = Apply ({core = Ix n}, ll)} as fac, Visible, tm) ->
+           (* NB: rebuilt with the props of the pragma NAME node, as the
+              original (shadowed) code did -- downstream reads them *)
+           stable n (fun () ->
+             Defn (def, wheredef, visibility, export) @@ nm)
+       | Fact ({core = Apply ({core = Ix n}, ll)} as fac, Visible, _) ->
           begin match List.nth !stack (n-1) with
           | None ->
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Premeth (l)) ->
              if Property.get h Proof.T.Props.use_location != !use_loc then begin
                meths := [];
@@ -1652,22 +1676,23 @@ let find_meth ob =
              let f x = compute_meth x ll fac in
              meths := (List.map f l) :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Meth _) -> assert false  (* FIXME remove *)
           end
-       | Defn ({core = Operator (h, {core = With (exp, m)})} as def,
+       | Defn ({core = Operator (nm, {core = With (_, m)})} as def,
                wheredef, Visible, export) ->  (* FIXME remove *)
           stack := Some (Meth m) :: !stack;
-          Defn (def, wheredef, Visible, export) @@ h
-       | Fact ({core = Ix n} as fac, Visible, tm) ->
+          stable n (fun () ->
+            Defn (def, wheredef, Visible, export) @@ nm)
+       | Fact ({core = Ix n} as fac, Visible, _) ->
           begin match List.nth !stack (n-1) with
           | None ->
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Meth m) ->          (* FIXME remove *)
              meths := [m] :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h  (* was `Hidden` *)
+             h  (* was `Hidden` *)
           | Some (Premeth (l)) ->
              if Property.get h Proof.T.Props.use_location != !use_loc then begin
                meths := [];
@@ -1676,13 +1701,14 @@ let find_meth ob =
              let f x = compute_meth x [] fac in
              meths := (List.map f l) :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           end
        | _ ->
           stack := None :: !stack;
           h
      in
      let cx = Deque.map f ob.obl.core.context in
+     find_meth_stable := (raw, out);
      let meths =
         match !meths with
         | [] -> !Params.default_method
