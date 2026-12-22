@@ -459,10 +459,15 @@ let rec localize body body_len iname niargs iargs not_complained inst local =
             not_complained := false;
           end;
           let e = lambdify e inst niargs in
-          let sq =
+          (* When `lambdify` wraps the sequent in a `LAMBDA` (instance
+          with parameters), the hypotheses counted by `naxs` are no longer
+          in `sq.context`: they are inside the `LAMBDA` body. `naxs` must
+          then be 0, otherwise `M_t.hyps_of_modunit` tries to drop
+          hypotheses that are not there. *)
+          let (sq, naxs) =
             match e.core with
-            | Sequent sq -> sq
-            | _ -> {context = Deque.empty ; active = e}
+            | Sequent sq -> (sq, naxs)
+            | _ -> ({context = Deque.empty ; active = e}, 0)
           in
           let prf = Omitted (Elsewhere (Util.get_locus mu)) @@ mu in
           let mu = Theorem (nm, sq, naxs, prf, prf_orig, summ) @@ mu in
