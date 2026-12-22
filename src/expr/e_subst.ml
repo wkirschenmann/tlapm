@@ -15,6 +15,39 @@ type sub =
   | Cons of expr * sub
   | Compose of sub * sub
   | Bump of int * sub
+  | Table of table * int
+
+(* A [Table (t, m)] stands for the substitution that the single-pass
+   [Backend.Prep.expand_defs] builds over the first [m] hypotheses of a
+   context: starting from the identity, each hypothesis [p] either is
+   inlined ([t.inl.(p) = Some e]: [scons e]) or is kept ([None]: [bump]),
+   the first inlining starting from [shift 0].  [t.kept.(p)] is the
+   number of kept hypotheses among the first [p].  [app_ix] then finds
+   the image of an index in constant time, instead of walking one
+   [Cons] or [Bump] layer per hypothesis (see the [Table] case of [go]
+   for the equivalence).  The arrays are only ever written past the
+   positions that existing [Table] values read, so these values stay
+   valid. *)
+and table = {
+  mutable kept : int array;
+  mutable inl : expr option array;
+}
+
+let table_create () = { kept = Array.make 1 0 ; inl = [||] }
+
+let table_set t p e =
+  let cap = Array.length t.inl in
+  if p >= cap then begin
+    let ncap = max 64 (max (p + 1) (2 * cap)) in
+    let kept = Array.make (ncap + 1) 0 and inl = Array.make ncap None in
+    Array.blit t.kept 0 kept 0 (Array.length t.kept);
+    Array.blit t.inl 0 inl 0 cap;
+    t.kept <- kept; t.inl <- inl
+  end;
+  t.inl.(p) <- e;
+  t.kept.(p + 1) <- t.kept.(p) + (match e with None -> 1 | Some _ -> 0)
+
+let table_sub t m = Table (t, m)
 
 let shift n = Shift n
 let scons e s = Cons (e, s)
@@ -182,6 +215,24 @@ and app_ix s n =
     | Compose (ss, tt) -> shifted k (app_expr ss (go tt i (-1)))
     | Bump (j, _) when i <= j -> Ix (i + max k 0) @@ n
     | Bump (j, ss) -> go ss (i - j) (add k j)
+    (* [Table (t, m)]: the [Cons]/[Bump] spine of the hypotheses [0..m-1]
+       (top: [m-1]), whose bottom [shift 0] sits below the first inlined
+       hypothesis, the kept hypotheses before it acting as a [Bump].
+       Walking it down to the target [p = m - i] crosses one layer per
+       hypothesis above [p], the kept ones adding up to
+       [above = kept.(m) - kept.(p + 1)] in [k] (no [Bump] crossed, hence
+       no shift, when [above = 0]).  A kept [p] (or one below the
+       spine's bottom) ends in [Ix (above + 1 + max k 0)]; an inlined one
+       in its body shifted by the crossed bumps, as in the [Cons] case;
+       [i > m] goes through the whole spine into its bottom [shift 0]. *)
+    | Table (t, m) when i > m -> Ix (i - m + t.kept.(m) + max k 0) @@ n
+    | Table (t, m) ->
+        let p = m - i in
+        let above = t.kept.(m) - t.kept.(p + 1) in
+        begin match t.inl.(p) with
+          | None -> Ix (above + 1 + max k 0) @@ n
+          | Some op -> shifted (if above = 0 then k else add k above) (op.core @@ n)
+        end
   in
   go s n.core (-1)
 
@@ -248,6 +299,8 @@ let pp_print_sub cx ff =
         fprintf ff "(%a) o (%a)" handle s handle t
     | Bump (n, s) ->
         fprintf ff "%d(%a)" n handle s
+    | Table (t, m) ->
+        fprintf ff "table(%d, %d kept)" m t.kept.(m)
   in
   fprintf ff "@[<b1>[%a]@]" handle
 

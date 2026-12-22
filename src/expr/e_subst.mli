@@ -13,6 +13,13 @@ val scons : expr -> sub -> sub
 val ssnoc : sub -> expr -> sub
 val compose : sub -> sub -> sub
 
+(* Constant-time representation of the substitution built by the
+   single-pass [Backend.Prep.expand_defs] (see e_subst.ml) *)
+type table
+val table_create : unit -> table
+val table_set : table -> int -> expr option -> unit
+val table_sub : table -> int -> sub
+
 val bumpn : int -> sub -> sub
 val bump : sub -> sub
 val app_ix : sub -> int wrapped -> expr
