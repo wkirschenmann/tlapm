@@ -28,6 +28,32 @@ Elle contient l'amont `tlaplus/tlapm` jusqu'au commit `342a744` (18 décembre), 
 
 Le statut de chaque obligation est identique à celui obtenu avec l'amont `342a744`, sauf pour les obligations touchées par ces corrections.
 
+## Bilan des optimisations
+
+Les optimisations sont terminées avec `e02d8f4`. Les gains restants demanderaient de restructurer le code pour une dizaine de pour cent sur un seul des deux modules.
+
+Temps total et pic mémoire de tlapm, sur notre machine, avec OCaml 5.5.2. Les mesures d'une même colonne ont été faites dans la même série ; d'une série à l'autre, le temps d'une même version varie de 10 à 65 %.
+
+| Version | `EngineConcurrentAbstractTheorems_proofs` | `EngineConcurrentLoopsDlqGuardsEscTheorems_proofs` |
+|---|---|---|
+| `cc00b90` | 736 s et 782 s (474 s la veille) ; 3,1 Gio | 302 s et 293 s (181 s la veille) ; 4,9 Gio |
+| `ed1c785` | 415 s et 350 s ; 3,1 Gio | 158 s et 162 s ; 4,9 Gio |
+| `e02d8f4` | 248 s (362 s pour `ed1c785` dans la même série) ; 2,8 Gio | 141 s ; 4,5 Gio |
+
+Sur `e02d8f4`, des mesures plus tardives donnent de 243 à 290 s pour Abstract et de 138 à 153 s pour Dlq, selon la charge de la machine.
+
+Où passe encore le temps, sur Abstract avec `e02d8f4` (profil perf et memprof) :
+- le ramasse-miettes prend 39 % du temps, contre 54 % avant `e02d8f4` ;
+- la substitution prend environ 12 % ;
+- la première source de données promues au tas majeur (33 %) est le dépliage des définitions, refait à partir du milieu du contexte quand un `BY DEF` change la visibilité d'une définition. Une obligation sur quatre est concernée.
+
+Essais mesurés puis abandonnés :
+- **Cache de 16 contextes pour le dépliage et la normalisation.** Abstract passe de 250 s à 221 s, mais le pic de tlapm monte de 2,80 à 3,41 Gio. Dlq ne gagne rien (138 s) et son pic monte de 4,51 à 4,65 Gio. Avec 2, 4 ou 8 contextes, le gain et le surcoût mémoire baissent ensemble.
+- **Tas mineur de 64 Mo au lieu de 16 Mo.** Sur deux mesures alternées, Abstract passe de 280 à 271 s en moyenne et Dlq de 150 à 138 s, un écart du même ordre que la variation entre mesures. Le pic ne change pas. On peut l'essayer avec `OCAMLRUNPARAM=s=8M`.
+- **`space_overhead` à 200.** Abstract passe de 362 à 402 s et le pic de 3,09 à 3,46 Gio.
+
+Taille des changements : par rapport à l'amont `342a744`, la branche ajoute 2 749 lignes et en retire 412 dans 45 fichiers de `src` et `lsp`, plus 100 lignes de tests.
+
 ## Validation
 
 - Suite officielle de l'amont, sur `e02d8f4`, avec ses deux lanceurs : 298/298 tests réussis avec Zenon recompilé depuis la branche, et les 152 tests de soundness réussis (dont 9 bugs connus de l'amont et non corrigés, qui prouvent toujours leur théorème faux, comme attendu).
@@ -39,6 +65,10 @@ Le statut de chaque obligation est identique à celui obtenu avec l'amont `342a7
 - **Empreintes.** Le codage des obligations temporelles qui contiennent des variables libres change, donc leurs empreintes aussi. Ces obligations seront recalculées une fois, au premier passage.
 - **Preuves qui pourraient échouer.** Une preuve qui passait grâce à l'un des trous corrigés échouera désormais. C'est voulu : cette preuve n'était pas valide. Si cela arrive, faites-nous remonter le cas.
 - **Ancienne version.** La branche `tlapm-performance-upstream-proposal` (`c9927bb`) reste en place et ne sera pas modifiée. Elle prouve des théorèmes faux que la nouvelle version refuse : elle ne doit plus servir de référence.
+
+## Mise à jour depuis l'amont
+
+À la prochaine mise à jour, on rebase nos commits sur la nouvelle tête de l'amont, dans une nouvelle branche. Si le rebase ne passe pas proprement, on réécrit les changements depuis zéro au-dessus de l'amont, au lieu de résoudre les conflits commit par commit. Un suivi de l'amont tourne tous les deux jours ; il signale les commits qui touchent nos fichiers et les correctifs locaux à retirer.
 
 ## Limites connues, non corrigées dans cette version
 
