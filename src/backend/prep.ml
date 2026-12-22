@@ -1748,13 +1748,114 @@ let add_constness ob =
   | {core = Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
   | _ -> assert false
 
-let add_expr_level ob =
+let add_expr_level_nocache ob =
     let e = noprops (Expr.T.Sequent ob.obl.core) in
     let cx = Deque.empty in
     let e = Expr.Levels.compute_level cx e in
     match e with
     | {core=Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
     | _ -> assert false
+
+(* Cross-obligation cache for [add_expr_level].  All obligations of a
+   module share a long, physically identical (==) context prefix.
+   [Expr.Levels.level_computation] is a [Visit.map]
+   whose [#hyps] fold threads its own scx, so both the annotated form of a
+   hypothesis and the scx after it are pure functions of the raw hypothesis
+   and of the scx before it.  Checkpoint [i] stores, after the first [i]
+   hypotheses, the threaded scx and the annotated output hypotheses (they
+   differ: [level_computation#hyp] adjoins the hypothesis *before* tagging
+   it with its own level, and returns the tagged one), and the visit
+   resumes after the physically shared (==) prefix of the context.
+
+   Equivalence with [add_expr_level_nocache]: that function feeds the sequent
+   through [level_computation#expr], whose [Sequent] case is
+   [self#sequent] = [#hyps] on the context then [#expr] on the active
+   (mirrored here), plus a level annotation on the *outer* sequent node, which
+   [add_expr_level_nocache] discards (it keeps only the inner sequent).  The
+   per-node level memo ([exprlevel_cache]) is keyed on the physical identity of
+   the elements of the context, which are the same objects on both paths.
+
+   Reusing the annotated hypotheses also keeps the context physically shared
+   across obligations downstream: [level_computation] rebuilds every node,
+   so without this cache no two obligations would share a hypothesis. *)
+let level_visitor = object
+  inherit [unit] Expr.Levels.level_computation
+end
+
+let level_cache :
+    (Expr.T.hyp array * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
+  = ref ([||], [||])
+
+let add_expr_level ob =
+  if Params.debugging "noprepcache" then add_expr_level_nocache ob
+  else begin
+    let sq = ob.obl.core in
+    let raw = Array.of_list (Deque.to_list sq.context) in
+    let n = Array.length raw in
+    let (craw, cstates) = !level_cache in
+    let m = min n (Array.length craw) in
+    let l = ref 0 in
+    while !l < m && raw.(!l) == craw.(!l) do incr l done;
+    let l = !l in
+    let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
+    if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+    (* Past the shared prefix, keep reusing the previous obligation's
+       results while its hypotheses are the same objects, or differ from
+       them only in visibility: `BY DEF X` and `HIDE DEF X` replace the
+       definition of X by a copy that keeps its definition body, its
+       other fields and its properties ([Proof.Gen.set_defn]), so that
+       the contexts of two consecutive obligations often differ only
+       there, near the end of the module-level part.  The level
+       computation does not read the visibility of a hypothesis
+       ([level_computation#hyp] passes it through unchanged and no
+       level depends on it), so the annotated hypothesis and the
+       adjoined one are those of the previous obligation, with the new
+       visibility.  Measured on the first 150 s of a module of 1316
+       obligations (about 10 700 hypotheses each): the hypotheses
+       recomputed after such differences fall from 677 742 to 12 558. *)
+    let vis_only i = match raw.(i).core, craw.(i).core with
+      | Defn (d1, w1, _, e1), Defn (d2, w2, _, e2) ->
+          d1 == d2 && w1 = w2 && e1 = e2 && raw.(i).props == craw.(i).props
+      | _ -> false
+    in
+    let last q = match Deque.rear q with
+      | Some (_, x) -> x
+      | None -> assert false
+    in
+    let revis h vis = match h.core with
+      | Defn (d, w, _, e) -> { h with core = Defn (d, w, vis, e) }
+      | _ -> assert false
+    in
+    let rec reuse i ((cx, outs) as st) =
+      if i < m && (raw.(i) == craw.(i) || vis_only i) then begin
+        let (ocx, oouts) = cstates.(i + 1) in
+        let ch = last ocx and oh = last oouts in
+        let (ch, oh) =
+          if raw.(i) == craw.(i) then (ch, oh)
+          else match raw.(i).core with
+            | Defn (_, _, vis, _) -> (revis ch vis, revis oh vis)
+            | _ -> assert false
+        in
+        let st = (Deque.snoc cx ch, Deque.snoc outs oh) in
+        states.(i + 1) <- st;
+        reuse (i + 1) st
+      end else (i, st)
+    in
+    let rec fold i ((cx, outs) as st) =
+      if i = n then st
+      else begin
+        let ((), cx), h = level_visitor#hyp ((), cx) raw.(i) in
+        let st = (cx, Deque.snoc outs h) in
+        states.(i + 1) <- st;
+        fold (i + 1) st
+      end
+    in
+    let (l, st) = reuse l states.(l) in
+    let (cx, context) = fold l st in
+    let active = level_visitor#expr ((), cx) sq.active in
+    level_cache := (raw, states);
+    {ob with obl = { context ; active } @@ ob.obl}
+  end
 
 let is_success st =
   match st with

@@ -882,6 +882,8 @@ module Levels: sig
 
     class virtual ['s] _rm_expr_level:
         ['s] Visit.map
+    class virtual ['s] level_computation:
+        ['s] Visit.map
 
     val compute_level:
         ctx -> expr -> expr
