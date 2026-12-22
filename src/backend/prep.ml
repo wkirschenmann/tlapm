@@ -87,7 +87,8 @@ let expand_defs ?(what = fun _ -> true) ob =
    snapshots of the last obligations that [Util.remember] keeps; they share
    their substructures. *)
 let expand_cache
-    : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) list ref
+    : (hyp array * ((Expr.Subst.sub option * hyp Deque.dq) array
+                    * Expr.Subst.table)) list ref
   = ref []
 
 let expand_defs_cached ob =
@@ -95,20 +96,31 @@ let expand_defs_cached ob =
   let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
   let (l, best) = Util.best_prefix expand_cache raw in
-  let cstates = Option.default [||] best in
+  let (cstates, tbl) = match best with
+    | Some (cstates, tbl) -> (cstates, Expr.Subst.table_copy tbl)
+    | None -> ([||], Expr.Subst.table_create ()) in
   let states = Array.make (n + 1) (None, Deque.empty) in
   Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
+  (* The substitution after [i] hypotheses is [table_sub tbl i] (or [None]
+     before the first inlining), the constant-time form of the
+     [scons_sub]/[bump] spine that [expand_defs] builds: entry [i] of the
+     table is a function of hypotheses [0..i], so the entries below [l]
+     are those of the cached obligation.  The fold writes the entries from
+     [l] on: it works on a copy. *)
   let rec fold i ((s, kept) as st) =
     if i = n then st
     else begin
       let h = app_sub app_hyp s raw.(i) in
+      let inline e =
+        Expr.Subst.table_set tbl i (Some e);
+        (Some (Expr.Subst.table_sub tbl (i + 1)), kept) in
       let st = match h.core with
-        | Defn ({core = Operator (_, e)}, _, Visible, _) ->
-            (scons_sub e s, kept)
-        | Defn ({core = Bpragma (_, e, _)}, _, _, _) ->
-            (scons_sub e s, kept)
+        | Defn ({core = Operator (_, e)}, _, Visible, _) -> inline e
+        | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> inline e
         | _ ->
-            (Option.map bump s, Deque.snoc kept h)
+            Expr.Subst.table_set tbl i None;
+            (Option.map (fun _ -> Expr.Subst.table_sub tbl (i + 1)) s,
+             Deque.snoc kept h)
       in
       states.(i + 1) <- st;
       fold (i + 1) st
@@ -116,7 +128,7 @@ let expand_defs_cached ob =
   in
   let (s, context) = fold l states.(l) in
   let active = app_sub app_expr s sq.active in
-  Util.remember expand_cache (raw, states);
+  Util.remember expand_cache (raw, (states, tbl));
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 (*
