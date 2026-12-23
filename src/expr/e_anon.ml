@@ -276,7 +276,15 @@ class anon_sg = object (self: 'self)
         let op = match op.core with
           | Fcn _ ->
               let nscx = Visit.adj scx (Fresh (nm, Shape_expr, Constant, Unbounded) @@ nm) in
-              let op = self#expr nscx op in
+              (* [op] is visited under the binder of [nm], so the de Bruijn
+                 indices that it already contains are shifted past that
+                 binder.  They are absent the first time (the body is
+                 still named), but `Expr.Action` runs this visitor again
+                 on elaborated sequents, whose hidden definitions are
+                 already indexed: unshifted, their references were taken
+                 for [nm].  Local fix: an upstream fix that takes another
+                 approach replaces it. *)
+              let op = self#expr nscx (app_expr (shift 1) op) in
               let mk x = { op with core = x } in
               let occurs op =
                 let op' = (app_expr (scons (Opaque "%%%" |> mk) (shift 1)) op) in
