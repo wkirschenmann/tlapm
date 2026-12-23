@@ -35,113 +35,15 @@ let vprintf fmt =
   else
     Printf.ifprintf stderr fmt
 
-(* Debug accumulators (TLAPM_PREP_TIMES=1): wall time per backend-preparation
-   stage, printed at exit. With TLAPM_PREP_BUCKETS=<width> also accumulate
-   per tranche of <width> obligation ids, so a stage's cost can be read as a
-   function of document position (printed as one [PREP_BUCKETS] line per
-   stage). Both are inert without their env var. *)
-let prep_times_on = lazy (Sys.getenv_opt "TLAPM_PREP_TIMES" <> None)
-
-(* Probe (TLAPM_PREP_TIMES): how much of every obligation's context the
-   backend path throws away, and how late.  `prune_context` runs after
-   `expand_defs`, `Expr.Elab.normalize` and the triviality check, all of
-   which walk the whole context of every obligation -- so a hypothesis
-   dropped there was carried through all of them first.  These counters
-   size what an earlier prune could avoid. *)
-let n_prune_kept = ref 0
-let n_prune_dropped = ref 0
-let prep_bucket_width = lazy begin
-  match Sys.getenv_opt "TLAPM_PREP_BUCKETS" with
-  | Some s -> (try max 1 (int_of_string s) with Failure _ -> 0)
-  | None -> 0
-end
-let prep_current_id = ref 0
-(* Set at the top of [ship] from the obligation id; only read when
-   TLAPM_PREP_BUCKETS is set. *)
-type prep_timer = {
-  mutable total : float;
-  buckets : (int, float ref) Hashtbl.t;
-}
-let prep_timers : (string * prep_timer) list ref = ref []
-let prep_timer name =
-  let r = { total = 0.0; buckets = Hashtbl.create 16 } in
-  prep_timers := (name, r) :: !prep_timers;
-  r
-let prep_time r f x =
-  if Lazy.force prep_times_on then begin
-    let t0 = Unix.gettimeofday () in
-    let y = f x in
-    let dt = Unix.gettimeofday () -. t0 in
-    r.total <- r.total +. dt;
-    let w = Lazy.force prep_bucket_width in
-    if w > 0 then begin
-      let b = !prep_current_id / w in
-      let cell =
-        match Hashtbl.find_opt r.buckets b with
-        | Some c -> c
-        | None -> let c = ref 0.0 in Hashtbl.add r.buckets b c; c
-      in
-      cell := !cell +. dt
-    end;
-    y
-  end else f x
-let () = at_exit begin fun () ->
-  if Sys.getenv_opt "TLAPM_DEQUE_STATS" <> None then
-    Printf.eprintf "[DEQUE_STATS] nth_calls=%d nth_walk=%d\n%!"
-      !Deque.nth_calls !Deque.nth_walk;
-  if Lazy.force prep_times_on then begin
-    List.iter
-      (fun (n, r) -> Printf.eprintf "[PREP_TIMES] %-18s %8.3f s\n%!" n r.total)
-      (List.rev !prep_timers);
-    let tot = !n_prune_kept + !n_prune_dropped in
-    if tot > 0 then
-      Printf.eprintf
-        "[PREP_TIMES] prune: kept=%d dropped=%d (%.1f%% of %d hypothesis slots \
-carried through expand+normalize+trivial)\n%!"
-        !n_prune_kept !n_prune_dropped
-        (100. *. float !n_prune_dropped /. float tot) tot;
-    let w = Lazy.force prep_bucket_width in
-    if w > 0 then
-      List.iter
-        (fun (n, r) ->
-          let bs = Hashtbl.fold (fun b c acc -> (b, !c) :: acc) r.buckets [] in
-          let bs = List.sort ~cmp:compare bs in
-          Printf.eprintf "[PREP_BUCKETS] %s w=%d" n w;
-          List.iter (fun (b, t) -> Printf.eprintf " %d:%.2f" b t) bs;
-          Printf.eprintf "\n%!")
-        (List.rev !prep_timers)
-  end
-end
-let t_findmeth = prep_timer "find_meth"
-(* Sub-timers of expand_defs / add_constness (they overlap their parents):
-   _discover = context materialization + prefix scan + bookkeeping (the
-   rediscovery cost a path-indexed cache would remove); _tail = the
-   semantic work on the divergent suffix; _active = the goal pass. *)
-let t_exp_discover = prep_timer "exp:discover"
-let t_exp_tail = prep_timer "exp:tail"
-let t_exp_active = prep_timer "exp:active"
-let t_const_discover = prep_timer "const:discover"
-let t_const_tail = prep_timer "const:tail"
-let t_const_active = prep_timer "const:active"
-let t_constness = prep_timer "add_constness"
-let t_fingerprint = prep_timer "fingerprint"
-let t_expand = prep_timer "expand_defs"
-let t_normalize = prep_timer "elab_normalize"
-let t_enabled = prep_timer "expand_enabled"
-let t_prune = prep_timer "prune_context"
-let t_trivial = prep_timer "trivial_check"
-let t_action = prep_timer "action_frontend"
-let t_encode = prep_timer "encode"
+(* Substitutions of [expand_defs], where [None] stands for the identity.
+   Unlike [shift 0], it keeps the hypotheses before the first expanded
+   definition unchanged: [app_expr] also normalizes applications. *)
+let app_sub f s x = match s with None -> x | Some s -> f s x
+let scons_sub e s = Some (scons e (Option.default (shift 0) s))
 
 let expand_defs ?(what = fun _ -> true) ob =
   (* Inline the visible operator / pragma definitions of the obligation's
      context into the rest of the sequent.
-
-     The previous formulation recursed front-to-back and, for *each* expanded
-     definition, applied `app_sequent (scons e (shift 0))` to the whole
-     remaining sequent -- rebuilding it once per expanded definition, i.e.
-     O(#expanded-defs * sequent-size).  On INSTANCE-heavy contexts that is
-     quadratic and dominated backend preparation.
 
      This formulation makes a single front-to-back pass, accumulating one
      substitution `s` (exactly the composition the iterated version applied
@@ -155,18 +57,18 @@ let expand_defs ?(what = fun _ -> true) ob =
   let rec fold s kept cx = match Deque.front cx with
     | None -> (s, kept)
     | Some (h, hs) ->
-        let h = app_hyp s h in
+        let h = app_sub app_hyp s h in
         begin match h.core with
           | Defn ({core = Operator (_, e)}, wd, Visible, _) when what wd ->
-              fold (scons e s) kept hs
+              fold (scons_sub e s) kept hs
           | Defn ({core = Bpragma (_, e, _)}, wd, _, _) when what wd ->
-              fold (scons e s) kept hs
+              fold (scons_sub e s) kept hs
           | _ ->
-              fold (bump s) (Deque.snoc kept h) hs
+              fold (Option.map bump s) (Deque.snoc kept h) hs
         end
   in
-  let (s, context) = fold (shift 0) Deque.empty sq.context in
-  let active = app_expr s sq.active in
+  let (s, context) = fold None Deque.empty sq.context in
+  let active = app_sub app_expr s sq.active in
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 (* Cross-obligation cache for [expand_defs] (default [what] only, which is its
@@ -175,402 +77,317 @@ let expand_defs ?(what = fun _ -> true) ob =
    All obligations of a module share a long, physically identical (==) context
    prefix (the module-level scope; measured: the median obligation shares >99%
    of its context with the previous one).  The fold state of [expand_defs]
-   after position [i] -- the substitution [s] and the kept-hypotheses deque --
-   is a pure function of hypotheses [0..i-1], so for the shared prefix it is
+   after position [i] -- the substitution [s] ([None] for the identity, as in
+   [expand_defs]) and the kept-hypotheses deque -- is a pure function of
+   hypotheses [0..i-1], so for the shared prefix it is
    the same value as for the previous obligation and can be resumed instead of
    recomputed.  Keying on physical equality makes stale hits impossible: nodes
    from another module or a rebuilt context compare unshared and fall back to
    a full (cache-refreshing) fold.  The cache pins the previous obligation's
    context and fold snapshots; everything is substructure-shared, so the
    footprint is one array of pairs per module. *)
-(* The cache holds several previous contexts, not just the last one.
-
-   Obligations arrive in proof-tree order, so consecutive ones usually share
-   almost their whole context -- but every time generation leaves one branch for
-   another, the immediately preceding context shares nothing with the new one and
-   the whole fold is redone, even though an obligation seen a few steps earlier
-   (the branch's ancestor) shares nearly all of it. Measured on a layered 28 818
-   obligation specification: with one slot, 72 % of obligations resume within four
-   hypotheses of the end while 21 % refold their entire context, and those 21 %
-   carry essentially all of the cost. Keeping the last few contexts and resuming
-   from whichever shares the longest prefix costs one physical-equality scan per
-   entry -- cheap against the fold it avoids. *)
-let expand_cache_size =
-  match Sys.getenv_opt "TLAPM_EXPCACHE" with
-  | Some v -> (try max 1 (int_of_string v) with _ -> 12)
-  | None -> 12
 let expand_cache
-    : (hyp array * (Expr.Subst.sub * hyp Deque.dq) array) array
-  = Array.make expand_cache_size ([||], [||])
-let expand_cache_next = ref 0
+    : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) ref
+  = ref ([||], [||])
 
-let exp_tail_on = lazy (Sys.getenv_opt "TLAPM_EXP_TAIL" <> None)
-let n_obl_tail = ref 0
-let sum_ctx = ref 0
-let sum_tail = ref 0
-let tail_hist = Array.make 10 0
-let n_late = ref 0
-let sum_same = ref 0
-let sum_n_late = ref 0
-(* Probe (TLAPM_EXP_TAIL, extension): at the first divergence, is what follows
-   still index-aligned (one node swapped, safe to skip) or does the two
-   contexts' lengths differ from here on (an insertion/deletion, which would
-   make skipping past the mismatch resume the fold on the wrong hypotheses --
-   silently wrong, not just slow)?  Checked for every long-tail obligation,
-   not just the twenty-five sampled in detail. *)
-let resync_window = 16
-let n_swap = ref 0      (* l+1 realigns at the same index: no shift *)
-let n_shift_pos = ref 0 (* raw has k extra entries inserted around l *)
-let n_shift_neg = ref 0 (* craw has k extra entries: raw is missing some *)
-let n_no_resync = ref 0 (* nothing realigns within the window *)
-let shift_hist : (int, int) Hashtbl.t = Hashtbl.create 16
-(* Tally of what the divergence itself IS, over every long-tail obligation
-   (not just the twenty-five sampled in detail): now that [Defn] hyps
-   sharing the same [defn] payload no longer stop the scan (the
-   instantiate memo + hyp_shares_defn), what kind of hypothesis is left
-   stopping it? *)
-let div_kind_counts : (string, int ref) Hashtbl.t = Hashtbl.create 16
-let bump_div_kind k =
-  match Hashtbl.find_opt div_kind_counts k with
-  | Some c -> incr c
-  | None -> Hashtbl.add div_kind_counts k (ref 1)
-(* For a long-tail obligation, how much of the refold from [l] onward is
-   real work -- [app_hyp] found something to actually rewrite, e.g. a
-   reference to the toggled definition itself -- versus a hypothesis whose
-   own [app_hyp] is a physical no-op (nothing in it depends on what
-   changed at [l], so [app_expr]'s identity-preserving fast path returns
-   it unchanged) and the only cost paid is the fresh [Cons]/[Bump] wrapper
-   node built to hold the (otherwise reused) result?  Tallied over every
-   long-tail obligation's tail, not just sampled. *)
-let tail_probe_active = ref false
-let n_tail_hyp_noop = ref 0  (* app_hyp was a physical no-op *)
-let n_tail_hyp_real = ref 0  (* app_hyp actually rewrote something *)
-let () = at_exit begin fun () ->
-  if Lazy.force exp_tail_on && !n_obl_tail > 0 then begin
-    Printf.eprintf
-      "[EXP_TAIL] obligations=%d mean_ctx=%.0f mean_tail=%.1f (%.2f%% of ctx)\n%!"
-      !n_obl_tail
-      (float_of_int !sum_ctx /. float_of_int !n_obl_tail)
-      (float_of_int !sum_tail /. float_of_int !n_obl_tail)
-      (100.0 *. float_of_int !sum_tail /. float_of_int (max 1 !sum_ctx)) ;
-    if !n_late > 0 then begin
-      Printf.eprintf
-        "[EXP_TAIL]   long-tail obligations=%d mean_ctx=%.0f \
-         same-node-at-same-index=%.0f (%.1f%%)\n%!"
-        !n_late
-        (float_of_int !sum_n_late /. float_of_int !n_late)
-        (float_of_int !sum_same /. float_of_int !n_late)
-        (100.0 *. float_of_int !sum_same /. float_of_int (max 1 !sum_n_late)) ;
-      Printf.eprintf
-        "[EXP_TAIL]   resync after the first divergence: same-index=%d \
-         shift-in-raw=%d shift-in-cache=%d none-within-%d=%d\n%!"
-        !n_swap !n_shift_pos !n_shift_neg resync_window !n_no_resync ;
-      if Hashtbl.length shift_hist > 0 then begin
-        let rows = Hashtbl.fold (fun k c acc -> (k, c) :: acc) shift_hist [] in
-        let rows = List.sort ~cmp:compare rows in
-        Printf.eprintf "[EXP_TAIL]   shift magnitudes:%s\n%!"
-          (String.concat "" (List.map (fun (k, c) ->
-               Printf.sprintf "  %+d:%d" k c) rows))
-      end ;
-      if Hashtbl.length div_kind_counts > 0 then begin
-        let rows = Hashtbl.fold (fun k c acc -> (k, !c) :: acc)
-                     div_kind_counts [] in
-        let rows = List.sort ~cmp:(fun (_, a) (_, b) -> compare b a) rows in
-        Printf.eprintf "[EXP_TAIL]   what's left stopping the scan:%s\n%!"
-          (String.concat "" (List.map (fun (k, c) ->
-               Printf.sprintf "  %s:%d" k c) rows))
-      end
-    end ;
-    Printf.eprintf "[EXP_TAIL]   tail buckets (0, then powers of four):%s\n%!"
-      (String.concat ""
-         (List.filter (fun x -> x <> "")
-            (List.mapi (fun i c ->
-                 if c = 0 then "" else Printf.sprintf "  b%d=%d" i c)
-               (Array.to_list tail_hist)))) ;
-    if !n_tail_hyp_noop + !n_tail_hyp_real > 0 then
-      Printf.eprintf
-        "[EXP_TAIL]   long-tail refold: physical-noop=%d real-rewrite=%d \
-         (%.1f%% real)\n%!"
-        !n_tail_hyp_noop !n_tail_hyp_real
-        (100.0 *. float_of_int !n_tail_hyp_real
-         /. float_of_int (max 1 (!n_tail_hyp_noop + !n_tail_hyp_real)))
-  end
-end
-
-(* Period at which the expansion substitution is wrapped in a memo, a power
-   of two; 0 never wraps.  Tunable only to measure: consecutive [Bump]s
-   collapse into one (`E_subst.bumpn`), and a memo wrapper interrupts that
-   collapsing, so the period trades the depth of the spine against the cost
-   of the tables. *)
-let memo_period =
-  match Sys.getenv_opt "TLAPM_MEMO_PERIOD" with
-  | Some v -> (try max 0 (int_of_string v) with _ -> 32)
-  | None -> 32
-
-(* A hypothesis not physically the same node can still be the same
-   definition: [Module.Elab.instantiate]'s sharing cache (issue #286) makes
-   two [Defn] hyps carry the identical [defn] payload whenever they trace
-   back to the same memoized instantiation, even though each textual
-   INSTANCE occurrence still gets its own freshly-wrapped hyp on top of it
-   (see the DEFN== probe in TLAPM_EXP_TAIL's cold-sample line). Folding
-   either one under the same accumulated substitution is then the same
-   computation -- same [defn], same wrapping fields, same input -- so the
-   scan below can walk straight through such a pair instead of stopping,
-   without weakening it to a structural or name-based comparison: this is
-   still a pointer check, just one level under the hyp node.
-
-   Measured (TLAPM_EXP_TAIL): with only [d == d'] required, EVERY
-   remaining long-tail divergence turned out to be exactly this case with
-   the wrapping [wd]/[vis]/[ex] fields differing (typically because the
-   two occurrences pass through independent [localize] calls, which
-   stamp their own [wd]/[ex] regardless of the shared payload) -- never a
-   different underlying [defn]. Whether the wrapping actually matters
-   depends on what [fold] below does with it: for an [Operator] with both
-   sides [Visible], and for any [Bpragma], [fold]'s own match ignores
-   [wd] and [ex] outright (and, for [Bpragma], ignores [vis] too) -- the
-   hyp is folded into the substitution either way, never retained in the
-   context, so a differing [wd]/[ex] there can never surface in the
-   published obligation. Only the fallback case (anything else -- a
-   [Hidden] or non-[Visible] [Operator], a [Recursive], ...) actually
-   keeps [h] itself in the context, where its exact [wd]/[vis]/[ex] do
-   show up; that path still requires the full match. *)
-let hyp_shares_defn h g = match h.core, g.core with
-  | Defn (({core = Operator _} as d), _, Visible, _),
-    Defn (({core = Operator _} as d'), _, Visible, _) -> d == d'
-  | Defn (({core = Bpragma _} as d), _, _, _),
-    Defn (({core = Bpragma _} as d'), _, _, _) -> d == d'
-  | Defn (d, wd, vis, ex), Defn (d', wd', vis', ex') ->
-      d == d' && wd = wd' && vis = vis' && ex = ex'
-  | _ -> false
-
-(* Probe (TLAPM_PREFIX_CURVE): one compact line per obligation, in
-   generation order, so the prefix-cache reuse rate (l/n) can be plotted
-   against position and compared directly to the existing
-   doc/perf/short/rate_by_position CSVs (also one row per obligation
-   generated, same order) -- do the reuse-rate dips fall where the
-   seconds-per-obligation dips do?  Separate from TLAPM_EXP_TAIL (which
-   samples/aggregates) because this one is unconditional, every
-   obligation, and its whole point is the position axis. *)
-let prefix_curve_on = lazy (Sys.getenv_opt "TLAPM_PREFIX_CURVE" <> None)
-let prefix_curve_n = ref 0
-
-(* Companion probe: is the dip's higher exp:tail cost-per-position explained
-   by BIGGER definitions being threaded through the substitution in that
-   region, rather than by more positions?  [Obj.reachable_words] gives a
-   cheap, safe (no marshaling of closures/properties) proxy for a value's
-   AST size without printing any of its content.  Reset per obligation
-   alongside [tail_probe_active] (see there), read back at the
-   TLAPM_PREFIX_CURVE print. *)
-let size_probe_sum = ref 0
-let size_probe_max = ref 0
-let size_probe_calls = ref 0
+let expand_table = Expr.Subst.table_create ()
 
 let expand_defs_cached ob =
   let sq = ob.obl.core in
-  let (raw, l, states, best_k) = prep_time t_exp_discover begin fun () ->
-    let raw = Array.of_list (Deque.to_list sq.context) in
-    let n = Array.length raw in
-    (* the entry sharing the longest prefix wins; a scan stops at the first
-       hypothesis that is neither physically the same node nor the same
-       definition underneath a freshly-rebuilt wrapper (see
-       [hyp_shares_defn]), so an unrelated entry costs one comparison *)
-    let best_l = ref 0 and best = ref 0 in
-    for k = 0 to expand_cache_size - 1 do
-      let (craw, _) = expand_cache.(k) in
-      let m = min n (Array.length craw) in
-      let i = ref 0 in
-      while !i < m
-            && (raw.(!i) == craw.(!i) || hyp_shares_defn raw.(!i) craw.(!i))
-      do incr i done;
-      if !i > !best_l then (best_l := !i; best := k)
-    done;
-    let l = !best_l in
-    let (_, cstates) = expand_cache.(!best) in
-    let states = Array.make (n + 1) (shift 0, Deque.empty) in
-    Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
-    (raw, l, states, !best)
-  end () in
+  let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
-  (* The states carry memoized substitutions: index resolution through
-     the deep expansion spine is cached on the substitution value, which
-     the prefix cache shares across obligations (see Expr.Subst.memo). *)
+  let (craw, cstates) = !expand_cache in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let states = Array.make (n + 1) (None, Deque.empty) in
+  Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
+  (* The substitution after [i] hypotheses is [table_sub expand_table i]
+     (or [None] before the first inlining), the constant-time form of the
+     [scons_sub]/[bump] spine that [expand_defs] builds: entry [i] of the
+     table is a function of hypotheses [0..i], so the entries below [l]
+     are those of the previous obligation, and the substitutions of the
+     checkpoints below [l] stay valid.  The fold overwrites the entries
+     from [l] on, which the cached checkpoints above [l] read: drop the
+     cache until the fold completes, so that an exception raised by the
+     fold cannot leave checkpoints that read the new entries. *)
+  expand_cache := ([||], [||]);
+  let tbl = expand_table in
   let rec fold i ((s, kept) as st) =
     if i = n then st
     else begin
-      let h = app_hyp s raw.(i) in
-      if !tail_probe_active then begin
-        if h == raw.(i) then incr n_tail_hyp_noop
-        else begin
-          incr n_tail_hyp_real ;
-          let words = Obj.reachable_words (Obj.repr h) in
-          size_probe_sum := !size_probe_sum + words ;
-          incr size_probe_calls ;
-          if words > !size_probe_max then size_probe_max := words
-        end
-      end ;
-      (* Memoize every thirty-second level, not every one.
-
-         [memo] wraps the substitution at each fold step, so a resolution that
-         walks i levels performs i hash-table insertions -- and on an obligation
-         that starts from an empty prefix (measured: a fifth of them, carrying
-         nearly all of the cost) every table is cold, so the memo makes the walk
-         dearer than the plain spine it was meant to save. Wrapping periodically
-         keeps the warm-resume benefit -- a resumed level still finds a table
-         within thirty-two steps -- while a cold walk pays at most one insertion
-         per thirty-two levels. *)
-      let mm i s =
-        if memo_period > 0 && i land (memo_period - 1) = 0 then memo s else s in
+      let h = app_sub app_hyp s raw.(i) in
+      let inline e =
+        Expr.Subst.table_set tbl i (Some e);
+        (Some (Expr.Subst.table_sub tbl (i + 1)), kept) in
       let st = match h.core with
-        | Defn ({core = Operator (_, e)}, _, Visible, _) ->
-            (mm i (scons e s), kept)
-        | Defn ({core = Bpragma (_, e, _)}, _, _, _) ->
-            (mm i (scons e s), kept)
+        | Defn ({core = Operator (_, e)}, _, Visible, _) -> inline e
+        | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> inline e
         | _ ->
-            (mm i (bump s), Deque.snoc kept h)
+            Expr.Subst.table_set tbl i None;
+            (Option.map (fun _ -> Expr.Subst.table_sub tbl (i + 1)) s,
+             Deque.snoc kept h)
       in
       states.(i + 1) <- st;
       fold (i + 1) st
     end
   in
-  (* Probe (TLAPM_EXP_TAIL): the prefix cache resumes at l, so an obligation pays
-     for its divergent tail only. Whether the tail is LONG (the sharing is poor)
-     or SHORT but dear (the substitution it applies is deep) decides which of the
-     two costs is worth attacking, and they call for opposite designs. *)
-  if Lazy.force exp_tail_on then begin
-    (* When the prefix is lost, is the material still there? Count how many
-       hypotheses of this context are the SAME NODE as the one at the same
-       position in the best cache entry, ignoring the first mismatch. A high
-       count with a low l means one early divergence throws away a context that
-       is otherwise identical, and the prefix rule is what loses it. *)
-    if n - l > 1000 then begin
-      let (craw, _) = expand_cache.(best_k) in
-      let m = min n (Array.length craw) in
-      let same = ref 0 in
-      for i = 0 to m - 1 do if raw.(i) == craw.(i) then incr same done ;
-      n_late := !n_late + 1 ;
-      sum_same := !sum_same + !same ;
-      sum_n_late := !sum_n_late + n ;
-      (* Is l+1 the same hypothesis under the same index in both (safe to
-         skip), or do the two contexts diverge in LENGTH from here on (an
-         insertion/deletion, which no single-position skip can paper over
-         without silently misaligning everything after it)?  Search a small
-         window either side for the point where they resync. *)
-      begin
-        let eq_at a b =
-          a >= 0 && a < n && b >= 0 && b < Array.length craw
-          && (raw.(a) == craw.(b)
-              || (try Expr.Eq.hyp raw.(a) craw.(b) with _ -> false)) in
-        if eq_at (l + 1) (l + 1) then incr n_swap
-        else begin
-          let found = ref false in
-          let k = ref 1 in
-          while not !found && !k <= resync_window do
-            if eq_at (l + 1 + !k) (l + 1) then begin
-              incr n_shift_pos; found := true;
-              let c = try Hashtbl.find shift_hist !k with Not_found -> 0 in
-              Hashtbl.replace shift_hist !k (c + 1)
-            end else if eq_at (l + 1) (l + 1 + !k) then begin
-              incr n_shift_neg; found := true;
-              let c = try Hashtbl.find shift_hist (- !k) with Not_found -> 0 in
-              Hashtbl.replace shift_hist (- !k) (c + 1)
-            end;
-            incr k
-          done;
-          if not !found then incr n_no_resync
-        end
-      end ;
-      if l < m then begin
-        let cat = match raw.(l).core, craw.(l).core with
-          | Fresh _, Fresh _ -> "Fresh"
-          | Flex _, Flex _ -> "Flex"
-          | Fact _, Fact _ -> "Fact"
-          | Defn (d, wd, vis, ex), Defn (d', wd', vis', ex') ->
-              if d != d' then "Defn:different-defn"
-              else if wd = wd' && vis = vis' && ex = ex' then
-                "Defn:shares-defn (bug? scan should not have stopped)"
-              else
-                Printf.sprintf
-                  "Defn:shares-defn-but-wrapper-differs (wd:%B vis:%B ex:%B kind:%s)"
-                  (wd <> wd') (vis <> vis') (ex <> ex')
-                  (match d.core with
-                   | Operator _ -> "Operator" | Bpragma _ -> "Bpragma"
-                   | Recursive _ -> "Recursive" | Instance _ -> "Instance")
-          | _ -> "kind-mismatch"
-        in
-        bump_div_kind cat
-      end ;
-      if !n_late <= 25 then begin
-        let kind h = match h.Property.core with
-          | Fresh _ -> "Fresh" | Flex _ -> "Flex"
-          | Defn ({Property.core = Operator (nm, _); _}, _, _, _) ->
-              "Defn:" ^ nm.Property.core
-          | Defn _ -> "Defn" | Fact _ -> "Fact" | _ -> "Other"
-        in
-        let eqhere =
-          if l < m then
-            (try if Expr.Eq.hyp raw.(l) craw.(l) then "EQ" else "NE"
-             with _ -> "?")
-          else "-" in
-        (* Is the sharing established at elaboration time (m_elab's
-           instantiate memo) reaching this far, or does something between
-           there and this obligation's own context rebuild a fresh wrapper
-           around the same defn payload?  [d == d'] on the inner [defn]
-           answers that independently of the outer hyp's identity. *)
-        let defnptr =
-          if l < m then
-            match raw.(l).Property.core, craw.(l).Property.core with
-            | Defn (d, _, _, _), Defn (d', _, _, _) ->
-                if d == d' then "DEFN==" else "defn!="
-            | _ -> "-"
-          else "-" in
-        Printf.eprintf
-          "[EXP_TAIL] cold n=%d l=%d best=%d same=%d cand=%d at%d new=%s old=%s %s %s loc=%s\n%!"
-          n l best_k !same (Array.length craw) l
-          (if l < n then kind raw.(l) else "-")
-          (if l < m then kind craw.(l) else "-")
-          eqhere
-          defnptr
-          (Util.location ~cap:false ob.obl)
-      end
-    end ;
-    n_obl_tail := !n_obl_tail + 1 ;
-    sum_ctx := !sum_ctx + n ;
-    sum_tail := !sum_tail + (n - l) ;
-    if !n_obl_tail mod 1000 = 0 then
-      Printf.eprintf "[EXP_TAIL] running obl=%d mean_ctx=%.0f mean_tail=%.1f\n%!"
-        !n_obl_tail
-        (float_of_int !sum_ctx /. float_of_int !n_obl_tail)
-        (float_of_int !sum_tail /. float_of_int !n_obl_tail) ;
-    let b = if n - l = 0 then 0
-            else min 9 (1 + int_of_float (log (float_of_int (n - l))
-                                          /. log 4.0)) in
-    tail_hist.(b) <- tail_hist.(b) + 1
-  end ;
-  tail_probe_active := Lazy.force exp_tail_on && n - l > 1000 ;
-  size_probe_sum := 0 ; size_probe_max := 0 ; size_probe_calls := 0 ;
-  let curve_t0 = if Lazy.force prefix_curve_on then Sys.time () else 0.0 in
-  let (s, context) = prep_time t_exp_tail (fold l) states.(l) in
-  if Lazy.force prefix_curve_on then begin
-    incr prefix_curve_n ;
-    Printf.eprintf
-      "[PREFIX_CURVE] n=%d ctx=%d l=%d reuse=%.4f fold_s=%.6f \
-       rw_calls=%d rw_words_sum=%d rw_words_max=%d loc=%s\n%!"
-      !prefix_curve_n n l
-      (if n = 0 then 1.0 else float_of_int l /. float_of_int n)
-      (Sys.time () -. curve_t0)
-      !size_probe_calls !size_probe_sum !size_probe_max
-      (Util.location ~cap:false ob.obl)
-  end ;
-  tail_probe_active := false ;
-  let active = prep_time t_exp_active (app_expr s) sq.active in
-  expand_cache.(!expand_cache_next) <- (raw, states);
-  expand_cache_next := (!expand_cache_next + 1) mod expand_cache_size;
+  let (s, context) = fold l states.(l) in
+  let active = app_sub app_expr s sq.active in
+  expand_cache := (raw, states);
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 (*
 let expand_defs ?(what = fun _ -> true) ob =
   debug_time "expand_defs" (fun () -> expand_defs ~what ob) ()
 *)
+
+let%test_module "expand_defs" = (module struct
+  (* [ix n] refers to the n-th closest hypothesis or binder, counting from 1.
+     Strings and tuples stand in for propositions in facts and goals, so
+     that substitution results are easy to inspect. *)
+  let ix n = noprops (Ix n)
+  let str s = noprops (String s)
+  let tuple es = noprops (Tuple es)
+  let lambda name body =
+    noprops (Lambda ([noprops name, Shape_expr], body))
+  let apply op args = noprops (Apply (op, args))
+  let fresh ?(dom = Unbounded) name =
+    noprops (Fresh (noprops name, Shape_expr, Constant, dom))
+  let fact e = noprops (Fact (e, Visible, Now))
+  let operator ?(where = User) ?(visibility = Visible) name body =
+    noprops (Defn (noprops (Operator (noprops name, body)),
+                  where, visibility, Local))
+  let pragma ?(where = User) ?(visibility = Visible) name body =
+    noprops (Defn (noprops (Bpragma (noprops name, body, [])),
+                  where, visibility, Local))
+  let obligation context active = {
+    id = Some 42;
+    obl = noprops { context = Deque.of_list context; active };
+    fingerprint = Some "expand_defs-test";
+    kind = Ob_support;
+  }
+
+  let check_sequent ob context active =
+    (* Compare the full AST, including hypothesis names and visibility.
+       Compare contexts as lists, independently of the deque's layout. *)
+    assert (Deque.to_list ob.obl.core.context = context);
+    assert (ob.obl.core.active = active)
+
+  (* Physical equality: [expand_defs] rebuilt no node. *)
+  let check_unchanged before after =
+    assert (List.for_all2 ( == )
+              (Deque.to_list before.obl.core.context)
+              (Deque.to_list after.obl.core.context));
+    assert (before.obl.core.active == after.obl.core.active)
+
+  (* A beta-redex: substituting into it, even with [shift 0], reduces it
+     to "value". *)
+  let unreduced = apply (lambda "u" (ix 1)) [str "value"]
+
+  let%test_unit "identity: empty context -> goal unchanged" =
+    let ob = obligation [] unreduced in
+    check_unchanged ob (expand_defs ob)
+
+  (* CONSTANT x; H == x (hidden); fact unreduced; goal unreduced. *)
+  let%test_unit "identity: no visible definition -> sequent unchanged" =
+    let ob = obligation [
+      fresh "x";
+      operator ~visibility:Hidden "H" (ix 1);
+      fact unreduced;
+    ] unreduced in
+    check_unchanged ob (expand_defs ob)
+
+  (* A == unreduced; pragma P == A; pragma Q == P (hidden);
+     goal unreduced. *)
+  let%test_unit "identity: what rejects all -> sequent unchanged" =
+    let ob = obligation [
+      operator "A" unreduced;
+      pragma "P" (ix 1);
+      pragma ~visibility:Hidden "Q" (ix 1);
+    ] unreduced in
+    check_unchanged ob (expand_defs ~what:(fun _ -> false) ob)
+
+  (* CONSTANT x; fact unreduced; A == "a"; fact A; goal A. *)
+  let%test_unit "identity: hypotheses before first expansion -> unchanged" =
+    let prefix = [fresh "x"; fact unreduced] in
+    let ob = obligation
+        (prefix @ [operator "A" (str "a"); fact (ix 1)]) (ix 2) in
+    let result = expand_defs ob in
+    check_sequent result (prefix @ [fact (str "a")]) (str "a");
+    assert (List.for_all2 ( == ) prefix
+              (Deque.to_list (Deque.first_n result.obl.core.context 2)))
+
+  (* A == unreduced; goal A. *)
+  let%test_unit "identity: first expanded body -> inlined unnormalized" =
+    let ob = obligation [operator "A" unreduced] (ix 1) in
+    check_sequent (expand_defs ob) [] unreduced
+
+  (* A tuple declaration of a and b (FreshTuply); goal TRUE.
+     The frontend desugars tuple declarations, so this does not reach
+     [expand_defs].  Defence in depth: substituting into it would fail,
+     because [Expr.Subst.app_hyp] does not support it. *)
+  let%test_unit "identity: FreshTuply, no definition -> sequent unchanged" =
+    let ob = obligation
+        [noprops (FreshTuply ([noprops "a"; noprops "b"], Unbounded))]
+        (noprops (Internal Builtin.TRUE)) in
+    check_unchanged ob (expand_defs ob)
+
+  (* A == "a"; B == <<A, "b">>; C == <<B, A>>; goal <<C, B, A>>. *)
+  let%test_unit "expansion: definition chain -> fully inlined" =
+    let a = str "a" in
+    let b = tuple [a; str "b"] in
+    let c = tuple [b; a] in
+    let ob = obligation [
+      operator "A" a;
+      operator "B" (tuple [ix 1; str "b"]);
+      operator "C" (tuple [ix 1; ix 2]);
+    ] (tuple [ix 1; ix 2; ix 3]) in
+    check_sequent (expand_defs ob) [] (tuple [c; b; a])
+
+  (* A == "a"; pragma P == <<A, "p">>; B == <<P, A>>; goal <<B, P, A>>. *)
+  let%test_unit "expansion: visible or hidden pragma -> expanded" =
+    List.iter (fun visibility ->
+      let p = tuple [str "a"; str "p"] in
+      let ob = obligation [
+        operator "A" (str "a");
+        pragma ~visibility "P" (tuple [ix 1; str "p"]);
+        operator "B" (tuple [ix 1; ix 2]);
+      ] (tuple [ix 1; ix 2; ix 3]) in
+      check_sequent (expand_defs ob) []
+        (tuple [tuple [p; str "a"]; p; str "a"])
+    ) [Visible; Hidden]
+
+  (* CONSTANT x; A == x; H == <<A, x>> (hidden); B == <<A, H, x>>;
+     goal <<B, H, A, x>>. *)
+  let%test_unit "expansion: hidden operator -> kept, body substituted" =
+    let x = fresh "x" in
+    let ob = obligation [
+      x;
+      operator "A" (ix 1);
+      operator ~visibility:Hidden "H" (tuple [ix 1; ix 2]);
+      operator "B" (tuple [ix 2; ix 1; ix 3]);
+    ] (tuple [ix 1; ix 2; ix 3; ix 4]) in
+    check_sequent (expand_defs ob) [
+      x;
+      operator ~visibility:Hidden "H" (tuple [ix 1; ix 1]);
+    ] (tuple [tuple [ix 2; ix 1; ix 2]; ix 1; ix 2; ix 2])
+
+  (* A == "a"; K == A (builtin or proof); B == <<K, A>>; goal B. *)
+  let%test_unit "what: rejected operator -> kept, body substituted" =
+    List.iter (fun where ->
+      let ob = obligation [
+        operator "A" (str "a");
+        operator ~where "K" (ix 1);
+        operator "B" (tuple [ix 1; ix 2]);
+      ] (ix 1) in
+      check_sequent (expand_defs ~what:(fun wd -> wd = User) ob)
+        [operator ~where "K" (str "a")]
+        (tuple [ix 1; str "a"])
+    ) [Builtin; Proof Always]
+
+  (* A == "a"; pragma P == A (builtin); B == <<P, A>>; goal B. *)
+  let%test_unit "what: rejected pragma -> kept, body substituted" =
+    List.iter (fun visibility ->
+      let ob = obligation [
+        operator "A" (str "a");
+        pragma ~where:Builtin ~visibility "P" (ix 1);
+        operator "B" (tuple [ix 1; ix 2]);
+      ] (ix 1) in
+      check_sequent (expand_defs ~what:(fun wd -> wd = User) ob)
+        [pragma ~where:Builtin ~visibility "P" (str "a")]
+        (tuple [ix 1; str "a"])
+    ) [Visible; Hidden]
+
+  (* CONSTANT x; A == x; NEW y \in A; fact <<A, y, x>>; VARIABLE z;
+     B == <<A, z, y, x>>; goal <<B, A, z, y, x>>. *)
+  let%test_unit "indices: kept hypotheses and facts -> substitution bumped" =
+    let x = fresh "x" in
+    let z = noprops (Flex (noprops "z")) in
+    let ob = obligation [
+      x;
+      operator "A" (ix 1);
+      fresh ~dom:(Bounded (ix 1, Visible)) "y";
+      fact (tuple [ix 2; ix 1; ix 3]);
+      z;
+      operator "B" (tuple [ix 4; ix 1; ix 3; ix 5]);
+    ] (tuple [ix 1; ix 5; ix 2; ix 4; ix 6]) in
+    let b = tuple [ix 4; ix 1; ix 3; ix 4] in
+    check_sequent (expand_defs ob) [
+      x;
+      fresh ~dom:(Bounded (ix 1, Visible)) "y";
+      fact (tuple [ix 2; ix 1; ix 2]);
+      z;
+    ] (tuple [b; ix 4; ix 1; ix 3; ix 4])
+
+  (* CONSTANT x; A == x; F(y) == <<A, y, x>>; goal \A z \in A: F(z),
+     which becomes \A z \in x: <<x, z, x>>. *)
+  let%test_unit "indices: LAMBDA and quantifier -> substitution bumped" =
+    let x = fresh "x" in
+    let forall domain body =
+      noprops (Quant (Forall, [noprops "z", Constant, Domain domain], body))
+    in
+    let ob = obligation [
+      x;
+      operator "A" (ix 1);
+      operator "F" (lambda "y" (tuple [ix 2; ix 1; ix 3]));
+    ] (forall (ix 2) (apply (ix 2) [ix 1])) in
+    check_sequent (expand_defs ob) [x]
+      (forall (ix 1) (tuple [ix 2; ix 1; ix 2]))
+
+  (* A == "a"; fact A; goal A, with properties on the sequent, fact,
+     and goal. *)
+  let%test_unit "metadata: obligation fields, node properties -> preserved" =
+    let marker : string Property.pfuncs = Property.make "expand_defs-test" in
+    let mark value node = assign node marker value in
+    let ob = obligation [
+      operator "A" (str "a");
+      mark "hypothesis" (fact (ix 1));
+    ] (mark "goal" (ix 2)) in
+    let ob = { ob with obl = mark "sequent" ob.obl } in
+    let result = expand_defs ob in
+    check_sequent result [mark "hypothesis" (fact (str "a"))]
+      (mark "goal" (str "a"));
+    assert (result.id = ob.id);
+    assert (result.fingerprint = ob.fingerprint);
+    assert (result.kind = ob.kind);
+    assert (result.obl.props == ob.obl.props)
+
+  (* n expanded operators and pragmas, then n hidden operators; goal TRUE. *)
+  let%test_unit "complexity: doubled context -> allocation < 3x" =
+    let measure n =
+      (* Model the pragmas and hidden operators accumulated by INSTANCEs.
+         Closed, fixed-size bodies prevent actual expansion of expressions
+         from increasing the output size beyond O(n). *)
+      let body = tuple (List.init 32 (fun i -> str (string_of_int i))) in
+      let expanded = List.init n (fun i ->
+        let name = "P" ^ string_of_int i in
+        if i mod 2 = 0 then operator name (str "value")
+        else pragma ~visibility:Hidden name (str "value")) in
+      let hidden = List.init n (fun i ->
+        operator ~visibility:Hidden ("H" ^ string_of_int i) body) in
+      let goal = noprops (Internal Builtin.TRUE) in
+      let ob = obligation (expanded @ hidden) goal in
+      (* Count only expansion allocations, excluding fixture construction
+         and result checks.  Allocation counts avoid timing noise in CI. *)
+      let before = Gc.allocated_bytes () in
+      let result = expand_defs ob in
+      let allocated = Gc.allocated_bytes () -. before in
+      check_sequent result hidden goal;
+      allocated
+    in
+    let small = measure 128 in
+    let large = measure 256 in
+    (* Doubling both the expanded and retained definitions should allocate
+       about twice as much.  The original repeated app_sequent traversal
+       allocates about four times as much; 3 leaves ample room for constant
+       overhead. *)
+    if small <= 0. || large >= 3. *. small then
+      failwith (Printf.sprintf
+        "expand_defs allocation growth: %.0f -> %.0f bytes (%.2fx; expected < 3x)"
+        small large (large /. small))
+end)
 
 (*****************************************************************************)
 
@@ -628,11 +445,7 @@ let flatten ob =
             prefix := Deque.snoc !prefix (Fact (app_expr (shift (n + k)) eq, Visible, tm) @@ h)
         end eqs ;
         let sq = { sq with context = cx } in
-        (* shift 0 is the common no-equalities-extracted case: skip the
-           full sequent rebuild (the input is beta-normal here, so the
-           rebuild is the identity) *)
-        let m = List.length eqs + k - 1 in
-        let sq = if m = 0 then sq else app_sequent (shift m) sq in
+        let sq = app_sequent (shift (List.length eqs + k - 1)) sq in
         rewrite sq
       end
     | Some (h, cx) ->
@@ -711,14 +524,12 @@ let zenon_prove ob org_ob time res_cont =
   try
     let (inf, inc, outf, outc) = mk_temps cleanup ".znn" in
     let zcmd =
-      Printf.sprintf "%s >%s" (Params.solve_cmd Params.zenon inf) outf
+      Printf.sprintf "%s >%s" (Params.solve_cmd Params.zenon inf) (Filename.quote outf)
     in
     let in_text =
-      prep_time t_encode begin fun () ->
-        ignore (Format.flush_str_formatter ());
-        Zenon.pp_print_obligation Format.str_formatter ob;
-        Format.flush_str_formatter ()
-      end ()
+      ignore (Format.flush_str_formatter ());
+      Zenon.pp_print_obligation Format.str_formatter ob;
+      Format.flush_str_formatter ()
     in
     output_string inc in_text;
     flush inc;
@@ -758,7 +569,7 @@ let ls4_prove ob org_ob time res_cont =
   try
     let (inf, inc, outf, outc) = mk_temps cleanup ".ls4" in
     let cmd =
-      Printf.sprintf "%s >%s" (Params.solve_cmd Params.ls4 inf) outf
+      Printf.sprintf "%s >%s" (Params.solve_cmd Params.ls4 inf) (Filename.quote outf)
     in
     let in_text =
       ignore (Format.flush_str_formatter ());
@@ -800,7 +611,7 @@ let isabelle_prove ob org_ob tmo tac res_cont =
     Isabelle.thy_temp ob tac thy_mod_name inc;
     flush inc;
     let cmdline =
-      Printf.sprintf "%s >%s" (Params.solve_cmd Params.isabelle thy_path) outf
+      Printf.sprintf "%s >%s" (Params.solve_cmd Params.isabelle thy_path) (Filename.quote outf)
     in
     let warnings = Errors.get_warnings () in
     let finished time_used =
@@ -845,7 +656,7 @@ let zipper_prove ob org_ob time res_cont =
   try
     let (inf, inc, outf, outc) = mk_temps cleanup ".p" in
     let zcmd =
-      Printf.sprintf "%s >%s" (Params.solve_cmd Params.zipper inf) outf
+      Printf.sprintf "%s >%s" (Params.solve_cmd Params.zipper inf) (Filename.quote outf)
     in
     let in_text =
       ignore (Format.flush_str_formatter ());
@@ -953,19 +764,13 @@ let gen_smt_solve ?(rlimit=None) suffix exec desc fmt_expr meth ob org_ob f res_
   try
     let (inf, inc, outf, outc) = mk_temps cleanup suffix in
     let solver = Params.solve_cmd exec inf in
-    let cmdline = Printf.sprintf "%s >%s" solver outf in
+    let cmdline = Printf.sprintf "%s >%s" solver (Filename.quote outf) in
     let in_text =
-      prep_time t_encode begin fun () ->
-        ignore (Format.flush_str_formatter ());
-        fmt_expr Format.str_formatter ob;
-        Format.flush_str_formatter ()
-      end ()
+      ignore (Format.flush_str_formatter ());
+      fmt_expr Format.str_formatter ob;
+      Format.flush_str_formatter ()
       in
-    (* The pretty-printed obligation header is a debugging aid for humans
-       reading the solver input file; solvers ignore it.  Printing it costs
-       a full Proof.Fmt render plus a regex pass per attempt, so only emit
-       it when the temp files are actually kept. *)
-    if Params.debugging "tempfiles" then pp_print_ob ~comm:comm inc ob;
+    pp_print_ob ~comm:comm inc ob;
     (* A deterministic Z3 `rlimit` budget makes the pass/fail outcome
        independent of CPU speed and load, so it reproduces on any machine and
        every rerun (see issue #281). It is a Z3 mechanism, hence only emitted
@@ -1027,48 +832,38 @@ let gen_smt_solve ?(rlimit=None) suffix exec desc fmt_expr meth ob org_ob f res_
     Schedule.Immediate (res_cont w (Method.NotTried msg) None)
 
 
-(* FIXME Remove all the oldsmt code *)
-let get_encode_smtlib () =
-  if Params.debugging "oldsmt" then Smt.encode_smtlib
-  else Smtlib.pp_print_obligation
-
-(* FIXME *)
-let get_encode_fof () =
-  if Params.debugging "oldsmt" then Smt.encode_fof
-  else Smtlib.pp_print_obligation ~solver:"fof"
-
 let smt_solve ?(rlimit=None) ob org_ob f res_cont =
-  gen_smt_solve ~rlimit ".smt" Params.smt "default SMT solver" (get_encode_smtlib ())
+  gen_smt_solve ~rlimit ".smt" Params.smt "default SMT solver" Smtlib.pp_print_obligation
                 (Method.Smt3 (f, rlimit)) ob org_ob f res_cont ";;"
 
 
 let cvc3_solve ob org_ob f res_cont =
-  gen_smt_solve ".smt" Params.cvc4 "CVC4" (get_encode_smtlib () ~solver:"CVC4")
+  gen_smt_solve ".smt" Params.cvc5 "cvc5" (Smtlib.pp_print_obligation ~solver:"CVC5")
                 (Method.Cvc33 f) ob org_ob f res_cont ";;"
 
 
 let yices_solve ob org_ob f res_cont =
-  gen_smt_solve ".ys" Params.yices "Yices" (get_encode_smtlib ())
+  gen_smt_solve ".ys" Params.yices "Yices" Smtlib.pp_print_obligation
                 (Method.Yices3 f) ob org_ob f res_cont ";;"
 
 
 let z3_solve ?(rlimit=None) ob org_ob f res_cont =
-  gen_smt_solve ~rlimit ".smt2" Params.z3 "Z3" ((get_encode_smtlib ()) ~solver:"Z3")
+  gen_smt_solve ~rlimit ".smt2" Params.z3 "Z3" (Smtlib.pp_print_obligation ~solver:"Z3")
                 (Method.Z33 (f, rlimit)) ob org_ob f res_cont ";;"
 
 
 let verit_solve ob org_ob f res_cont =
-  gen_smt_solve ".smt2" Params.verit "veriT" (get_encode_smtlib () ~solver:"veriT")
+  gen_smt_solve ".smt2" Params.verit "veriT" (Smtlib.pp_print_obligation ~solver:"veriT")
                 (Method.Verit f) ob org_ob f res_cont ";;"
 
 
 let spass_solve ob org_ob f res_cont =
-  gen_smt_solve ".tptp" Params.spass_tptp "Spass" (get_encode_fof ())
+  gen_smt_solve ".tptp" Params.spass_tptp "Spass" (Smtlib.pp_print_obligation ~solver:"fof")
                 (Method.Spass f) ob org_ob f res_cont "%%"
 
 
 let tptp_solve ob org_ob f res_cont =
-  gen_smt_solve ".tptp" Params.eprover "Tptp" (get_encode_fof ())
+  gen_smt_solve ".tptp" Params.eprover "Tptp" (Smtlib.pp_print_obligation ~solver:"fof")
                 (Method.Tptp f) ob org_ob f res_cont "% "
 
 
@@ -1174,6 +969,8 @@ let get_prover_name m =
   | Method.AutoUSE -> "AutoUSE"
   | Method.Lambdify -> "Lambdify"
   | Method.ENABLEDaxioms -> "ENABLEDaxioms"
+  | Method.ENABLEDrewrites -> "ENABLEDrewrites"
+  | Method.ENABLEDrules -> "ENABLEDrules"
   | Method.LevelComparison -> "LevelComparison"
   | Method.Trivial -> "Trivial"
 
@@ -1321,7 +1118,7 @@ let prove_with ob org_ob meth save =  (* FIXME add success fuction *)
      vprintf "(* ... using Z3(v3) *)\n" ;
      z3_solve ~rlimit ob org_ob f res_cont
   | Method.Cvc33 f ->
-     vprintf "(* ... using CVC4(v3) *)\n" ;
+     vprintf "(* ... using cvc5 *)\n" ;
      cvc3_solve ob org_ob f res_cont
   | Method.Yices3 f ->
      vprintf "(* ... using Yices(v3) *)\n" ;
@@ -1360,6 +1157,12 @@ let prove_with ob org_ob meth save =  (* FIXME add success fuction *)
      assert false
   | Method.ENABLEDaxioms ->
      print_string "(* ... unexpected application of `ENABLED` axioms *)\n";
+     assert false
+  | Method.ENABLEDrewrites ->
+     print_string "(* ... unexpected application of `ENABLED` rewrites *)\n";
+     assert false
+  | Method.ENABLEDrules ->
+     print_string "(* ... unexpected application of `ENABLED` rules *)\n";
      assert false
   | Method.LevelComparison ->
      print_string "(* ... unexpected level comparison *)\n";
@@ -1455,7 +1258,88 @@ let obl_from_expr
     | _ -> failwith "Backend.Prep.obl_from_expr"
 
 
+(* Cross-obligation prefix cache for the normalization step of
+   [normalize_expr], i.e. `Expr.Elab.normalize` followed by
+   `Expr.Levels.rm_expr_level` (the stale-level clearing of issue #355),
+   same principle as [expand_defs_cached]: consecutive obligations share
+   a long physically-identical (==) context prefix, and all three passes
+   visit hypotheses left to right with a state that only ever grows (the
+   scx of each pass's already-visited prefix), so the visit can resume
+   after the shared prefix instead of re-processing all of it.
+   Checkpoint [i] stores, after the first [i] hypotheses, the scx of the
+   let pass, of the except pass and of the level-clearing pass, and the
+   final output hypotheses.
+
+   The except pass runs only when the whole sequent is non-temporal
+   (decided on the input sequent, as `Expr.Elab.normalize` does), so
+   temporal and non-temporal obligations resume from separate slots:
+   one per kind, so that an obligation of one kind does not discard
+   the checkpoints of the other.
+
+   Equivalence with
+   [rm_expr_level cx (Expr.Elab.normalize cx (Sequent sq))], cx empty:
+   [normalize] applies the let pass to the whole sequent, then (if
+   non-temporal) the except pass to its result; [rm_expr_level] then
+   visits the result.  Each visitor's sequent case folds the hypotheses
+   through [#hyp], threading its own scx, then visits the active with
+   the full scx.  Interleaving the passes per hypothesis is the same
+   computation: the input of pass k at position i (the output of pass
+   k-1 for hypothesis i) and its scx (pass k's own threaded state over
+   [0..i)) do not depend on the interleaving.  The pass order is the
+   upstream one (let, then except, then level clearing).  Under
+   [--debug noprepcache] the uncached upstream code runs instead. *)
+let rm_level_visitor = object
+  inherit [unit] Expr.Levels._rm_expr_level
+end
+
+let elab_cache :
+    (Expr.T.hyp array
+     * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref array
+  (* index 0: temporal obligations; 1: non-temporal ones *)
+  = [| ref ([||], [||]) ; ref ([||], [||]) |]
+
+let elab_normalize_cached ob =
+  let sq = ob.obl.core in
+  let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let slot = elab_cache.(if nte then 1 else 0) in
+  let (craw, cstates) = !slot in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let empty4 = (Deque.empty, Deque.empty, Deque.empty, Deque.empty) in
+  let states = Array.make (n + 1) empty4 in
+  (* when [m = 0], [l = 0] and only the empty checkpoint 0 is used *)
+  if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+  let rec fold i ((lcx, ecx, rcx, outs) as st) =
+    if i = n then st
+    else begin
+      let ((), lcx), h = Expr.Elab.let_normalize_hyp ((), lcx) raw.(i) in
+      let (h, ecx) =
+        if nte then
+          let ((), ecx), h = Expr.Elab.except_normalize_hyp ((), ecx) h in
+          (h, ecx)
+        else (h, ecx)
+      in
+      let ((), rcx), h = rm_level_visitor#hyp ((), rcx) h in
+      let st = (lcx, ecx, rcx, Deque.snoc outs h) in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (lcx, ecx, rcx, outs) = fold l states.(l) in
+  let active = Expr.Elab.let_normalize ((), lcx) sq.active in
+  let active = if nte then Expr.Elab.except_normalize ((), ecx) active
+               else active in
+  let active = rm_level_visitor#expr ((), rcx) active in
+  slot := (raw, states);
+  { ob with obl = { ob.obl with core = { context = outs ; active } } }
+
 let prune_context ob =
+  if not !Params.prune_hidden then ob else
   (* Drop context hypotheses the obligation cannot reach.
 
      After `expand_defs` has inlined the visible definitions, the obligation
@@ -1527,85 +1411,29 @@ let prune_context ob =
           else fold (scons (Opaque "__pruned__" @@ h) s) (i + 1) kept hs
     in
     let (s, context) = fold (shift 0) 0 Deque.empty sq.context in
-    if Lazy.force prep_times_on then begin
-      let k = Deque.size context in
-      n_prune_kept := !n_prune_kept + k ;
-      n_prune_dropped := !n_prune_dropped + (n - k)
-    end ;
     let active = app_expr s sq.active in
     { ob with obl = { ob.obl with core = { context ; active } } }
   end
-
-(* Cross-obligation prefix cache for `Expr.Elab.normalize`, same
-   principle as [expand_defs_cached]: consecutive obligations share a
-   long physically-identical (==) context prefix, and both normalization
-   passes visit hypotheses left to right with a state that only ever
-   grows (the scx of each pass's already-visited prefix), so the visit
-   can resume after the shared prefix instead of re-normalizing all of
-   it.  Checkpoint [i] stores each pass's scx context after the first
-   [i] hypotheses (except-pass outputs, then let-pass outputs).
-
-   The except pass runs only when the whole sequent is non-temporal, so
-   temporal and non-temporal obligations resume from separate slots
-   (the checkpoint states are not interchangeable between the two
-   pipelines).
-
-   Equivalence with `Expr.Elab.normalize Deque.empty (Sequent sq)`: that
-   function applies the except pass to the whole sequent and the let
-   pass to its result; each visitor's sequent case folds the hypotheses
-   through [#hyp] with the scx of its own outputs, then visits the
-   active with the full scx.  Interleaving the two passes per hypothesis
-   is the same computation because the let pass's input at position i
-   (the except output of hypothesis i) and its scx (let outputs of
-   except outputs [0..i)) are unchanged by the interleaving. *)
-let elab_cache :
-    (bool * Expr.T.hyp array
-     * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
-  = ref (true, [||], [||])
-
-let elab_normalize_cached ob =
-  let sq = ob.obl.core in
-  let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
-  let raw = Array.of_list (Deque.to_list sq.context) in
-  let n = Array.length raw in
-  let (cnte, craw, cstates) = !elab_cache in
-  let m = if cnte = nte then min n (Array.length craw) else 0 in
-  let l = ref 0 in
-  while !l < m && raw.(!l) == craw.(!l) do incr l done;
-  let l = !l in
-  let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
-  Array.blit cstates 0 states 0 (min (l + 1) (if cnte = nte then Array.length cstates else 0));
-  let rec fold i (ecx, lcx) =
-    if i = n then (ecx, lcx)
-    else begin
-      let (h, ecx) =
-        if nte then
-          let ((), ecx), h = Expr.Elab.except_normalize_hyp ((), ecx) raw.(i) in
-          (h, ecx)
-        else (raw.(i), ecx)
-      in
-      let ((), lcx), _h = Expr.Elab.let_normalize_hyp ((), lcx) h in
-      let st = (ecx, lcx) in
-      states.(i + 1) <- st;
-      fold (i + 1) st
-    end
-  in
-  let (ecx, lcx) = fold l states.(l) in
-  let active = sq.active in
-  let active = if nte then Expr.Elab.except_normalize ((), ecx) active
-               else active in
-  let active = Expr.Elab.let_normalize ((), lcx) active in
-  elab_cache := (nte, raw, states);
-  { ob with obl = { ob.obl with core = { context = lcx ; active } } }
 
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
     let ob =
-      prep_time t_expand
-        (if Params.debugging "noprepcache" then expand_defs ?what:None
-         else expand_defs_cached)
-        ob
+      if Params.debugging "noprepcache" then expand_defs ?what:None ob
+      else if Sys.getenv_opt "TLAPM_CHECK_EXPANDCACHE" <> None then begin
+        (* Differential oracle (validation mode only): the cached
+           expansion must equal the uncached one. *)
+        let cached = expand_defs_cached ob in
+        let whole = expand_defs ?what:None ob in
+        if not (Expr.Eq.expr (noprops (Expr.T.Sequent cached.obl.core))
+                  (noprops (Expr.T.Sequent whole.obl.core))) then begin
+          Util.eprintf ~at:ob.obl
+            "TLAPM_CHECK_EXPANDCACHE: cached expansion diverges on \
+             obligation %d" (Option.default (-1) ob.id);
+          failwith "Backend.Prep.expand_defs_cached: oracle mismatch"
+        end;
+        cached
+      end else expand_defs_cached ob
     in
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
@@ -1615,32 +1443,11 @@ let normalize_expr ob =
         let expr: Expr.T.expr =
             let expr = expr_from_obl ob in
             let cx = Deque.empty in
-            prep_time t_normalize (Expr.Elab.normalize cx) expr in
+            let expr = Expr.Elab.normalize cx expr in
+            Expr.Levels.rm_expr_level cx expr in
         obl_from_expr expr ob
-      end else if Sys.getenv_opt "TLAPM_CHECK_ELABCACHE" <> None then begin
-        (* Differential oracle: run BOTH the cached fold and the original
-           whole-sequent normalization on every obligation and compare
-           the resulting terms structurally (not their print).  Any
-           divergence is fatal and locates the obligation.  Validation
-           mode only — twice the normalization cost. *)
-        let cached = elab_normalize_cached ob in
-        let whole =
-          obl_from_expr
-            (Expr.Elab.normalize Deque.empty (expr_from_obl ob)) ob in
-        let eq =
-          Expr.Eq.expr
-            (noprops (Expr.T.Sequent cached.obl.core))
-            (noprops (Expr.T.Sequent whole.obl.core)) in
-        if not eq then begin
-          Util.eprintf ~at:ob.obl
-            "TLAPM_CHECK_ELABCACHE: cached normalization diverges from \
-             the whole-sequent one on obligation %d"
-            (Option.default (-1) ob.id);
-          failwith "Backend.Prep.elab_normalize_cached: oracle mismatch"
-        end;
-        cached
       end else
-        prep_time t_normalize elab_normalize_cached ob
+        elab_normalize_cached ob
     in
     print_obl_and_msg ob "Proof obligation after `Expr.Elab.normalize`:\n";
     ob
@@ -1662,7 +1469,10 @@ let expand_enabled_cdot ob
         ~(autouse: bool)
         ~(apply_lambdify: bool)
         ~(enabled_axioms: bool)
-        ~(level_comparison: bool) =
+        ~(enabled_rewrites: bool)
+        ~(enabled_rules: bool)
+        ~(level_comparison: bool)
+        ~(used_identifiers: string list Lazy.t) =
     (* Instantiate modules, use de Bruijn indices, expand action operators,
     automatically expand definitions necessary for soundness of expanding
     the operators `ENABLED` and `\cdot`.
@@ -1680,6 +1490,7 @@ let expand_enabled_cdot ob
                 ~expand_enabled:expand_enabled
                 ~expand_cdot:expand_cdot
                 ~autouse:autouse
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if apply_lambdify then begin
             let cx = Deque.empty in
@@ -1688,6 +1499,7 @@ let expand_enabled_cdot ob
                 ~lambdify_enabled:apply_lambdify
                 ~lambdify_cdot:apply_lambdify
                 ~autouse:autouse
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if level_comparison then begin
             let cx = Deque.empty in
@@ -1695,13 +1507,22 @@ let expand_enabled_cdot ob
                 cx expr
         end
         else if enabled_axioms then begin
+            let cx = Deque.empty in
+            Expr.Action.enabled_axioms cx expr
+        end
+        else if enabled_rewrites then begin
+            let cx = Deque.empty in
+            Expr.Action.enabled_rewrites cx expr
+        end
+        else if enabled_rules then begin
+            (* TODO: rename property to enabledrules *)
             if Expr.T.has_enabledaxioms expr then begin
-                print_string "expr has ENABLEDaxioms property ===\n";
+                (* print_string "expr has ENABLEDrules property ===\n"; *)
                 if not (Expr.T.get_enabledaxioms ob.obl) then
-                    failwith "ENABLEDaxioms depends on assumptions of level > 1 \n\n"
+                    failwith "ENABLEDrules depends on assumptions of level > 1 \n\n"
                 end;
             let cx = Deque.empty in
-            Expr.Action.implication_to_enabled cx expr
+            Expr.Action.enabled_rules cx expr
         end
         else
             expr
@@ -1719,18 +1540,29 @@ let normalize_expand ob fpout thyout record
         ~(autouse: bool)
         ~(apply_lambdify: bool)
         ~(enabled_axioms: bool)
+        ~(enabled_rewrites: bool)
+        ~(enabled_rules: bool)
         ~(level_comparison: bool) =
+    (* Needed only to pick fresh names when `ENABLED` or `\cdot` are
+       expanded or lambdified: computed on demand, as visiting the whole
+       sequent was a large part of the preparation of every obligation.
+       The input [ob] is immutable, so forcing later gives the same list. *)
+    let used_identifiers = lazy begin
+        let expr = expr_from_obl ob in
+        let cx = Deque.empty in
+        let identifiers = Expr.Visit.collect_identifiers cx expr in
+        (*
+        print_string "Identifiers:\n";
+        List.iter (fun v -> print_string v; print_string ", ") identifiers;
+        *)
+        identifiers end in
     let ob = normalize_expr ob in
     try
-        let ob = prep_time t_enabled
-            (expand_enabled_cdot
-                ~expand_enabled:expand_enabled
-                ~expand_cdot:expand_cdot
-                ~autouse:autouse
-                ~apply_lambdify:apply_lambdify
-                ~enabled_axioms:enabled_axioms
-                ~level_comparison:level_comparison)
-            ob in
+        let ob = expand_enabled_cdot
+            ob ~expand_enabled ~expand_cdot ~autouse
+            ~apply_lambdify ~enabled_axioms ~enabled_rewrites
+            ~enabled_rules ~level_comparison
+            ~used_identifiers in
         (* NOTE: context pruning happens later, on the backend path only
            (see `frontend_ob` in `ship`): the triviality check consumes this
            function's result and discharges support obligations by finding a
@@ -1745,7 +1577,8 @@ let normalize_expand ob fpout thyout record
         *)
     begin
         assert (expand_enabled || expand_cdot || apply_lambdify
-            || enabled_axioms || level_comparison);
+            || enabled_axioms || enabled_rewrites
+            || enabled_rules || level_comparison);
         (* !cleanup (); *)
         (* let warnings: string = Errors.get_warnings () in *)
         let warnings = (msg ^ "\nObligation:\n\n") in
@@ -1773,6 +1606,10 @@ let normalize_expand ob fpout thyout record
                             Method.Lambdify
                         end else if enabled_axioms then begin
                             Method.ENABLEDaxioms
+                        end else if enabled_rewrites then begin
+                            Method.ENABLEDrewrites
+                        end else if enabled_rules then begin
+                            Method.ENABLEDrules
                         end else begin
                             assert level_comparison;
                             Method.LevelComparison
@@ -1981,7 +1818,7 @@ let compute_meth def args usept =
   | Some "z33" ->
      let (tmo, r) = smt_budget Method.default_smt2_timeout in
      Method.Z33 (tmo, r)
-  | Some "cvc33" ->
+  | Some "cvc33" | Some "cvc5" ->
      let tmo = Option.default Method.default_smt2_timeout !timeout in
      Method.Cvc33 tmo
   | Some "yices3" ->
@@ -2009,6 +1846,10 @@ let compute_meth def args usept =
      Method.Lambdify
   | Some "enabledaxioms" ->
      Method.ENABLEDaxioms
+  | Some "enabledrewrites" ->
+     Method.ENABLEDrewrites
+  | Some "enabledrules" ->
+     Method.ENABLEDrules
   | Some "levelcomparison" ->
      Method.LevelComparison
   | Some "trivial" ->
@@ -2121,29 +1962,6 @@ let find_meth ob =
           h
      in
      let cx = Deque.map f ob.obl.core.context in
-     if Sys.getenv_opt "TLAPM_RAW_SHARE" <> None then begin
-       let n = Array.length raw and cn = Array.length cin in
-       let m = min n cn in
-       let l = ref 0 in
-       while !l < m && raw.(!l) == cin.(!l) do incr l done ;
-       let same = ref 0 in
-       for i = 0 to m - 1 do if raw.(i) == cin.(i) then incr same done ;
-       let kind h = match h.Property.core with
-         | Fresh (nm, _, _, _) -> "Fresh:" ^ nm.Property.core
-         | Flex nm -> "Flex:" ^ nm.Property.core
-         | Defn ({Property.core = Operator (nm, _); _}, _, v, _) ->
-             "Defn:" ^ nm.Property.core
-             ^ (match v with Visible -> "/V" | Hidden -> "/H")
-         | Defn _ -> "Defn" | Fact (_, v, _) ->
-             "Fact" ^ (match v with Visible -> "/V" | Hidden -> "/H")
-         | _ -> "Other" in
-       Printf.eprintf "[RAW] n=%d prev=%d l=%d same=%d new=%s old=%s eq=%s loc=%s\n%!"
-         n cn !l !same
-         (if !l < n then kind raw.(!l) else "-")
-         (if !l < cn then kind cin.(!l) else "-")
-         (if !l < m then (if Expr.Eq.hyp raw.(!l) cin.(!l) then "EQ" else "NE") else "-")
-         (Util.location ~cap:false ob.obl)
-     end ;
      find_meth_stable := (raw, out);
      let meths =
         match !meths with
@@ -2157,6 +1975,8 @@ let find_meth ob =
              (x <> Method.AutoUSE) &&
              (x <> Method.Lambdify) &&
              (x <> Method.ENABLEDaxioms) &&
+             (x <> Method.ENABLEDrewrites) &&
+             (x <> Method.ENABLEDrules) &&
              (x <> Method.LevelComparison)
              ))
          meths in
@@ -2172,13 +1992,6 @@ let find_meth ob =
 
 
 let really_ship ob org_ob meth fpout thyout record =
-  (* Probe (TLAPM_FP_CLASSES): the form the backends receive is the one
-     the class audit compares — it has been pruned, so nothing in it
-     escapes the digest.  Inert without the variable, and it must not
-     force [ob] on its own: under --noproving the shipped form is never
-     built. *)
-  if Fp_classes.enabled && not !Params.noproving then
-    Fp_classes.record_shipped (Lazy.force ob) ;
   if !Params.printallobs then begin
     let tt = match meth with
     | Method.LS4 _ -> true
@@ -2206,7 +2019,7 @@ let really_ship ob org_ob meth fpout thyout record =
 
 
 (* TODO: constness visitor also called in frontends *)
-let add_constness_nocache ob =
+let add_constness ob =
   let e = noprops (Expr.T.Sequent ob.obl.core) in
   let visitor = object (self: 'self)
     inherit Expr.Constness.const_visitor
@@ -2215,163 +2028,114 @@ let add_constness_nocache ob =
   | {core = Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
   | _ -> assert false
 
-(* Cross-obligation cache for [add_constness], same principle as
-   [expand_defs_cached]: the constness annotation of a hypothesis is a pure
-   function of the raw hypothesis and the annotated hypotheses preceding it
-   (the visitor state is exactly the deque of already-annotated hypotheses,
-   cf. [Expr.Visit.map#hyp], which adjoins the *mapped* hypothesis), so the
-   annotated prefix cached from the previous obligation can be reused for the
-   physically shared (==) part of the context.
+let add_expr_level_nocache ob =
+    let e = noprops (Expr.T.Sequent ob.obl.core) in
+    let cx = Deque.empty in
+    let e = Expr.Levels.compute_level cx e in
+    match e with
+    | {core=Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
+    | _ -> assert false
 
-   Equivalence with [add_constness_nocache]: that function feeds the sequent
-   through [const_visitor#expr], whose [Sequent] case is
-   [super#sequent] = [#hyps] on the context then [#expr] on the active
-   (mirrored here), plus an [isconst] annotation on the *outer* sequent node,
-   which [add_constness_nocache] discards (it keeps only the inner sequent).
-   Reusing cached annotated hypotheses also restores physical sharing of the
-   context across obligations downstream, which is what makes
-   [expand_defs_cached] effective. *)
-let constness_cache : (Expr.T.hyp array * Expr.T.hyp list) ref = ref ([||], [])
-(* how much of const:tail is rebuilding the shared prefix rather than annotating *)
-let t_const_mirror = ref 0.0
-let () = at_exit (fun () ->
-  if Lazy.force prep_times_on then
-    Printf.eprintf "[PREP_TIMES] %-18s %8.3f s\n%!" "const:mirror" !t_const_mirror)
+(* Cross-obligation cache for [add_expr_level].  All obligations of a
+   module share a long, physically identical (==) context prefix.
+   [Expr.Levels.level_computation] is a [Visit.map]
+   whose [#hyps] fold threads its own scx, so both the annotated form of a
+   hypothesis and the scx after it are pure functions of the raw hypothesis
+   and of the scx before it.  Checkpoint [i] stores, after the first [i]
+   hypotheses, the threaded scx and the annotated output hypotheses (they
+   differ: [level_computation#hyp] adjoins the hypothesis *before* tagging
+   it with its own level, and returns the tagged one), and the visit
+   resumes after the physically shared (==) prefix of the context.
 
-(* The constness annotation of a hypothesis does not depend on the
-   VISIBILITY of the hypotheses before it, nor on its own: the mapping
-   visitor carries [vis] through untouched (`E_visit.map#hyp`), and the
-   predicate reads a definition as `Defn (_, _, _, _)` and a fact as
-   `Fact (e, _, _)` (`Expr.Constness`).  So the prefix scan below need not
-   stop where two contexts differ only by a visibility -- which, since a
-   step's `BY DEF` flips exactly one module-level definition, is where they
-   usually first differ, at index 116 of a 1 304-hypothesis context on the
-   corpus measured.
+   Equivalence with [add_expr_level_nocache]: that function feeds the sequent
+   through [level_computation#expr], whose [Sequent] case is
+   [self#sequent] = [#hyps] on the context then [#expr] on the active
+   (mirrored here), plus a level annotation on the *outer* sequent node, which
+   [add_expr_level_nocache] discards (it keeps only the inner sequent).  The
+   per-node level memo ([exprlevel_cache]) is keyed on the physical identity of
+   the elements of the context, which are the same objects on both paths.
 
-   Resuming across such a position costs one node: the annotated hypothesis
-   cached for the other visibility is re-stamped with this one's.  The
-   re-stamp is memoized by name and visibility, as `Proof.Gen.set_defn`
-   memoizes the raw rewrite, so the annotated context stays physically
-   shared across obligations and the caches downstream still resume on it. *)
-let same_but_visibility h1 h2 =
-  h1 == h2 ||
-  (h1.props == h2.props &&
-   match h1.core, h2.core with
-     | Defn (d1, wd1, _, ex1), Defn (d2, wd2, _, ex2) ->
-         d1 == d2 && wd1 = wd2 && ex1 = ex2
-     | Fact (e1, _, t1), Fact (e2, _, t2) -> e1 == e2 && t1 = t2
-     | _ -> false)
+   Reusing the annotated hypotheses also keeps the context physically shared
+   across obligations downstream: [level_computation] rebuilds every node,
+   so without this cache no two obligations would share a hypothesis. *)
+let level_visitor = object
+  inherit [unit] Expr.Levels.level_computation
+end
 
-let revis_memo : (string * visibility, (hyp * hyp) list) Hashtbl.t =
-  Hashtbl.create 251
+let level_cache :
+    (Expr.T.hyp array * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
+  = ref ([||], [||])
 
-let revis_key raw = match raw.core with
-  | Defn ({core = (Operator (nm, _) | Bpragma (nm, _, _)
-                  | Instance (nm, _) | Recursive (nm, _))}, _, vis, _) ->
-      Some (nm.core, vis)
-  | _ -> None
-
-(* [ann] is the annotated form of a hypothesis physically equal to [raw] up
-   to visibility; return the annotated form carrying [raw]'s visibility. *)
-let revisibilize raw ann =
-  match raw.core, ann.core with
-    | Defn (_, _, v, _), Defn (d, wd, v', ex) when v <> v' ->
-        let rebuild () = Defn (d, wd, v, ex) @@ ann in
-        begin match revis_key raw with
-          | None -> rebuild ()
-          | Some key ->
-              let cands = try Hashtbl.find revis_memo key with Not_found -> [] in
-              let rec find = function
-                | (a, o) :: _ when a == ann -> Some o
-                | _ :: tl -> find tl
-                | [] -> None
-              in
-              begin match find cands with
-                | Some o -> o
-                | None ->
-                    let o = rebuild () in
-                    Hashtbl.replace revis_memo key ((ann, o) :: cands) ;
-                    o
-              end
-        end
-    | Fact (_, v, _), Fact (e, v', tm) when v <> v' -> Fact (e, v, tm) @@ ann
-    | _ -> ann
-
-let add_constness ob =
-  if Params.debugging "noprepcache" then add_constness_nocache ob
+let add_expr_level ob =
+  if Params.debugging "noprepcache" then add_expr_level_nocache ob
   else begin
     let sq = ob.obl.core in
-    let (raw, scx, suffix, ann_prefix) = prep_time t_const_discover
-    begin fun () ->
-      let raw = Array.of_list (Deque.to_list sq.context) in
-      let n = Array.length raw in
-      let (craw, cann) = !constness_cache in
-      let m = min n (Array.length craw) in
-      let l = ref 0 in
-      while !l < m && same_but_visibility raw.(!l) craw.(!l) do incr l done;
-      let l = !l in
-      if Sys.getenv_opt "TLAPM_PREP_SHARE" <> None then
-        Printf.eprintf "[CONST_CACHE] hit=%d/%d\n%!" l n;
-      let rec take k i lst =
-        if k = 0 then []
-        else match lst with
-          | x :: xs -> revisibilize raw.(i) x :: take (k - 1) (i + 1) xs
-          | [] -> assert false
-      in
-      let ann_prefix = take l 0 cann in
-      let scx = ((), Deque.of_list ann_prefix) in
-      let suffix = Deque.of_list (Array.to_list (Array.sub raw l (n - l))) in
-      (raw, scx, suffix, ann_prefix)
-    end () in
-    (* Mirror the visitor's context in a growable array so the [Ix]
-       resolution of constness is O(1) instead of an O(distance) list
-       walk (measured: 49M lookups walking 5.5G cells on a 30k-obligation
-       run).  The mirror is exact whenever [alen] equals the context
-       size: [adj] appends (truncating first if an inner scope — e.g. a
-       statement's inner sequent — left the mirror longer than the
-       context it extends), and the lookup falls back to [Deque.nth]
-       whenever the sizes disagree.  Entries are indexed front-to-back,
-       so [Ix n] reads slot [size - n]. *)
-    let t_mirror0 = Unix.gettimeofday () in
-    let alen = ref 0 in
-    let arr = ref (Array.make 1024 None) in
-    List.iteri (fun i h ->
-        if i >= Array.length !arr then begin
-          let a = Array.make (2 * Array.length !arr) None in
-          Array.blit !arr 0 a 0 !alen; arr := a
-        end;
-        !arr.(i) <- Some h; incr alen)
-      ann_prefix;
-    if Lazy.force prep_times_on then
-      t_const_mirror := !t_const_mirror +. (Unix.gettimeofday () -. t_mirror0) ;
-    let visitor = object (self: 'self)
-      inherit Expr.Constness.const_visitor
-      method! adj (s, cx) h =
-        let sz = Deque.size cx in
-        if sz < !alen then alen := sz;
-        if sz = !alen then begin
-          if sz >= Array.length !arr then begin
-            let a = Array.make (2 * Array.length !arr) None in
-            Array.blit !arr 0 a 0 !alen; arr := a
-          end;
-          !arr.(sz) <- Some h; incr alen
-        end;
-        (s, Deque.snoc cx h)
-      method! ix_lookup cx n =
-        let sz = Deque.size cx in
-        if sz = !alen && n >= 1 && n <= sz then !arr.(sz - n)
-        else Deque.nth ~backwards:true cx (n - 1)
-    end in
-    let (scx, ann_suffix) = prep_time t_const_tail (visitor#hyps scx) suffix in
-    let active = prep_time t_const_active (visitor#expr scx) sq.active in
-    let context = prep_time t_const_discover begin fun () ->
-      let context = Deque.append (Deque.of_list ann_prefix) ann_suffix in
-      constness_cache := (raw, Deque.to_list context);
-      context
-    end () in
+    let raw = Array.of_list (Deque.to_list sq.context) in
+    let n = Array.length raw in
+    let (craw, cstates) = !level_cache in
+    let m = min n (Array.length craw) in
+    let l = ref 0 in
+    while !l < m && raw.(!l) == craw.(!l) do incr l done;
+    let l = !l in
+    let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
+    if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+    (* Past the shared prefix, keep reusing the previous obligation's
+       results while its hypotheses are the same objects, or differ from
+       them only in visibility: `BY DEF X` and `HIDE DEF X` replace the
+       definition of X by a copy that keeps its definition body, its
+       other fields and its properties ([Proof.Gen.set_defn]), so that
+       the contexts of two consecutive obligations often differ only
+       there, near the end of the module-level part.  The level
+       computation does not read the visibility of a hypothesis
+       ([level_computation#hyp] passes it through unchanged and no
+       level depends on it), so the annotated hypothesis and the
+       adjoined one are those of the previous obligation, with the new
+       visibility.  Measured on the first 150 s of a module of 1316
+       obligations (about 10 700 hypotheses each): the hypotheses
+       recomputed after such differences fall from 677 742 to 12 558. *)
+    let vis_only i = match raw.(i).core, craw.(i).core with
+      | Defn (d1, w1, _, e1), Defn (d2, w2, _, e2) ->
+          d1 == d2 && w1 = w2 && e1 = e2 && raw.(i).props == craw.(i).props
+      | _ -> false
+    in
+    let last q = match Deque.rear q with
+      | Some (_, x) -> x
+      | None -> assert false
+    in
+    let revis h vis = match h.core with
+      | Defn (d, w, _, e) -> { h with core = Defn (d, w, vis, e) }
+      | _ -> assert false
+    in
+    let rec reuse i ((cx, outs) as st) =
+      if i < m && (raw.(i) == craw.(i) || vis_only i) then begin
+        let (ocx, oouts) = cstates.(i + 1) in
+        let ch = last ocx and oh = last oouts in
+        let (ch, oh) =
+          if raw.(i) == craw.(i) then (ch, oh)
+          else match raw.(i).core with
+            | Defn (_, _, vis, _) -> (revis ch vis, revis oh vis)
+            | _ -> assert false
+        in
+        let st = (Deque.snoc cx ch, Deque.snoc outs oh) in
+        states.(i + 1) <- st;
+        reuse (i + 1) st
+      end else (i, st)
+    in
+    let rec fold i ((cx, outs) as st) =
+      if i = n then st
+      else begin
+        let ((), cx), h = level_visitor#hyp ((), cx) raw.(i) in
+        let st = (cx, Deque.snoc outs h) in
+        states.(i + 1) <- st;
+        fold (i + 1) st
+      end
+    in
+    let (l, st) = reuse l states.(l) in
+    let (cx, context) = fold l st in
+    let active = level_visitor#expr ((), cx) sq.active in
+    level_cache := (raw, states);
     {ob with obl = { context ; active } @@ ob.obl}
   end
-
 
 let is_success st =
   match st with
@@ -2384,22 +2148,96 @@ let is_trivial x =
   try ignore (Lazy.force x); true with Nontrivial -> false
 
 
-(* Debug probe (TLAPM_PREP_SHARE=1): physical sharing of the context between
-   consecutive obligations, as seen at the entry of the backend pipeline. *)
-let prep_share_prev : Expr.T.hyp array ref = ref [||]
-let prep_share_probe ob =
-  match Sys.getenv_opt "TLAPM_PREP_SHARE" with
-  | None -> ()
-  | Some _ ->
-      let arr = Array.of_list (Deque.to_list ob.obl.core.context) in
-      let prev = !prep_share_prev in
-      let n = Array.length arr and m = Array.length prev in
-      let l = ref 0 in
-      while !l < n && !l < m && arr.(!l) == prev.(!l) do incr l done;
-      Printf.eprintf "[PREP_SHARE] ob=%d shared=%d/%d\n%!"
-        (Option.default (-1) ob.id) !l n;
-      prep_share_prev := arr
+let prepare_obligation_with_effects ob fpout thyout record print =
+  if print then begin
+    print_obl_and_msg ob "Proof obligation before `find_meth`:\n"
+  end;
+  let ob = find_meth ob in
+  if print then begin
+    print_obl_and_msg ob "Proof obligation after `find_meth`:\n";
+    Toolbox.print_ob_provers ob
+  end;
+  let meths = get ob.obl Proof.T.Props.meth in
+  let expand_enabled = List.exists
+      (fun x -> (x = Method.ExpandENABLED)) meths in
+  let expand_cdot = List.exists
+      (fun x -> (x = Method.ExpandCdot)) meths in
+  let autouse = List.exists
+      (fun x -> (x = Method.AutoUSE)) meths in
+  let apply_lambdify = List.exists
+      (fun x -> (x = Method.Lambdify)) meths in
+  let enabled_axioms = List.exists
+      (fun x -> (x = Method.ENABLEDaxioms)) meths in
+  let enabled_rewrites = List.exists
+      (fun x -> (x = Method.ENABLEDrewrites)) meths in
+  let enabled_rules = List.exists
+      (fun x -> (x = Method.ENABLEDrules)) meths in
+  let level_comparison = List.exists
+      (fun x -> (x = Method.LevelComparison)) meths in
+  let meths = List.filter
+      (fun x -> (
+          (x <> Method.ExpandENABLED) &&
+          (x <> Method.ExpandCdot) &&
+          (x <> Method.AutoUSE) &&
+          (x <> Method.Lambdify) &&
+          (x <> Method.ENABLEDaxioms) &&
+          (x <> Method.ENABLEDrewrites) &&
+          (x <> Method.ENABLEDrules) &&
+          (x <> Method.LevelComparison)
+          ))
+      meths in
+  assert ((List.length meths) > 0);
+  (* compute fingerprint:
+      The fingerprint is computed before:
+          - expanding definitions listed in `BY DEF`
+          - normalizing expressions
+          - auto-expanding definitions for sound `ENABLED`, `\cdot` expansion
+          - replacing `ENABLED` and `\cdot` with rigid quantification
+      The fingerprints include both the assertion and `BY` statement
+      proof directives.
+      *)
+  if autouse then begin
+    let p =
+        lazy (normalize_expand (add_expr_level ob)
+            fpout thyout record
+            ~expand_enabled
+            ~expand_cdot
+            ~autouse
+            ~apply_lambdify
+            ~enabled_axioms
+            ~enabled_rewrites
+            ~enabled_rules
+            ~level_comparison) in
+    let (p1, expand_success) = Lazy.force p in
+    let fp_ob = Fingerprints.write_fingerprint p1 in
+    let p = lazy (fp_ob, expand_success) in
+    (lazy fp_ob, p, meths)
+  end else begin
+    let const_fp_ob =
+      lazy (Fingerprints.write_fingerprint (add_expr_level ob))
+    in
+    let p = lazy (normalize_expand (Lazy.force const_fp_ob)
+            fpout thyout record
+            ~expand_enabled
+            ~expand_cdot
+            ~autouse
+            ~apply_lambdify
+            ~enabled_axioms
+            ~enabled_rewrites
+            ~enabled_rules
+            ~level_comparison)
+    in
+    (const_fp_ob, p, meths)
+  end
 
+(* This function is used also in the LSP server to get the fingerprint for
+   an obligation with the ENABLED and Cdot expanded properly.
+*)
+let prepare_obligation ob =
+  Out_channel.with_open_bin "/dev/null" (fun discard_out ->
+  let discard_rec _ _ = () in
+  let fp_ob, p, meths = prepare_obligation_with_effects ob discard_out discard_out discard_rec false in
+  Lazy.force fp_ob)
 
 (* This function is called on every obligation in the range selected by the
    user. It produces a [Schedule.t] that represents the job of proving this
@@ -2410,69 +2248,14 @@ let ship ob fpout thyout record =
      that obligation's contexts on shared syntax nodes; empty them so the
      memoization stays bounded to the obligations in flight. *)
   Expr.Levels.reset_caches ();
-  (match ob.id with Some i -> prep_current_id := i | None -> ());
-  prep_share_probe ob;
   vprintf "(* trying obligation %d generated from %s *)\n" (Option.get ob.id)
           (Util.location ~cap:false ob.obl);
   begin try
-    print_obl_and_msg ob "Proof obligation before `find_meth`:\n";
-    let ob = prep_time t_findmeth find_meth ob in
-    print_obl_and_msg ob "Proof obligation after `find_meth`:\n";
-    Toolbox.print_ob_provers ob;
-    let meths = get ob.obl Proof.T.Props.meth in
-    let expand_enabled = List.exists
-        (fun x -> (x = Method.ExpandENABLED)) meths in
-    let expand_cdot = List.exists
-        (fun x -> (x = Method.ExpandCdot)) meths in
-    let autouse = List.exists
-        (fun x -> (x = Method.AutoUSE)) meths in
-    let apply_lambdify = List.exists
-        (fun x -> (x = Method.Lambdify)) meths in
-    let enabled_axioms = List.exists
-        (fun x -> (x = Method.ENABLEDaxioms)) meths in
-    let level_comparison = List.exists
-        (fun x -> (x = Method.LevelComparison)) meths in
-    let meths = List.filter
-        (fun x -> (
-            (x <> Method.ExpandENABLED) &&
-            (x <> Method.ExpandCdot) &&
-            (x <> Method.AutoUSE) &&
-            (x <> Method.Lambdify) &&
-            (x <> Method.ENABLEDaxioms) &&
-            (x <> Method.LevelComparison)
-            ))
-        meths in
-    assert ((List.length meths) > 0);
-    (* compute fingerprint:
-        The fingerprint is computed before:
-            - expanding definitions listed in `BY DEF`
-            - normalizing expressions
-            - auto-expanding definitions for sound `ENABLED`, `\cdot` expansion
-            - replacing `ENABLED` and `\cdot` with rigid quantification
-        The fingerprints include both the assertion and `BY` statement
-        proof directives.
-        *)
-    let const_fp_ob =
-      lazy begin
-        let ob = prep_time t_constness add_constness ob in
-        Timing.start Timing.fp_compute ;
-        let ob =
-          Std.finally Timing.stop
-            (prep_time t_fingerprint Fingerprints.write_fingerprint) ob in
-        Fp_classes.record ob ;   (* probe, inert without TLAPM_FP_CLASSES *)
-        ob
-      end
-    in
-    let p = lazy (normalize_expand (Lazy.force const_fp_ob)
-            fpout thyout record
-            ~expand_enabled
-            ~expand_cdot
-            ~autouse
-            ~apply_lambdify
-            ~enabled_axioms
-            ~level_comparison)
-    in
+    let const_fp_ob, p, meths = prepare_obligation_with_effects ob fpout thyout record true in
     let prep_meth m =
+      (* the tasks are prepared before any of them runs: empty the level
+         cache again when this one runs (see above) *)
+      Expr.Levels.reset_caches ();
       let ob = Lazy.force const_fp_ob in
       let m = Method.scale_time m !Params.timeout_stretch in
         (* retrieve results from fingerprints file *)
@@ -2480,6 +2263,7 @@ let ship ob fpout thyout record =
       assert ((List.length to_print) <= 1);
         (* some method succeeded in proving ? *)
       let has_success = List.exists is_success to_print in
+      (*
       let with_enabled_and_fp =
           if (to_do = None) && (not has_success) && expand_enabled then
             begin match List.hd to_print with
@@ -2496,6 +2280,7 @@ let ship ob fpout thyout record =
             end
           else false
         in
+      *)
       (* attempting to prove, or noting that proof obligation is trivial *)
       if has_success then begin
         List.iter (fun st -> Toolbox.print_old_res ob st false) to_print;
@@ -2507,10 +2292,9 @@ let ship ob fpout thyout record =
         (* Note: triviality check must be done after expanding definitions *)
         let trivial_ob =
             try
-                lazy (prep_time t_trivial trivial
-                        (Lazy.force normalize_expand_ob))
+                lazy (trivial (Lazy.force normalize_expand_ob))
             with Failure msg ->
-                lazy (prep_time t_trivial trivial (Lazy.force const_fp_ob))
+                lazy (trivial (Lazy.force const_fp_ob))
             in
         let result = begin
             try
@@ -2527,44 +2311,19 @@ let ship ob fpout thyout record =
                 end
             end
         in
-        (* Decision probe (TLAPM_TRIVIAL_SPIKE=1): would the SAME
-           triviality test, run on the PRE-expansion form, agree with
-           the ground truth just computed on the expanded, normalized
-           one?  Its precision is structural (pre-expansion equality
-           implies post-expansion equality); the open question deciding
-           the early-pruning design is its RECALL.  Logs one line per
-           support obligation; inert without the env var. *)
-        if Sys.getenv_opt "TLAPM_TRIVIAL_SPIKE" <> None then begin
-          let real =
-            (match result with Some (Schedule.Immediate true) -> true
-                             | _ -> false) in
-          let cand pob =
-            match pob.kind with
-            | Ob_support ->
-                let sq = pob.obl.core in
-                trying_to_prove_true sq.active.core
-                || (match find_fact sq.context sq.active [] with
-                    | _ -> true
-                    | exception Nontrivial -> false)
-            | _ -> false in
-          let pre = (try cand (Lazy.force const_fp_ob)
-                     with _ -> false) in
-          if (match ob.kind with Ob_support -> true | _ -> false) then
-            Printf.eprintf "[TRIVIAL_SPIKE] %s real=%b pre=%b\n%!"
-              (Util.location ~cap:false ob.obl) real pre
-        end;
         match result with
         | Some schedule -> schedule  (* is trivial *)
         | None -> (* nontrivial *)
       begin
-        if not with_enabled_and_fp then
-            List.iter (fun st -> Toolbox.print_old_res ob st true) to_print;
+        List.iter (fun st -> Toolbox.print_old_res ob st true) to_print;
         if to_print <> [] then record has_success ob;
         assert (to_do <> Some Method.ExpandENABLED);
         assert (to_do <> Some Method.ExpandCdot);
         assert (to_do <> Some Method.AutoUSE);
         assert (to_do <> Some Method.Lambdify);
         assert (to_do <> Some Method.ENABLEDaxioms);
+        assert (to_do <> Some Method.ENABLEDrewrites);
+        assert (to_do <> Some Method.ENABLEDrules);
         assert (to_do <> Some Method.LevelComparison);
         (* try backends only if any expansions of `ENABLED` and `\cdot` that
         have been requested have been completed successfully.
@@ -2584,13 +2343,11 @@ let ship ob fpout thyout record =
              (* The obligations sent to FOL backends are normalized using the
               * action frontend by default *)
              | Method.LS4 _ ->
-                 lazy (prep_time t_action Pltl.process_obligation
-                           (prep_time t_prune prune_context
-                              (Lazy.force normalize_expand_ob)))
+                 lazy (Pltl.process_obligation
+                           (prune_context (Lazy.force normalize_expand_ob)))
              | _ ->
-                 lazy (prep_time t_action Action.process_obligation
-                           (prep_time t_prune prune_context
-                              (Lazy.force normalize_expand_ob)))
+                 lazy (Action.process_obligation
+                           (prune_context (Lazy.force normalize_expand_ob)))
            in
            let tmo = !Params.backend_timeout *. !Params.timeout_stretch in
            print_obl_and_msg

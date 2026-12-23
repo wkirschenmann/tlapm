@@ -499,8 +499,6 @@ module Subst: sig
     type sub
     val shift:
         int -> sub
-    val memo:
-        sub -> sub
     val scons:
         expr -> sub ->
             sub
@@ -515,6 +513,10 @@ module Subst: sig
     val compose:
         sub -> sub ->
             sub
+    type table
+    val table_create: unit -> table
+    val table_set: table -> int -> expr option -> unit
+    val table_sub: table -> int -> sub
     val app_ix:
         sub -> int wrapped ->
             expr
@@ -706,6 +708,7 @@ module Visit: sig
       method renames : ctx -> hyp list -> Util.hints -> hyp list * Util.hints
   end
 
+  val collect_identifiers: ctx -> expr -> string list
   val name_operators: ctx -> expr -> expr
 end
 
@@ -777,10 +780,8 @@ module Constness: sig
         'a Property.wrapped -> bool
     val has_const:
         'a Property.wrapped -> bool
-    class virtual const_visitor: object
-        inherit [unit] Visit.map
-        method ix_lookup: T.hyp Deque.dq -> int -> T.hyp option
-    end
+    class virtual const_visitor:
+        [unit] Visit.map
 end
 
 
@@ -851,6 +852,7 @@ module Parser: sig
     val expr: bool -> T.expr lprs
     val bounds: bool -> T.bound list lprs
     val defn: bool -> T.defn lprs
+    val read_new_method: (Util.hint * T.backend_args) list list lprs
     val instance: bool -> T.instance lprs
     val sequent: bool -> T.sequent lprs
     val opdecl: (Util.hint * shape) lprs
@@ -886,10 +888,15 @@ module Levels: sig
         expr -> unit
     val kind_to_level:
         kind -> int
+    type cache_mark
+    val cache_mark: unit -> cache_mark
+    val cache_release: cache_mark -> unit
     val reset_caches:
         unit -> unit
 
     class virtual ['s] _rm_expr_level:
+        ['s] Visit.map
+    class virtual ['s] level_computation:
         ['s] Visit.map
 
     val compute_level:
@@ -904,17 +911,18 @@ end
 
 module Action: sig
     open T
-    val invert_renaming:
-        ctx -> expr ->
-            expr
-    val implication_to_enabled:
-        ctx -> expr ->
-            expr
+
+    val invert_renaming: ctx -> expr -> expr
+    val enabled_axioms: ctx -> expr -> expr
+    val enabled_rewrites: ctx -> expr -> expr
+    val enabled_rules: ctx -> expr -> expr
+    val implication_to_enabled: ctx -> expr -> expr
     val lambdify:
         ctx -> expr ->
         lambdify_enabled:bool ->
         lambdify_cdot:bool ->
         autouse:bool ->
+        used_identifiers: string list ->
             expr
     val quantify:
         ctx -> expr ->
@@ -926,6 +934,7 @@ module Action: sig
         expand_enabled:bool ->
         expand_cdot:bool ->
         autouse:bool ->
+        used_identifiers: string list ->
             expr
 end
 
@@ -955,7 +964,7 @@ module LevelComparison: sig
     open T
     class level_comparison : object
         method compare:
-            ctx -> ctx ->
+            ctx -> ctx -> ctx ->
             expr -> expr ->
                 bool
         method expr:

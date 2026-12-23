@@ -225,10 +225,13 @@ let lambdify_expr cx expr =
     let lambdify_enabled = true in
     let lambdify_cdot = true in
     let autouse = true in
+    let used_identifiers = Expr.Visit.collect_identifiers
+        cx expr in
     let expr = Expr.Action.lambdify cx expr
             ~lambdify_enabled:lambdify_enabled
             ~lambdify_cdot:lambdify_cdot
-            ~autouse:autouse in
+            ~autouse:autouse
+            ~used_identifiers:used_identifiers in
         expr
 
 
@@ -456,14 +459,20 @@ let rec localize body body_len iname niargs iargs not_complained inst local =
             not_complained := false;
           end;
           let e = lambdify e inst niargs in
-          let sq =
+          (* When `lambdify` wraps the sequent in a `LAMBDA` (instance
+          with parameters), the hypotheses counted by `naxs` are no longer
+          in `sq.context`: they are inside the `LAMBDA` body. `naxs` must
+          then be 0, otherwise `M_t.hyps_of_modunit` tries to drop
+          hypotheses that are not there. *)
+          let (sq, naxs) =
             match e.core with
-            | Sequent sq -> sq
-            | _ -> {context = Deque.empty ; active = e}
+            | Sequent sq -> (sq, naxs)
+            | _ -> ({context = Deque.empty ; active = e}, 0)
           in
           let prf = Omitted (Elsewhere (Util.get_locus mu)) @@ mu in
           let mu = Theorem (nm, sq, naxs, prf, prf_orig, summ) @@ mu in
-          localize (mu :: body) (body_len + 1) iname niargs iargs
+          (* A named theorem adds two hypotheses (`M_t.hyp_size`). *)
+          localize (mu :: body) (body_len + hyp_size mu) iname niargs iargs
             not_complained inst local mus
       | Mutate (`Hide, _) ->
           localize body body_len iname niargs iargs not_complained inst local
@@ -492,58 +501,77 @@ let rec localize body body_len iname niargs iargs not_complained inst local =
  * straightforward. Do not be awed by its length, but instead try to
  * understand it piece by piece. *)
 
-(* Measurement probe (TLAPM_INST_KEYS): distinct (module, cx_shift) pairs
-   instantiate is called with, and how often each repeats.  Throwaway --
-   answers one question before any caching design is chosen: does the same
-   pair recur enough, on a real corpus, for memoizing the shift-independent
-   part of the rebuild to pay for itself? *)
-let inst_keys_on = lazy (Sys.getenv_opt "TLAPM_INST_KEYS" <> None)
-let inst_key_counts : (string * int, int ref) Hashtbl.t = Hashtbl.create 64
-let inst_memo_hits = ref 0
-let inst_memo_misses = ref 0
-let () = at_exit begin fun () ->
-  if Lazy.force inst_keys_on then begin
-    let calls = Hashtbl.fold (fun _ c acc -> acc + !c) inst_key_counts 0 in
-    let distinct = Hashtbl.length inst_key_counts in
-    Printf.eprintf "[INST_KEYS] calls=%d distinct=%d\n%!" calls distinct;
-    let rows = Hashtbl.fold (fun k c acc -> (k, !c) :: acc) inst_key_counts [] in
-    let rows = List.sort ~cmp:(fun (_, a) (_, b) -> compare b a) rows in
-    List.iteri (fun i ((m, s), c) ->
-        if i < 20 then
-          Printf.eprintf "[INST_KEYS]   %-30s shift=%-4d calls=%d\n%!" m s c)
-      rows ;
-    Printf.eprintf "[INST_KEYS] memo hits=%d misses=%d\n%!"
-      !inst_memo_hits !inst_memo_misses
-  end
-end
+(* Instantiation does not distribute over `-+->`. See Specifying Systems:
+Section 10.7 (page 156) introduces the operator, Section 16.2.4 (page 314)
+defines it, and Section 17.8 (pages 334--337) gives formula (17.8). Rule 1
+on page 337 replaces each `F -+-> G` by (17.8) before the instance
+substitution, as for `ENABLED` and `\cdot`. That rewrite is not
+implemented. Reject the operator here, once instantiation is about to
+substitute without it, rather than while parsing. A `-+->` that is never
+instantiated is left unchanged. Proofs have already been erased and are
+not substituted. *)
+let instantiated_actplus cx body =
+    (* The first `-+->` in the body, or nothing if there is none. *)
+    let found = ref None in
+    let base = Deque.size cx in
+    (* Positions, from the start of the context, of the definitions
+    already entered through an `Ix`, so a recursive operator is not
+    expanded again.  A position names one definition even when the same
+    node occurs at two positions, which more sharing of unchanged nodes
+    by `Expr.Visit.map` makes possible. *)
+    let entered = ref [] in
+    (* Follow an `Ix` into the operator it names, including one defined
+    in an enclosing module. *)
+    let visitor = object (self)
+        inherit [unit] Expr.Visit.iter as super
+        method expr scx e =
+            match !found with
+            | Some _ -> ()
+            | None -> begin match e.core with
+                | Internal Builtin.Actplus
+                | Apply ({core = Internal Builtin.Actplus}, _) ->
+                    found := Some e
+                | Ix n -> begin
+                    let cx = snd scx in
+                    (* Already visited as a unit of this module. *)
+                    if n <= Deque.size cx - base then () else
+                    match Deque.nth ~backwards:true cx (n - 1) with
+                    | Some {core = Defn ({core =
+                            Operator (_, body) | Bpragma (_, body, _)},
+                            _, _, _)}
+                      when not (List.mem (Deque.size cx - n) !entered) ->
+                        entered := (Deque.size cx - n) :: !entered ;
+                        self#expr ((), Expr.T.cx_front cx n) body
+                    | _ -> ()
+                    end
+                | _ -> super#expr scx e
+                end
+    end in
+    (* Visit definitions, axioms, theorems, and anonymous instances.
+    Skip declarations, submodules, and `USE`/`HIDE`. *)
+    let rec units cx mus =
+        if !found <> None then ()
+        else match mus with
+        | [] -> ()
+        | mu :: mus ->
+            begin match mu.core with
+            | Definition (df, _, _, _) ->
+                ignore (visitor#defn ((), cx) df)
+            | Axiom (_, e) ->
+                visitor#expr ((), cx) e
+            | Theorem (_, sq, _, _, _, _) ->
+                ignore (visitor#sequent ((), cx) sq)
+            | Anoninst (inst, _) ->
+                visitor#instance ((), cx) inst
+            | Constants _ | Recursives _ | Variables _ | Mutate _ | Submod _ ->
+                ()
+            end ;
+            let cx = Deque.append_list cx (M_t.hyps_of_modunit mu) in
+            units cx mus
+    in
+    units cx body ;
+    !found
 
-(* Sharing cache for [instantiate] (issue #286): whole-file elaboration
-   revisits the same INSTANCE occurrence once per proof-step context that
-   needs it resolved, and each visit independently re-walks and
-   re-substitutes the ENTIRE instantiated module's body -- including
-   whatever that module itself EXTENDS, transitively (that transitive
-   pull-in, not a difference in the WITH substitution, is why the same
-   generation of content keeps reappearing: see TLAPM_INST_KEYS above).
-   [module_name], [cx_shift] (the depth the body lands at), the instance's
-   own arity [niargs], the local alias [iname], the export mode [local],
-   and the actual (already-anonymized) substitution [subst] together
-   determine the result completely -- nothing else [instantiate] touches
-   can vary it.  So when a later call matches an earlier one on all of
-   these, hand back the modunits already built instead of re-walking and
-   re-substituting the whole module again: not just faster, but the
-   returned nodes are then the SAME nodes, which is what lets
-   [Prep.expand_defs_cached]'s physical-equality prefix scan actually hit
-   (see TLAPM_EXP_TAIL) instead of finding a structurally-identical-but-
-   freshly-allocated context every time.  [subst] can only take as many
-   shapes as the instantiated module has parameters, so comparing it in
-   full (structurally, per entry) costs nothing next to the body walk it
-   spares.  TLAPM_INST_MEMO=0 disables this, to A/B against the
-   unmemoized path. *)
-let inst_memo_on = lazy (Sys.getenv_opt "TLAPM_INST_MEMO" <> Some "0")
-let inst_memo
-    : (string * int * int * string * export,
-       (expr HintMap.t * modunit list) list ref) Hashtbl.t
-  = Hashtbl.create 16
 
 let instantiate
         anon
@@ -573,48 +601,34 @@ let instantiate
     (* bring mule body to here *)
     let cx_shift = Deque.size cx - tla_module.core.defdepth in
     assert (cx_shift >= 0);
-    if Lazy.force inst_keys_on then begin
-      let key = (module_name, cx_shift) in
-      match Hashtbl.find_opt inst_key_counts key with
-      | Some c -> incr c
-      | None -> Hashtbl.add inst_key_counts key (ref 1)
-    end;
+    let body = tla_module.core.body in
+
+
+    let body = List.map remove_pf body in
+    let (_, body) = M_subst.app_modunits (shift cx_shift) body in
+    (* lambdify `ENABLED` and `\cdot` *)
+    let body = lambdify_enabled_cdot cx body in
+    begin match instantiated_actplus cx body with
+    | None -> ()
+    | Some e ->
+        Errors.fatal ~at:e
+            "Cannot instantiate module %s because it uses -+-> here. \
+             Substituting into -+-> does not preserve its meaning. \
+             Specifying Systems, Section 17.8, requires replacing it by \
+             formula (17.8) before substitution, and TLAPM does not \
+             implement that rewrite. Replace this -+-> by formula (17.8) \
+             in the instantiated module, or avoid instantiating a module \
+             that uses -+->."
+            instance.core.inst_mod
+    end ;
+    (* apply the substitution *)
+    let body = apply_subst [] 0 subst body in
     let niargs = List.length inst.core.inst_args in
-    let compute () =
-      let body = tla_module.core.body in
-      let body = List.map remove_pf body in
-      let (_, body) = M_subst.app_modunits (shift cx_shift) body in
-      (* lambdify `ENABLED` and `\cdot` *)
-      let body = lambdify_enabled_cdot cx body in
-      (* apply the substitution *)
-      let body = apply_subst [] 0 subst body in
-      let iargs = List.init niargs (fun k -> Ix (niargs - k) @@ inst) in
-      let not_complained = ref true in
-      let body =
-        localize [] 0 iname niargs iargs not_complained inst local body
-      in
-      localize_axioms body
+    let iargs = List.init niargs (fun k -> Ix (niargs - k) @@ inst) in
+    let not_complained = ref true in
+    let body = localize [] 0 iname niargs iargs not_complained inst local body
     in
-    if not (Lazy.force inst_memo_on) then compute ()
-    else begin
-      let key = (module_name, cx_shift, niargs, iname.core, local) in
-      let bucket = match Hashtbl.find_opt inst_memo key with
-        | Some b -> b
-        | None ->
-            let b = ref [] in
-            Hashtbl.add inst_memo key b;
-            b
-      in
-      let subst_eq =
-        HintMap.equal (fun a b -> try Expr.Eq.expr a b with _ -> false) in
-      match List.find_opt (fun (s, _) -> subst_eq s subst) !bucket with
-      | Some (_, result) -> incr inst_memo_hits; result
-      | None ->
-          incr inst_memo_misses;
-          let result = compute () in
-          bucket := (subst, result) :: !bucket;
-          result
-    end
+    localize_axioms body
 
 
 (******************************************************************************)
@@ -742,6 +756,168 @@ let set_expr vis f cx =
     end
 
 
+(* sequent's context level *)
+let rec hyps_level hs =
+    match Deque.front hs with
+    | None -> 0
+    | Some (h, hs) ->
+        let h_level = Expr.Levels.get_level h in
+        let hs_level = hyps_level hs in
+        max h_level hs_level
+
+
+(*
+The entry point below is a call `map_proof(proof, mapping, cx)` with `proof`
+the proof of a theorem, `mapping = [x \in {} |-> x]` and `cx` the theorem's
+context augmented with the hypotheses from the theorem's sequent.
+
+
+HypsLevel(sequent) ==
+    LET S == {LevelOf(hyp):  hyp \in sequent.hypotheses}
+    IN Maximum(S)
+
+
+procedure map_step(step, mapping, cx) {
+    (* Transform a step. *)
+    if IsAssertion(step) {
+        step, level, mapping, cx := map_assertion(step, mapping, cx)
+    } elif IsSUFFICES(step) {
+        step, level, mapping, cx := map_suffices(step, mapping, cx)
+    } elif ... ;
+        (* The other cases are mainly Use, Hide,
+        because the tlapm function `Proof.Simplify.simplify`
+        has transformed the proof steps. *)
+    return <<step, level, mapping, cx>>
+}
+
+
+procedure map_assertion(step, mapping, cx) {
+    (* Transform step that is an assertion. *)
+    sequent := step.sequent ;  (* get step's sequent *)
+    proof := step.proof ;  (* get step's proof *)
+    (* compute the level of the sequent,
+    where a sequent has expression level equal to the maximum
+    expression level over hypotheses and consequent *)
+    sequent_level := LevelOf(sequent) ;
+    (* compute the maximum level over hypotheses *)
+    hyps_level := HypsLevel(sequent) ;
+    (* assign to the step the level of its hypotheses
+    when computing the step's proof level *)
+    mapping := [mapping EXCEPT ![step.name] = hyps_level] ;
+    (* compute the level of the step's proof *)
+    pf_cx := ... ;  (* update the context *)
+    proof, proof_level := map_proof(proof, mapping, pf_cx) ;
+    (* assign to the step a level for use outside the step's proof *)
+    level := IF proof_level < 2
+                THEN proof_level  (* actions can be proved
+                    from state-level or constant-level facts *)
+                ELSE LET S == {sequent_level, proof_level}
+                     IN Minimum(S);
+                    (* constants or state predicates can be proved
+                    from action-level or temporal-level facts *)
+    mapping := [mapping EXCEPT ![step.name] = level] ;
+    step := [
+        name |-> step.name,
+        sequent |-> sequent,
+        proof |-> proof] ;
+    cx := ... ;  (* update the context *)
+    return <<step, level, mapping, cx>>
+}
+
+
+procedure map_suffices(step, mapping, cx) {
+    (* Transform steps that are SUFFICES. *)
+    sequent = step.sequent ;  (* get step's sequent *)
+    proof = step.proof ;  (* get step's proof *)
+    (* compute the level of the sequent and of its hypotheses *)
+    sequent_level := LevelOf(sequent) ;
+    hyps_level := HypsLevel(sequent) ;
+    (* assign to the step its level
+    when computing the step's proof level *)
+    mapping := [mapping EXCEPT ![step.name] = sequent_level] ;
+    pf_cx := ... ;  (* update the context *)
+    proof, proof_level := map_proof(proof, mapping, pf_cx) ;
+    (* assign to the step the level of its hypotheses
+    for use outside the step's proof *)
+    mapping := [mapping EXCEPT ![step.name] = hyps_level] ;
+    step := [
+        name |-> step.name,
+        sequent |-> sequent,
+        proof |-> proof] ;
+    cx := ... ;  (* update the context *)
+    (* return the SUFFICES proof's level as level for
+    the QED of the old goal (enclosing PROOF) *)
+    return <<step, proof_level, mapping, cx>>
+}
+
+
+procedure map_proof(proof, mapping, cx) {
+    (* at the stage in tlapm where this soundness check is run,
+    the proof has been transformed so that all leaf proofs are
+    OBVIOUS, i.e., all BY proofs have been converted to
+    USE, HIDE, and OBVIOUS *)
+    if IsObvious(proof) {
+        proof, proof_level := map_obvious_proof(proof, mapping, cx)
+    } else {
+        proof, proof_level := map_steps_proof(proof, mapping, cx)
+    } ;
+    return <<proof, proof_level>>
+}
+
+
+procedure map_obvious_proof(proof, mapping, cx) {
+    max_level := 0 ;
+    ctx := cx ;
+    while (Len(ctx) > 0) {
+        hyp := Head(ctx) ;
+        ctx := Tail(ctx) ;
+        if IsVisibleFact(hyp) {
+            expr := GetExprOfFact(hyp) ;
+            (* This area is more complex in OCaml,
+            and is implemented using pattern matching.
+            This area contained bugs that have been
+            now corrected (I think). *)
+            expr_level := LevelOf(expr) ;
+            max_level := LET S == {expr_level, max_level}
+                         IN Maximum(S)
+        }
+    } ;
+    (* This annotation is used later, when processing each
+    proof obligation, to decide whether a step that uses
+    `ENABLEDrules` depends on a fact of too high level,
+    and fail with a suitable message.
+    *)
+    if (HasENABLEDrules(cx) /\ (max_level > 1)) {
+        proof := Annotate(proof, enabledaxioms_property, FALSE)
+    } else {
+        proof := Annotate(proof, enabledaxioms_property, TRUE)
+    } ;
+    return <<proof, max_level>>
+}
+
+
+procedure map_steps_proof(proof, mapping, cx) {
+    remaining_steps := proof ;  (* a tuple of steps *)
+    steps := << >> ;
+    proof_level := None ;
+    while (Len(remaining_steps) > 0) {
+        step := Head(remaining_steps) ;
+        remaining_steps := Tail(remaining_steps) ;
+        step, level, mapping, cx := map_step(step, mapping, cx) ;
+        steps := Append(steps, step) ;
+        (* The level of the entire proof is equal to
+        the level of the proof of the first SUFFICES step or to
+        the level of the QED step *)
+        if  ( (proof_level = None) /\ \/ IsSUFFICES(step)
+                                      \/ IsQED(step) ) {
+            proof_step := level
+        }
+    } ;
+    return <<steps, proof_level>>
+}
+*)
+
+
 let check_enabled_axioms_map = object (self: 'self)
     inherit [int ref * (Proof.T.step * hyp Deque.dq * int) StringMap.t]
         Proof.Visit.map as super
@@ -751,8 +927,11 @@ let check_enabled_axioms_map = object (self: 'self)
       | Obvious ->
           self#check_usable pf scx {facts=[]; defs=[]} false
       | By (usable, onl) ->
+          assert false  (* after Proof.Simplify.simplify *)
+          (*
           let pf = By (self#usable scx usable, onl) @@ pf in
           self#check_usable pf scx usable onl
+          *)
       | Steps (inits, qed) ->
           let (scx, inits) = self#steps scx inits in
           let qed_prf = self#proof scx (get_qed_proof qed) in
@@ -778,15 +957,6 @@ let check_enabled_axioms_map = object (self: 'self)
                 stepnm @@ st,
                 At false @@ nowhere) @@ st, Proof
           Always, Visible, Local) @@ st) in
-        (* sequent's context level *)
-        let rec hyps_level hs =
-            match Deque.front hs with
-            | None -> 0
-            | Some (h, hs) ->
-                let h_level = Expr.Levels.get_level h in
-                let hs_level = hyps_level hs in
-                max h_level hs_level
-            in
         match st.core with
         | Forget m ->
             let nfacts = Deque.size cx in
@@ -806,8 +976,22 @@ let check_enabled_axioms_map = object (self: 'self)
         | Use ({defs = []; facts = [f]}, only) ->
             let tm = Always in
             let cx = Deque.snoc cx (Fact (f, Visible, tm) @@ f) in
-            (((level, sm), cx),
-                Use ({defs = []; facts = [f]}, only) @@ st)
+            let scx = ((level, sm), cx) in
+            let use = Use ({defs = []; facts = [f]}, only) @@ st in
+            (scx, use)
+        | Use ({facts = []} as usables, only) ->
+            let usables_ = self#usable scx usables in
+            let cx = List.fold_left (set_defn Visible) cx usables.defs in
+            let scx = ((level, sm), cx) in
+            let use = Use (usables_, only) @@ st in
+            (scx, use)
+        | Use (usables, only) ->
+            Util.eprintf ~at:st "%s"
+                ("USE usables with number of facts: " ^
+                (string_of_int (List.length usables.facts)) ^
+                ", and number of DEFS: " ^
+                (string_of_int (List.length usables.defs)));
+            assert false  (* after `Proof.Simplify.simplify` *)
         | Assert (sq, prf) ->
             (* ignore (self#sequent scx sq) ; *)
             let sq_expr = Expr.Levels.compute_level cx (noprops (Sequent sq)) in
@@ -826,9 +1010,12 @@ let check_enabled_axioms_map = object (self: 'self)
                 let scx = Proof.Visit.bump scx 1 in
                 let scx = adj_step scx in
                 let scx = Proof.Visit.bump scx 1 in
+                (* visit proof of assertion *)
                 self#proof scx prf in
+            (* context changes *)
             let scx = adj_step scx in
             let scx = Proof.Visit.bump scx 1 in
+            (* retrieve context *)
             let ((_, sm), cx) = scx in
             (* level computation *)
             let sq_level = Expr.Levels.get_level sq_expr in
@@ -848,8 +1035,9 @@ let check_enabled_axioms_map = object (self: 'self)
             *)
             (* store (assumption) level of sequent and its proof *)
             let sm = StringMap.add stepnm (st, cx, !level) sm in
-            (((level, sm), cx),
-                Assert (sq, prf) @@ st)
+            let scx = ((level, sm), cx) in
+            let assertion = Assert (sq, prf) @@ st in
+            (scx, assertion)
         | Suffices (sq, prf) ->
             (* ignore (self#sequent scx sq) ; *)
             let sq_expr = Expr.Levels.compute_level cx (noprops (Sequent sq)) in
@@ -863,133 +1051,137 @@ let check_enabled_axioms_map = object (self: 'self)
               let scx = Proof.Visit.bump scx 1 in
               let ((_, sm), cx) = scx in
               let sq_level = Expr.Levels.get_level sq_expr in
-              level := sq_level;
-              let sm = StringMap.add stepnm (st, cx, !level) sm in
+              let sm = StringMap.add stepnm (st, cx, sq_level) sm in
               let scx = ((proof_level, sm), cx) in
               self#proof scx prf
             in
+            (* assign to the proof that contains this SUFFICES step
+            (`level := `) the level of the proof of the SUFFICES step,
+            which is equal to `proof_level` *)
+            level := !proof_level;
             let level_hyps = hyps_level sq.context in
             (* store (assumption) level of sequent context *)
             let sm = StringMap.add stepnm (st, cx, level_hyps) sm in
-            let scx = ((proof_level, sm), cx) in
+            (* Provide fresh `remaining_steps_level` as `ref` to
+            the following steps, because the level of the proof that
+            contains this SUFFICES step is equal to the value
+            above of `proof_level`.
+            *)
+            let remaining_steps_level = ref 0 in
+            let scx = ((remaining_steps_level, sm), cx) in
             (* context changes *)
             let scx = Expr.Visit.adjs scx (Deque.to_list sq.context) in
             let scx = Proof.Visit.bump scx 1 in
             let scx = adj_step scx in
             let scx = Proof.Visit.bump scx 1 in
-            (scx,
-                Suffices (sq, prf) @@ st)
+            let suffices = Suffices (sq, prf) @@ st in
+            (scx, suffices)
         | Pcase _
         | Have _
         | Take _
+        | TakeTuply _
         | Witness _
-        | Pick _ ->
+        | Pick _
+        | PickTuply _ ->
             assert false  (* after `Proof.Simplify.simplify` *)
-        | _ ->
-            let sm = StringMap.add stepnm (st, cx, 1) sm in
-            let scx = ((level, sm), cx) in
-            super#step scx st
+        | Define dfs ->
+            let (scx, dfs) = self#defns scx dfs in
+            (scx, Define dfs @@ st)
 
     method check_usable pf ((level, sm), cx) usables only =
+        (* The context `cx` contains all usable facts,
+        because `Proof.Simplify.simplify` has been called.
+        *)
+        assert (usables.facts = []);
+        assert (usables.defs = []);
+        (* Also, `usables` is empty, because `Proof.Simplif.simplify`
+        has been called.
+        *)
+        assert (not only);  (* because this is an `Obvious` proof *)
         (* computation of proof's assumption expression level *)
+        let max_level = ref 0 in
         let check_fact cx fact =
             begin match fact.core with
             | Ix n -> begin
-            let hyp = E_t.get_val_from_id cx n in
-            let cx_ = Expr.T.cx_front cx n in
+                let hyp = E_t.get_val_from_id cx n in
+                let cx_ = Expr.T.cx_front cx n in
                 match hyp.core with
+                (* TODO: what form do references to the theorem's own
+                assumptions have at this point in proof processing ?
+                *)
                 | Fact (expr, Visible, _) ->
                     print_string (Expr.Fmt.string_of_expr cx_ expr);
                     assert false
-                (* checking referenced steps *)
-                | Defn ({core=Operator (name, _)}, _, Visible, _) ->
+                (* checking referenced steps and visible defined operators *)
+                | Defn ({core=Operator (name, e)}, _, Visible, _) ->
                     (*
                     print_string "Step number:\n";
                     print_string name.core;
                     *)
                     let nm = name.core in
-                    if (String.contains_from nm 0 '<') then begin
-                        if (StringMap.mem nm sm) then begin
-                            let (step, cx, step_level) = StringMap.find nm sm in
-                            level := max step_level !level
-                        end end
-                | _ -> ()
-                end
-            (* checking of expressions in the BY statement *)
-            | _ ->
-                let fact = Expr.Levels.compute_level cx fact in
-                let expr_level = Expr.Levels.get_level fact in
-                level := max expr_level !level
-            end
-            in
-        (* checking assumptions in the step's context *)
-        if not only then begin
-        let check_assumptions n hyp =
-            match hyp.core with
-            | Fact ({core=At _}, _, _) -> ()  (* dummy steps *)
-            | Fact (expr, Visible, _) ->
-                let cx_ = Expr.T.cx_front cx ((Deque.size cx) - n) in
-                (*
-                print_string "Fact:\n";
-                print_string (Expr.Fmt.string_of_expr cx_ expr);
-                *)
-                check_fact cx_ expr
-            | _ -> ()
-            in
-        Deque.iter check_assumptions cx
-        end;
-
-        let max_level = ref 0 in
-        let check_step cx fact =
-            begin match fact.core with
-            | Ix n -> begin
-                let hyp = E_t.get_val_from_id cx n in
-                match hyp.core with
-                | Defn ({core=Operator (name, _)}, _, Visible, _) ->
-                    let nm = name.core in
                     (* is this a step number ? *)
                     if (String.contains_from nm 0 '<') then begin
                         if (StringMap.mem nm sm) then begin
-                            (* print_string ("Found stored step " ^ nm ^ "\n"); *)
-                            let (step, cx, step_level) = StringMap.find nm sm in
+                            let (step, cx, step_level) =
+                                    StringMap.find nm sm in
                             max_level := max step_level !max_level
                         end end
-                | _ -> ()
+                    else begin
+                        let e = Expr.Levels.compute_level cx_ e in
+                        let expr_level = Expr.Levels.get_level e in
+                        max_level := max expr_level !max_level
+                    end
+                (* hidden defined operators, which may be used as symbols
+                in assumptions *)
+                | Defn ({core=Operator (name, e)}, _, Hidden, _) ->
+                    let e = Expr.Levels.compute_level cx_ e in
+                    let expr_level = Expr.Levels.get_level e in
+                    max_level := max expr_level !max_level
+                | Defn ({core=Recursive _}, _, _, _) ->
+                    assert false  (* not implemented *)
+                | Defn ({core=Instance _}, _, _, _) ->
+                    assert false  (* INSTANCE expanded
+                        at this point. *)
+                | Defn ({core=Bpragma _}, _, _, _) ->
+                    ()  (* Backend pragmas do not contribute
+                        to the proof level, because they are
+                        defined as `TRUE`. *)
+                | Fact (_, Hidden, _) ->
+                    ()  (* Hidden facts are not usable in
+                        the proof, so they do not contribute to
+                        the proof level. *)
+                | Fresh _ | FreshTuply _ | Flex _ ->
+                    ()  (* Declarations of operators do not have
+                        a notion of being usable in the proof,
+                        so they do not contribute to the
+                        proof level. *)
                 end
+            (* checking of expressions in the BY statement *)
             | _ ->
                 let fact = Expr.Levels.compute_level cx fact in
                 let expr_level = Expr.Levels.get_level fact in
                 max_level := max expr_level !max_level
             end
             in
-        let check_steps n hyp =
+        (* checking assumptions in the step's context *)
+        let check_assumptions n hyp =
             match hyp.core with
-            (*
-            | Defn ({core=Operator (name, _)}, _, Visible, _) ->
-                let nm = name.core in
-                (* is this a step number ? *)
-                if (String.contains_from nm 0 '<') then begin
-                    if (StringMap.mem nm sm) then begin
-                        (* print_string ("Found stored step " ^ nm ^ "\n"); *)
-                        let (step, cx, step_level) = StringMap.find nm sm in
-                        (*
-                        if (step_level > 1) && (!max_level <= 1) then
-                            print_string nm;
-                        *)
-                        max_level := max step_level !max_level;
-                    end end
-            *)
             | Fact ({core=At _}, _, _) -> ()  (* dummy steps *)
+            (* theorems, expressions from assumptions *)
             | Fact (expr, Visible, _) ->
                 let cx_ = Expr.T.cx_front cx ((Deque.size cx) - n) in
                 (*
+                print_string "Fact:\n";
                 print_string (Expr.Fmt.string_of_expr cx_ expr);
                 print_string "\n";
                 *)
-                check_step cx_ expr
+                check_fact cx_ expr
             | _ -> ()
             in
-        (* find proof directive in the context *)
+        Deque.iter check_assumptions cx;
+        level := !max_level;
+
+        (* search for proof directive `ENABLEDrules` in the context *)
         let found = ref false in
         let find_proof_directive n hyp =
             match hyp.core with
@@ -1000,7 +1192,8 @@ let check_enabled_axioms_map = object (self: 'self)
                     let hyp = E_t.get_val_from_id cx_ n in
                     match hyp.core with
                     | Defn ({core=Bpragma (name, _, _)}, _, _, _) ->
-                        found := !found || (name.core = "ENABLEDaxioms")
+                        if (name.core = "ENABLEDrules") then
+                            found := true
                     | _ -> ()
                     end
                 | _ -> ()
@@ -1008,22 +1201,19 @@ let check_enabled_axioms_map = object (self: 'self)
             | _ -> ()
             in
         Deque.iter find_proof_directive cx;
-
-        if !found then begin
-            (* print_string "Found ENABLEDaxioms\n"; *)
-            Deque.iter check_steps cx;
-            if (!max_level > 1) then
-                begin
-                Util.eprintf ~at:pf "%s"
-                    ("ENABLEDaxioms depends on assumption of expression " ^
-                    "level > 1");
-                (*
-                Util.eprintf "%a@" (Proof.Fmt.pp_print_proof (cx, Ctx.dot)) pf
-                *)
-                assign pf enabledaxioms false
-                end
-            else
-                assign pf enabledaxioms true
+        (*
+        if !found then
+            print_string "Found ENABLEDrules\n";
+        *)
+        if (!found && (!max_level > 1)) then
+            begin
+            Util.eprintf ~at:pf "%s"
+                ("ENABLEDrules depends on assumption of expression " ^
+                "level > 1");
+            (*
+            Util.eprintf "%a@" (Proof.Fmt.pp_print_proof (cx, Ctx.dot)) pf
+            *)
+            assign pf enabledaxioms false
             end
         else
             assign pf enabledaxioms true
@@ -1113,30 +1303,25 @@ let check_enabled_axioms_usage = object (self: 'self)
             super#step scx st
 
     method check_usable pf (_, cx) usables only =
-        (* Set `found_enabled_axioms` if some fact in the context refers to the
-           `ENABLEDaxioms` pragma.  In the context (a telescope whose front,
-           as visited by `Deque.iter`, is the outermost binder), the fact at
-           front-index `fi` whose body is `Ix k` refers to the hypothesis at
-           front-index `fi - k`.  This equals the original
-           `get_val_from_id (cx_front cx (size - fi)) k`, but is computed in two
-           linear passes instead of recomputing `cx_front` (O(context)) for
-           every fact.  The previous O(context * #facts) scan ran for every
-           `BY`/`OBVIOUS` and dominated elaboration on `INSTANCE`-heavy modules,
-           whose contexts carry hundreds of imported facts. *)
-        let size = Deque.size cx in
-        let is_pragma = Array.make (size + 1) false in
-        Deque.iter begin fun fi h -> match h.core with
-          | Defn ({core = Bpragma (name, _, _)}, _, _, _)
-            when name.core = "ENABLEDaxioms" -> is_pragma.(fi) <- true
-          | _ -> ()
-        end cx;
         let found = ref false in
-        Deque.iter begin fun fi h -> match h.core with
-          | Fact ({core = Ix k}, _, _) ->
-              let t = fi - k in
-              if t >= 0 && t < size && is_pragma.(t) then found := true
-          | _ -> ()
-        end cx;
+        (* find proof directive in the context *)
+        let cx_iter n hyp =
+            match hyp.core with
+            | Fact (expr, _, _) ->
+                let cx_ = Expr.T.cx_front cx ((Deque.size cx) - n) in
+                begin match expr.core with
+                | Ix n -> begin
+                    let hyp = E_t.get_val_from_id cx_ n in
+                    match hyp.core with
+                    | Defn ({core=Bpragma (name, _, _)}, _, _, _) ->
+                        found := !found || (name.core = "ENABLEDrules")
+                    | _ -> ()
+                    end
+                | _ -> ()
+                end
+            | _ -> ()
+            in
+        Deque.iter cx_iter cx;
         if !found then begin
             found_enabled_axioms <- true;
             end
@@ -1152,16 +1337,12 @@ let assert_module_exists name mcx mu =
 
 
 (* is_anon = false => not yet anonymised *)
-let rec normalize ?stream ?gen_only ?gencx mcx cx m =
+let rec normalize mcx cx m =
+  let lvmark = Expr.Levels.cache_mark () in
   let origbody = m.core.body in
   let prefix = ref Deque.empty in
   let emit mu = prefix := Deque.snoc !prefix mu in
-  (* The context obligation generation starts from.  It equals the
-     elaboration context [cx] except under scoped re-elaboration, where
-     the caller replays the generation semantics over the reused prefix
-     (USE/HIDE mutation, theorem statement facts) — see
-     [normalize_reuse]. *)
-  let gencx = match gencx with Some g -> g | None -> cx in
+  let gencx = cx in
   (* let submod_obs: Proof.T.obligation list ref = ref [] in *)
   let rec spin mcx cx = function
     | [] -> cx
@@ -1209,6 +1390,12 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
                     | None ->
                         (cx, sq)
                     in
+            (* compute level of sequent *)
+            let sq_expr = Expr.Levels.compute_level cx (noprops (Sequent sq)) in
+            let sq = match sq_expr.core with
+                | Sequent sq -> sq
+                | _ -> assert false
+                in
             (* add the theorem's hypotheses to the context `cx` within
             the theorem's proof
             *)
@@ -1239,8 +1426,10 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
                     (* ((ref 0, StringMap.empty), cx) pf; *)
                 let has = check_enabled_axioms_usage#find_enabled_axioms
                     cx pf in
-                let pf = if has then check_enabled_axioms_map#proof
-                    ((ref 0, StringMap.empty), cx) pf else pf in
+                let pf = if has then begin
+                    check_enabled_axioms_map#proof
+                        ((ref 0, StringMap.empty), cx) pf
+                    end else pf in
                 pf
                 end
             else
@@ -1309,6 +1498,12 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
             end else begin
               let e = anon#mexpr mcx ([], cx) e in
               let e = const_visitor#expr ((), cx) e in
+              (* an assumption holds at all times, so it must be constant *)
+              if Expr.Levels.get_level (Expr.Levels.compute_level cx e) > 0
+              then begin
+                Errors.err ~at:e "Assumptions must be level 0 (Constant).";
+                failwith "Module.Elab.normalize"
+              end;
               let mu = Axiom (nm, e) @@ mu in
               continue mcx cx mu "Axiom"
             end
@@ -1362,6 +1557,11 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
         end
   in
   let _cx = spin mcx cx (List.map (fun x -> x, false) m.core.body) in
+  (* The level-cache cells filled while elaborating this module each pin
+     the context of their query (whole module contexts here), and nothing
+     reads them once the module is elaborated; release them so that they
+     do not accumulate across the modules of a run. *)
+  Expr.Levels.cache_release lvmark ;
     Util.eprintf ~debug:"noprinting" "%a"
         (fun fmt cx -> ignore (
             Expr.Fmt.pp_print_sequent (Deque.empty, Ctx.dot) fmt cx))
@@ -1382,52 +1582,7 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
   let prefix = List.map maybe_salt prefix in
   let m = { m.core with body = prefix } @@ m in
   let (m, obs, summ) =
-    if m.core.important then begin
-      match stream with
-      | Some hand ->
-          (* Lazy generation: hand the caller a resumable stepper over
-             this (elaborated, pre-generation) module instead of
-             generating eagerly.  The module keeps its pre-generation
-             body and an empty Final stage; the caller drives the
-             stepper, and owns patching the final status once the
-             traversal is drained.  Later modules only read statements
-             from this module's units (`hyps_of_modunit`,
-             `instantiate` via `remove_pf`), never the proofs that
-             generation rewrites. *)
-          hand (M_gen.gen_stepper gencx m) ;
-          (m, [], {
-             sum_total = 0 ;
-             sum_absent = 0, [] ;
-             sum_omitted = 0, [] ;
-             sum_suppressed = 0, []
-           })
-      | None ->
-      (* Probe (TLAPM_COUNT_CHECK=1): time the syntactic obligation
-         count — the counting pre-pass of the lazy-generation track —
-         and check it against the real generation.  Inert without the
-         environment variable. *)
-      let expected =
-        match Sys.getenv_opt "TLAPM_COUNT_CHECK" with
-        | None -> None
-        | Some _ ->
-            let t0 = Unix.gettimeofday () in
-            let n = M_gen.count_obligations m in
-            Printf.eprintf "[COUNT] %s: syntactic=%d in %.4f s\n%!"
-              m.core.name.core n (Unix.gettimeofday () -. t0) ;
-            Some n
-      in
-      Timing.start Timing.gen ;
-      let r = Std.finally Timing.stop (M_gen.generate ?only:gen_only gencx) m in
-      (match expected with
-       | None -> ()
-       | Some n ->
-           let (_, obs, _) = r in
-           let g = List.length obs in
-           Printf.eprintf "[COUNT] %s: generated=%d %s\n%!"
-             m.core.name.core g
-             (if n = g then "(match)" else "(MISMATCH)")) ;
-      r
-    end
+    if m.core.important then M_gen.generate gencx m
     else (m, [], {
             sum_total = 0 ;
             sum_absent = 0, [] ;
@@ -1453,84 +1608,3 @@ let rec normalize ?stream ?gen_only ?gencx mcx cx m =
   let m = { m.core with defdepth = Deque.size gencx } @@ m in
   let mcx = StringMap.add m.core.name.core m mcx in
   (mcx, m, summ)
-
-(* Scoped re-elaboration for the LSP.  When an edit is confined to the
-   proof body of a single top-level theorem (the host), everything the
-   rest of the module sees — statements, definitions — is unchanged, so
-   the previous version's elaborated body can be reused as-is and only
-   the host needs elaborating and generating, against the contexts the
-   full pass would have given it: the elaboration context is the fold
-   of [hyps_of_modunit] over the reused prefix (what [spin]'s
-   [continue] builds), and the generation context replays the
-   generation semantics over the same prefix ([M_gen.context_after]).
-   The host is elaborated by running the ordinary [normalize] on a
-   one-unit module with those contexts, so no elaboration logic is
-   duplicated.
-
-   [prev_body] is the previous version's elaborated body, with
-   canonical (current-version) unit-wrapper locations — this function
-   maintains that invariant by shifting the wrapper locations of the
-   reused suffix, so chained patches stay well-founded.  Locations
-   inside reused units are the version they were elaborated in;
-   fingerprints do not depend on them, and the LSP carries positions
-   separately.  Returns [None] whenever the expected shape does not
-   hold (the host is not a single theorem unit on either side); the
-   caller then falls back to the full elaboration. *)
-let normalize_reuse mcx (m : mule) ~(prev_body : modunit list)
-    ~old_zone:((ozl : int), (ozh : int)) ~new_zone:(nzl, nzh) =
-  let touches zl zh mu =
-    match Util.query_locus mu with
-    | Some { Loc.start = Loc.Actual s ; Loc.stop = Loc.Actual e ; _ } ->
-        e.Loc.line >= zl && s.Loc.line <= zh
-    | _ -> false
-  in
-  let is_theorem mu = match mu.core with Theorem _ -> true | _ -> false in
-  (* Split the previous body around the host zone. *)
-  let rec split pre = function
-    | mu :: rest when touches ozl ozh mu ->
-        if is_theorem mu && not (List.exists (touches ozl ozh) rest)
-        then Some (List.rev pre, rest)
-        else None
-    | mu :: rest -> split (mu :: pre) rest
-    | [] -> None
-  in
-  match split [] prev_body with
-  | None -> None
-  | Some (pre, post) ->
-      (* The newly parsed host unit. *)
-      let host_parsed =
-        List.filter (touches nzl nzh) m.core.body in
-      match host_parsed with
-      | [ host ] when is_theorem host ->
-          let cx =
-            List.fold_left
-              (fun cx mu -> Deque.append_list cx (hyps_of_modunit mu))
-              Deque.empty pre in
-          let gencx = M_gen.context_after Deque.empty pre in
-          let m_host = { m.core with body = [ host ] } @@ m in
-          let (_, m_host, summ) = normalize ~gencx mcx cx m_host in
-          (match m_host.core.stage with
-           | Final fin ->
-               let delta = nzh - ozh in
-               let shift_mu mu =
-                 if delta = 0 then mu
-                 else match Util.query_locus mu with
-                   | None -> mu
-                   | Some loc ->
-                       let sh = function
-                         | Loc.Actual p ->
-                             Loc.Actual { p with Loc.line = p.line + delta }
-                         | Loc.Dummy -> Loc.Dummy in
-                       Util.set_locus mu
-                         { loc with Loc.start = sh loc.Loc.start ;
-                                    Loc.stop = sh loc.Loc.stop }
-               in
-               let body = pre @ m_host.core.body @ List.map shift_mu post in
-               let stage =
-                 Final { fin with final_named = m.core.body } in
-               let m =
-                 { m.core with body ; stage ; defdepth = 0 } @@ m in
-               let mcx = StringMap.add m.core.name.core m mcx in
-               Some (mcx, m, summ)
-           | _ -> None)
-      | _ -> None

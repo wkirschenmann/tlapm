@@ -14,90 +14,17 @@ module Parsed = struct
             are received from the prover. *)
   }
 
-  let make ~uri ~(doc_vsn : Doc_vsn.t) ~(ps_prev : Proof_step.t option)
-      ?prev_text ?mule_prev ~parser () =
-    (* Probe (TLAPM_LSP_PHASES=1): per-version cost attribution of the
-       in-process pipeline — parse+elaboration+generation vs the
-       proof-step tree build (which fingerprints every obligation).
-       Inert without the environment variable. *)
-    let phases = Sys.getenv_opt "TLAPM_LSP_PHASES" <> None in
-    let scoped_lvl =
-      Option.map String.trim (Sys.getenv_opt "TLAPM_LSP_SCOPED") in
-    let new_text = Doc_vsn.text doc_vsn in
-    (* Scoped generation (TLAPM_LSP_SCOPED=2): when the edit satisfies
-       the body-only criterion, tell the pipeline to generate proofs
-       only for the edited step's line window; the missing obligations
-       are carried from the previous version in Proof_step.
-       Scoped re-elaboration (TLAPM_LSP_SCOPED=3): under the same
-       criterion, hand the pipeline the previous version's elaborated
-       module — only the edited theorem is re-elaborated and
-       re-generated, and the proof tree is patched instead of
-       rebuilt. *)
-    let gen_scope, elab_reuse =
-      match (scoped_lvl, ps_prev, prev_text) with
-      | Some "2", Some ps, Some ot ->
-          ( Proof_step.gen_scope_lines ~prev:ps ~old_text:ot ~new_text,
-            None )
-      | Some "3", Some ps, Some ot -> (
-          match
-            (Proof_step.patch_zones ~prev:ps ~old_text:ot ~new_text,
-             mule_prev)
-          with
-          | Some (oz, nz), Some pm -> (None, Some (pm, oz, nz))
-          | _ -> (None, None))
-      | _ -> (None, None)
-    in
-    let t0 = if phases then Unix.gettimeofday () else 0. in
+  let make ~uri ~(doc_vsn : Doc_vsn.t) ~(ps_prev : Proof_step.t option) ~parser
+      =
     match
       Eio.Mutex.use_rw ~protect:true prover_mutex @@ fun () ->
-      Tlapm_lib.lsp_gen_scope := gen_scope;
-      Tlapm_lib.lsp_elab_reuse := elab_reuse;
-      Fun.protect
-        ~finally:(fun () ->
-          Tlapm_lib.lsp_gen_scope := None;
-          Tlapm_lib.lsp_elab_reuse := None)
-        (fun () ->
-          let r =
-            parser ~content:new_text
-              ~filename:(LspT.DocumentUri.to_path uri)
-          in
-          (r, !Tlapm_lib.lsp_elab_reused))
+      parser ~content:(Doc_vsn.text doc_vsn)
+        ~filename:(LspT.DocumentUri.to_path uri)
     with
-    | Ok mule, reused ->
-        let t1 = if phases then Unix.gettimeofday () else 0. in
-        let texts =
-          (* Only usable when [ps_prev] was built from exactly this
-             text (see [make] below): the positional fingerprint
-             carry-over needs the matching baseline. *)
-          Option.map (fun ot -> (ot, new_text)) prev_text
-        in
-        let ps =
-          match (reused, ps_prev, prev_text) with
-          | true, Some ps, Some ot -> (
-              match
-                Proof_step.patch_of_module ~prev:ps ~old_text:ot ~new_text
-                  mule
-              with
-              | Some t -> Some t
-              | None ->
-                  (* Should not happen when the pipeline took the reuse
-                     path (same criterion on both sides); rebuilt tree
-                     ranges would be stale for the reused units, so
-                     surface it loudly rather than degrade silently. *)
-                  Eio.traceln
-                    "[LSP] scoped re-elaboration: tree patch failed, \
-                     rebuilding from the patched module";
-                  Proof_step.of_module mule ?prev:ps_prev ?texts)
-          | _ -> Proof_step.of_module mule ?prev:ps_prev ?texts
-        in
-        if phases then begin
-          let t2 = Unix.gettimeofday () in
-          Printf.eprintf
-            "[LSP_PHASES] parse+elab+gen=%.2fs steps+fp=%.2fs total=%.2fs\n%!"
-            (t1 -. t0) (t2 -. t1) (t2 -. t0)
-        end;
+    | Ok mule ->
+        let ps = Proof_step.of_module mule ?prev:ps_prev in
         { mule = Ok mule; nts = []; ps }
-    | Error (loc_opt, msg), _ ->
+    | Error (loc_opt, msg) ->
         let nts = [ Toolbox.notif_of_loc_msg loc_opt msg ] in
         { mule = Error msg; nts; ps = None }
 
@@ -110,17 +37,7 @@ type t = {
   doc_vsn : Doc_vsn.t;
   p_ref : int;
   ps_prev : Proof_step.t option;
-      (** Proof steps from the last successfully parsed version, if
-          there was any. *)
-  base_text : string option;
-      (** The text [ps_prev] was built from — the positional carry-over
-          baseline.  Kept alongside [ps_prev] across versions that were
-          never parsed (rapid typing) or failed to parse, so the next
-          successful parse still carries against the last good
-          version. *)
-  base_mule : Tlapm_lib.Module.T.mule option;
-      (** The elaborated module of that same baseline version (scoped
-          re-elaboration input). *)
+      (** Proof steps from the previous version, if there was any.*)
   parser : Util.parser_fun;  (** Parser to use to parse the modules. *)
   parsed : Parsed.t Lazy.t;
       (** Parsed document and information derived from it. *)
@@ -134,49 +51,18 @@ let make uri doc_vsn prev_act parser =
   | None ->
       (* There is no previous active document, we will not try
          to move the proof state from there. *)
-      let parsed =
-        lazy (Parsed.make ~uri ~doc_vsn ~ps_prev:None ~parser ()) in
-      {
-        uri;
-        doc_vsn;
-        p_ref = 0;
-        ps_prev = None;
-        base_text = None;
-        base_mule = None;
-        parser;
-        parsed;
-      }
+      let parsed = lazy (Parsed.make ~uri ~doc_vsn ~ps_prev:None ~parser) in
+      { uri; doc_vsn; p_ref = 0; ps_prev = None; parser; parsed }
   | Some prev_act ->
       (* We have the previous actual document, thus either use its
-         parsed data, or the baseline it inherited: the tree, its text
-         and its elaborated module always travel together, so the
-         carry-over stays sound across skipped or unparsable
-         versions. *)
-      let ps_prev, base_text, base_mule =
+         parsed data, or the data it got from its previous. *)
+      let ps_prev =
         match Parsed.ps_if_ready prev_act.parsed with
-        | None -> (prev_act.ps_prev, prev_act.base_text, prev_act.base_mule)
-        | some ->
-            let base_mule =
-              match (Lazy.force prev_act.parsed).mule with
-              | Ok m -> Some m
-              | Error _ -> None
-            in
-            (some, Some (Doc_vsn.text prev_act.doc_vsn), base_mule)
+        | None -> prev_act.ps_prev
+        | some -> some
       in
-      let parsed =
-        lazy
-          (Parsed.make ~uri ~doc_vsn ~ps_prev ?prev_text:base_text
-             ?mule_prev:base_mule ~parser ()) in
-      {
-        uri;
-        doc_vsn;
-        p_ref = prev_act.p_ref;
-        ps_prev;
-        base_text;
-        base_mule;
-        parser;
-        parsed;
-      }
+      let parsed = lazy (Parsed.make ~uri ~doc_vsn ~ps_prev ~parser) in
+      { uri; doc_vsn; p_ref = prev_act.p_ref; ps_prev; parser; parsed }
 
 let with_parser act parser = make act.uri act.doc_vsn (Some act) parser
 let parser act = act.parser
@@ -239,21 +125,6 @@ let is_obl_final (act : t) p_ref obl_id =
     let parsed = Lazy.force act.parsed in
     Proof_step.is_obl_final parsed.ps p_ref obl_id
   else None
-
-(* The payload of a forked in-process prove request: the elaborated
-   module and all its obligations in document order (the proof-step
-   pool carries them all, including the ones carried across versions
-   under scoped generation).  [None] when the module failed to parse —
-   the caller then falls back to spawning a tlapm child. *)
-let prove_payload (act : t) =
-  (* Same gate as the prover: only pay the collection walk when the
-     forked path can consume it. *)
-  if Sys.getenv_opt "TLAPM_LSP_FORK" <> Some "1" then None
-  else
-    let parsed = Lazy.force act.parsed in
-    match parsed.mule with
-    | Error _ -> None
-    | Ok mule -> Some (mule, Proof_step.all_obligations parsed.ps)
 
 let on_parsed_mule (act : t) f =
   let parsed = Lazy.force act.parsed in

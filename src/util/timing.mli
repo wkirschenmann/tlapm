@@ -28,13 +28,10 @@ type clock = {
 
 val start: clock -> unit
 (** [start c]
-    Suspend the current clock and start clock [c]. Clocked regions nest:
-    time spent in [c] is not charged to the suspended clock. *)
+    Stop the current clock and start clock [c]. *)
 
 val stop: unit -> unit
-(** Stop the current clock and resume the clock that was running when it
-    was started (the ambient clock once all started clocks are stopped).
-    Calling [stop] with no started clock is a no-op. *)
+(** Stop the current clock and start the ambient clock. *)
 
 val new_clock: string -> clock
 (** [new_clock desc] Create a new clock with description [desc] and
@@ -51,21 +48,6 @@ val total: string -> clock
 val ambient: clock
 (** The default clock that runs before any other clock is started.
     It also runs when [stop] is called. *)
-
-(** The named pipeline clocks, re-exported by [Tlapm_lib.Clocks].
-    Defined here so subsystem code can attribute time to them without
-    depending on tlapm_lib. *)
-
-val parsing: clock
-val print: clock
-val elab: clock
-val gen: clock
-val prep: clock
-val backend: clock
-val check: clock
-val fp_loading: clock
-val fp_saving: clock
-val fp_compute: clock
 
 val string_of_clock: clock -> string
 (** [string_of_clock c]

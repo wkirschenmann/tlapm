@@ -53,6 +53,8 @@ type t =
   | AutoUSE
   | Lambdify
   | ENABLEDaxioms
+  | ENABLEDrewrites
+  | ENABLEDrules
   | LevelComparison
   | Trivial
 
@@ -91,6 +93,8 @@ let timeout m =
   | AutoUSE -> infinity
   | Lambdify -> infinity
   | ENABLEDaxioms -> infinity
+  | ENABLEDrewrites -> infinity
+  | ENABLEDrules -> infinity
   | LevelComparison -> infinity
   | Trivial -> infinity
 
@@ -125,6 +129,8 @@ let scale_time m s =
   | AutoUSE -> AutoUSE
   | Lambdify -> Lambdify
   | ENABLEDaxioms -> ENABLEDaxioms
+  | ENABLEDrewrites -> ENABLEDrewrites
+  | ENABLEDrules -> ENABLEDrules
   | LevelComparison -> LevelComparison
   | Trivial -> Trivial
 
@@ -148,7 +154,7 @@ let pp_print_tactic ff m =
   | Smt3 (_, Some r) -> fprintf ff "(smt rlimit %d)" r
   | Z33 (f, None) -> fprintf ff "(z3 %g s)" f
   | Z33 (_, Some r) -> fprintf ff "(z3 rlimit %d)" r
-  | Cvc33 f -> fprintf ff "(cvc4 %g s)" f
+  | Cvc33 f -> fprintf ff "(cvc5 %g s)" f
   | Yices3 f -> fprintf ff "(yices %g s)" f
   | Verit f -> fprintf ff "(verit %g s)" f
   | Zipper f -> fprintf ff "(zipper %g s)" f
@@ -161,6 +167,8 @@ let pp_print_tactic ff m =
   | AutoUSE -> fprintf ff "(autouse)"
   | Lambdify -> fprintf ff "(lambdify)"
   | ENABLEDaxioms -> fprintf ff "(enabledaxioms)"
+  | ENABLEDrewrites -> fprintf ff "(enabledrewrites)"
+  | ENABLEDrules -> fprintf ff "(enabledrules)"
   | LevelComparison -> fprintf ff "(levelcomparison)"
   | Trivial -> fprintf ff "(trivial)"
 
@@ -182,7 +190,7 @@ let prover_meth_of_tac tac =
     | Smt2z3 f -> (Some "smt2z3", None)
     | Smt3 _ -> (Some "smt", None)
     | Z33 _ -> (Some "z3", None)
-    | Cvc33 f -> (Some "cvc4", None)
+    | Cvc33 f -> (Some "cvc5", None)
     | Yices3 f -> (Some "yices", None)
     | Verit f -> (Some "verit", None)
     | Zipper f -> (Some "zipper", None)
@@ -195,6 +203,8 @@ let prover_meth_of_tac tac =
     | AutoUSE -> (Some "autouse", None)
     | Lambdify -> (Some "lambdify", None)
     | ENABLEDaxioms -> (Some "enabledaxioms", None)
+    | ENABLEDrewrites -> (Some "enabledrewrites", None)
+    | ENABLEDrules -> (Some "enabledrules", None)
     | LevelComparison -> (Some "levelcomparison", None)
     | Trivial -> (Some "trivial", None)
 

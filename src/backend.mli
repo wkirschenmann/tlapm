@@ -22,17 +22,13 @@ module Types: sig
         }
 end
 
-
-module Fp_classes: sig
-  val enabled: bool
-  val record: Proof.T.obligation -> unit
-  val record_shipped: Proof.T.obligation -> unit
-  val report: unit -> unit
+module Prep: sig
+    val prepare_obligation: Proof.T.obligation -> Proof.T.obligation
 end
 
 module Fingerprints: sig
-    val write_fingerprint:
-        Proof.T.obligation -> Proof.T.obligation
+    val fingerprint:
+        ?ignore_levels:bool -> Proof.T.obligation -> string
 end
 
 module Fpfile: sig
@@ -44,7 +40,6 @@ module Fpfile: sig
     val fp_close_and_consolidate:
         string -> out_channel -> unit
     val load_fingerprints: string -> unit
-    val merge_files: string list -> string -> unit
     val print: string -> unit
     val erase_results:
         string -> Method.t -> unit

@@ -7,6 +7,9 @@ val toolbox: bool ref
 val toolbox_vsn: int ref
 val use_stdin: bool ref
 val prefer_stdlib: bool ref
+type parser = | Tlapm | Sany
+val parser_backend: parser ref
+val module_jar_paths : string list ref
 
 (* expr/fmt.ml *)
 val debugging: string -> bool
@@ -27,9 +30,8 @@ val solve_cmd: exec -> string -> string
 val zenon: exec
 val isabelle_success_string: string
 val isabelle: exec
-val set_fast_isabelle: unit -> unit
 val smt: exec
-val cvc4: exec
+val cvc5: exec
 val yices: exec
 val z3: exec
 val verit: exec
@@ -39,6 +41,7 @@ val spass_tptp: exec
 val eprover: exec
 val ls4: exec
 val no_fp: bool ref
+val prune_hidden: bool ref
 val nofp_sl: int ref
 val nofp_el: int ref
 val default_method: Method.t list ref
@@ -81,11 +84,6 @@ val cachedir: string ref
 (* tlapm_args.ml *)
 val rm_debug_flag: string -> unit
 val add_debug_flag: string -> unit
-val nprocs: int
-val chunks: int ref
-val spawn: int ref
-val chunk_lines: (int * int) option ref
-
 val tb_sl: int ref
 val tb_el: int ref
 val input_files: string list ref

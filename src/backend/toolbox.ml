@@ -97,27 +97,28 @@ let print_new_res ob st warns time_used =
 
 
 (**** duplicates prep.ml *****)
+let app_sub f s x = match s with None -> x | Some s -> f s x
+let scons_sub e s = Some (scons e (Option.default (shift 0) s))
+
+(* Unlike [Prep.expand_defs], this does not expand backend pragmas
+   ([Bpragma]).  Presumably deliberate: this copy only prepares obligations
+   for display, where inlining a pragma would replace a name such as [SMT]
+   by its dummy body [TRUE]. *)
 let expand_defs ?(what = fun _ -> true) ob =
-  (* Single front-to-back pass accumulating one substitution, instead of
-     re-substituting the whole remaining sequent once per expanded
-     definition (quadratic on INSTANCE-heavy contexts) -- the same
-     rewrite as `Backend.Prep.expand_defs`, restricted to this printer's
-     historical filter (visible `Operator` definitions only), so the
-     printed obligation is identical. *)
   let sq = ob.obl.core in
   let rec fold s kept cx = match Deque.front cx with
     | None -> (s, kept)
     | Some (h, hs) ->
-        let h = app_hyp s h in
+        let h = app_sub app_hyp s h in
         begin match h.core with
           | Defn ({core = Operator (_, e)}, wd, Visible, _) when what wd ->
-              fold (scons e s) kept hs
+              fold (scons_sub e s) kept hs
           | _ ->
-              fold (bump s) (Deque.snoc kept h) hs
+              fold (Option.map bump s) (Deque.snoc kept h) hs
         end
   in
-  let (s, context) = fold (shift 0) Deque.empty sq.context in
-  let active = app_expr s sq.active in
+  let (s, context) = fold None Deque.empty sq.context in
+  let active = app_sub app_expr s sq.active in
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 

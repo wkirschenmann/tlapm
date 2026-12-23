@@ -26,20 +26,6 @@ let nprocs = Sysconf.nprocs ()
 
 let timeout_stretch = ref 1.0
 
-(* Chunked runs.  The parent splits the input into [chunks] contiguous
-   line ranges and runs at most [spawn] children concurrently; more
-   chunks than children balances the load (measured spread with one
-   chunk per child: 2.2x).  A child restricts itself to [chunk_lines]:
-   a *module unit* belongs to the chunk containing the line it starts
-   on, so the partition is exact.  Filtering per obligation cannot
-   work — a proof's locus is its keyword, while the obligations it
-   generates sit at the positions of the facts it cites, so adjacent
-   per-obligation ranges silently drop the ones beyond the keyword's
-   line. *)
-let chunks = ref 0
-let spawn = ref 0
-let chunk_lines : (int * int) option ref = ref None
-
 let tb_sl = ref 0 (* toolbox start line *)
 let tb_el = ref max_int (* toolbox end line *)
 let input_files = ref []  (* List of input file names *)
@@ -48,6 +34,12 @@ let toolbox = ref false     (* Run in toolbox mode. *)
 let toolbox_vsn = ref 1     (* Toolbox protocol version. *)
 
 let no_fp = ref false
+
+(* Drop the hidden definitions and facts that an obligation does not
+   reference before translating it for the backends (`Prep.prune_context`).
+   The formulas are unchanged; the backend input files lose the declarations
+   of unused symbols, and Zenon hypothesis names are renumbered. *)
+let prune_hidden = ref true
 (* Don't use the fingerprints but still save them with the old ones. *)
 
 let nofp_sl = ref 0
@@ -70,6 +62,20 @@ let prefer_stdlib = ref false
 (* If set to true, the TLAPM will prefer the modules from the STDLIB
    instead of modules with the same names in the search path. *)
 
+type parser = | Tlapm | Sany
+
+let parser_backend =
+  ref
+    (match Sys.getenv_opt "TLAPM_PARSER_BACKEND" with
+     | None -> Tlapm
+     | Some parser_str -> (
+         match String.lowercase_ascii parser_str with
+         | "sany" -> Sany
+         | "tlapm" -> Tlapm
+         | _ -> failwith ("TLAPM_PARSER_BACKEND: " ^ parser_str)))
+
+let module_jar_paths = ref []
+
 let noproving = ref false (* Don't send any obligation to the back-ends. *)
 
 let printallobs = ref false
@@ -80,7 +86,7 @@ let printallobs = ref false
    If the sites are not available, then we assume this file layout to locate
    the Isabelle installation.
     - bin/tlapm
-    - lib/tlapm/backends/Isabelle
+    - lib/tlapm/backends/Isabelle-install
   *)
 let isabelle_base_path =
   let rec find paths =
@@ -91,16 +97,13 @@ let isabelle_base_path =
       List.fold_left
         Filename.concat
         prefix
-        ["lib"; "tlapm"; "backends"; "Isabelle"]
+        ["lib"; "tlapm"; "backends"; "Isabelle-install"]
     | path :: other ->
-      let isabelle_base = Filename.concat path "Isabelle" in
+      let isabelle_base = Filename.concat path "Isabelle-install" in
       match Sys.file_exists isabelle_base with
       | true -> isabelle_base
       | false -> find other
   in find Setup_paths.Sites.backends
-
-let isabelle_tla_path =
-  List.fold_left Filename.concat isabelle_base_path ["src"; "TLA+"]
 
 
 type executable =
@@ -128,7 +131,7 @@ let get_exec err e =
      ignore (Sys.command stat);
      let check = sprintf "%s type %s >/tmp/check-%d-%d.txt" path_prefix exec tod r in
        *)
-     let check = sprintf "%s type %s >/dev/null" path_prefix exec in
+     let check = sprintf "%s type %s >/dev/null" path_prefix (Filename.quote exec) in
      (* eprintf "probing command: %s\n" check; *)
      begin match Sys.command check with
      | 0 ->
@@ -166,56 +169,66 @@ let make_exec cmd args version = ref (Unchecked (cmd, args, version))
 
 let isabelle_success_string = "((TLAPS SUCCESS))"
 
-let isabelle =
-  let cmd =
-    Printf.sprintf "isabelle process -e \"(use_thy \\\"$file\\\"; \
-                        writeln \\\"%s\\\");\" -d %s -l TLA+"
-                   isabelle_success_string
-                   isabelle_tla_path
+(* ML string literal for arbitrary bytes, as Poly/ML accepts only printable
+   ASCII in string literals. A port of Isabelle's ML_Syntax.print_string_bytes
+   (src/Pure/ML/ml_syntax.scala). *)
+let ml_string_bytes s =
+  let print_byte c =
+    match c with
+    | '"' -> "\\\""
+    | '\\' -> "\\\\"
+    | '\t' -> "\\t"
+    | '\n' -> "\\n"
+    | '\012' -> "\\f"
+    | '\r' -> "\\r"
+    | c when Char.code c < 32 -> sprintf "\\^%c" (Char.chr (Char.code c + 64))
+    | c when Char.code c < 127 -> String.make 1 c
+    | c -> sprintf "\\%d" (Char.code c)
   in
-  make_exec "isabelle" cmd "isabelle version"
-;;
+  "\"" ^ String.fold_right (fun c acc -> print_byte c ^ acc) s "" ^ "\""
 
-let set_fast_isabelle () =
-  if Sys.os_type <> "Cygwin" then
-    eprintf "Warning: --fast-isabelle is not available on this architecture \
-             (ignored)\n%!"
-  else begin try
-    let echos =
-      "echo \"$ISABELLE_HOME\"; echo \"$ML_HOME\"; echo \"$ISABELLE_OUTPUT\""
-    in
-    let pr_cmd =
-      sprintf "%s isabelle env sh -c %s" path_prefix (Filename.quote echos)
-    in
-    let ic = Unix.open_process_in pr_cmd in
-    let isabelle_home = input_line ic in
-    let ml_home = input_line ic in
-    let isabelle_output = input_line ic in
-    close_in ic;
-    let poly = Filename.concat ml_home "poly" in
-    let cmd =
-      Printf.sprintf "export ISABELLE_HOME='%s'; \
-                      export ML_HOME='%s'; \
-                      (echo 'PolyML.SaveState.loadState \"%s/TLA+\"; \
-                             (use_thy \"'\"$file\"'\"; writeln \"%s\");') | \
-                      %s"
-                     isabelle_home ml_home
-                     isabelle_output isabelle_success_string poly
-    in
-    isabelle := Unchecked (poly, cmd, "isabelle version");
-  with _ -> eprintf "Warning: error trying to set up fast-isabelle\n%!";
-  end
+(* tlapm talks to Isabelle by loading a prebuilt heap directly into Poly/ML
+   and evaluating ML, rather than going through the "isabelle process"
+   wrapper which would need the JVM/Scala/rest of the Isabelle distribution.
+   `Options` is a small heap/layer on top of the TLA+ heap containing
+   the system options that "isabelle process" would otherwise reload via the
+   JVM on every invocation.
+   Each child heap records the absolute path of its parent as it was at
+   build time, so `loadState` on the top heap breaks once the installation
+   is moved. `loadHierarchy` takes the whole chain explicitly instead
+   (this is also what Isabelle itself does). *)
+let isabelle =
+  let path sub = List.fold_left Filename.concat isabelle_base_path sub in
+  let poly = path ["poly"; "poly"] in
+  let ml_home = path ["poly"] in
+  let heaps =
+    ["Pure"; "TLA+"; "Options"]
+    |> List.map (fun h -> ml_string_bytes (path ["heaps"; h]))
+    |> String.concat ", "
+  in
+  let identifier_file = path ["etc"; "ISABELLE_IDENTIFIER"] in
+  let cmd =
+    Printf.sprintf
+      "export ISABELLE_HOME='%s'; \
+       export ML_HOME='%s'; \
+       '%s' --eval %s \
+            --eval \"(use_thy $file_ml; writeln \\\"%s\\\")\" </dev/null"
+      isabelle_base_path ml_home poly
+      (Filename.quote (sprintf "PolyML.SaveState.loadHierarchy [%s]" heaps))
+      isabelle_success_string
+  in
+  make_exec poly cmd (sprintf "cat '%s'" identifier_file)
 
 
 let zenon =
   make_exec "zenon" "zenon -p0 -x tla -oisar -max-time 1d \"$file\"" "zenon -v"
 
 
-let cvc4 =
+let cvc5 =
   if Sys.os_type = "Cygwin" then
-    make_exec "cvc4" "cvc4 --lang=smt2 \"$winfile\"" "cvc4 --version"
+    make_exec "cvc5" "cvc5 --lang smt2 \"$winfile\"" "cvc5 --version"
   else
-    make_exec "cvc4" "cvc4 --lang=smt2 \"$file\"" "cvc4 --version"
+    make_exec "cvc5" "cvc5 --lang smt2 \"$file\"" "cvc5 --version"
 
 
 let yices = make_exec "yices" "yices -tc \"$file\"" "yices --version"
@@ -345,7 +358,7 @@ let mk_meth name timeout =
   | "z3" ->
      let timeout = Option.default Method.default_smt2_timeout timeout in
      Method.Z33 (timeout, None)
-  | "cvc4" ->
+  | "cvc5" ->
      let timeout = Option.default Method.default_smt2_timeout timeout in
      Method.Cvc33 timeout
   | "yices" ->
@@ -380,7 +393,7 @@ let parse_default_methods s =
     printf "  force   -- Isabelle with \"force\" tactic\n";
     printf "  smt     -- Default SMT solver\n";
     printf "  z3      -- Z3\n";
-    printf "  cvc4    -- CVC4\n";
+    printf "  cvc5    -- cvc5\n";
     printf "  yices   -- Yices\n";
     printf "  verit   -- VeriT\n";
     printf "  spass   -- SPASS\n";
@@ -501,10 +514,14 @@ let has_explicit_target () =
   !tb_sl > 0 || !tb_el < max_int
 
 let solve_cmd cmd file =
+  let vars =
+    sprintf "file=%s; file_ml=%s;"
+      (Filename.quote file) (Filename.quote (ml_string_bytes file))
+  in
   if Sys.os_type = "Cygwin" then
-    sprintf "file=%s; winfile=\"`cygpath -a -w \"%s\"`\"; %s" file file (get_exec Format.err_formatter cmd)
+    sprintf "%s winfile=\"`cygpath -a -w \"$file\"`\"; %s" vars (get_exec Format.err_formatter cmd)
   else
-    sprintf "file=%s; %s" file (get_exec Format.err_formatter cmd)
+    sprintf "%s %s" vars (get_exec Format.err_formatter cmd)
 
 
 let external_tool_config (err : Format.formatter) force (name, tool) =
@@ -549,7 +566,7 @@ let configuration err toolbox force =
     @ List.flatten (List.map (external_tool_config err force)
                              [("Isabelle", isabelle);
                               ("zenon", zenon);
-                              ("CVC4", cvc4);
+                              ("cvc5", cvc5);
                               ("Yices", yices);
                               ("Z3", z3);
                               ("VeriT", verit);

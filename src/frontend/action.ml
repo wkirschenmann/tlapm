@@ -135,7 +135,7 @@ let coalesce_non_leibniz ob = ob
 let prime_commuter =
   let prime e = Apply (Internal Builtin.Prime @@ e, [e]) @@ e in
   object (self)
-    inherit [unit] Expr.Visit.map_visible_hyp as super
+    inherit [int] Expr.Visit.map_visible_hyp as super
 (*    method expr scx e =
       (* all constant expression cancel the modality *)
       if (Expr.Constness.is_const e) then e
@@ -149,63 +149,73 @@ let prime_commuter =
       (* for the rest, we just commute the prime one step down the structure of
        * the expression *)
       | _ -> super#expr scx e*)
-    method expr scx e = match e.core with
-         | Ix n -> begin
-             match (get_val_from_id (snd scx) n).core with
-             | Fresh (_, _, Constant, _) -> e
-             | Defn ({core = Operator (_,op)}, _, _, _) when
-             ((Expr.Levels.get_level op) = 0) -> e
-             | _ -> prime e
-           end
-         | Apply ({core=Internal ENABLED; _}, _)
-         | Opaque _ | Sequent _ | Let _ ->
-            prime e
-         | Apply ({core=Internal
-                (UNCHANGED | Cdot |
-                 Leadsto | Actplus | Box _ | Diamond); _}, _)
-         | Tquant _ | Sub _ | Tsub _ | Fair _ ->
-            assert false
-         | _ -> super#expr scx e
+    method expr ((base_depth, cx) as scx) e =
+      match e.core with
+       | Ix n -> begin
+           let bound_here = n <= Deque.size cx - base_depth in
+           match (get_val_from_id cx n).core with
+           | Fresh (_, _, Constant, _) -> e
+           | Fresh (_, _, Unknown, _) when bound_here -> e
+           | Defn ({core = Operator (_,op)}, _, _, _) when
+           ((Expr.Levels.get_level op) = 0) -> e
+           | _ -> prime e
+         end
+       | Apply ({core=Internal ENABLED; _}, _)
+       | Opaque _ | Sequent _ | Let _ ->
+          prime e
+       | Apply ({core=Internal
+              (UNCHANGED | Cdot |
+               Leadsto | Actplus | Box _ | Diamond); _}, _)
+       | Tquant _ | Sub _ | Tsub _ | Fair _ ->
+          assert false
+       | _ -> super#expr scx e
   end
 
 (* Box commuter:
-  * Box should be computed over /\ and the two foralls
+  * Box commutes with conjunctions and universal quantifiers with constant-level domains
   * Box should be cancelled over constant expressions
   * *)
 let box_commuter =
   let box e = Apply (Internal (Builtin.Box true) @@ e, [e]) @@ e in
   object (self)
-    inherit [unit] Expr.Visit.map_visible_hyp as super
+    inherit [int] Expr.Visit.map_visible_hyp as super
     method expr scx e =
       (* all constant expression cancel the modality *)
       if ((Expr.Levels.get_level e) = 0) then e
       else match e.core with
       (* Conjunctions *)
       | Apply ({core = Internal Builtin.Conj}, _)
-      (* Universal quantifiers *)
-      | Quant (Forall, _,_)
       | Tquant (Forall, _,_) ->
+          super#expr scx e
+      (* The generic visitor also visits domains. Keep the whole quantifier
+         boxed if a domain is not constant-level, rather than applying [] to it. *)
+      | Quant (Forall, bounds, _) when List.for_all (function
+          | _, _, Domain dom -> Expr.Levels.get_level dom = 0
+          | _, _, (No_domain | Ditto) -> true) bounds ->
           super#expr scx e
       | _ -> box e
   end
 
 (* Diamond commuter:
-  * Dia should be computed over \/ and the two exists
+  * Diamond commutes with disjunctions and existential quantifiers with constant-level domains
   * Dia should be cancelled over constant expressions
   * *)
 let dia_commuter =
   let dia e = Apply (Internal Builtin.Diamond @@ e, [e]) @@ e in
   object (self)
-    inherit [unit] Expr.Visit.map_visible_hyp as super
+    inherit [int] Expr.Visit.map_visible_hyp as super
     method expr scx e =
       (* all constant expression cancel the modality *)
       if ((Expr.Levels.get_level e) = 0) then e
       else match e.core with
       (* Disjunctions *)
       | Apply ({core = Internal Builtin.Disj}, _)
-      (* Existential quantifiers *)
-      | Quant (Exists, _,_)
       | Tquant (Exists, _,_) ->
+          super#expr scx e
+      (* As with [], only descend when all domains are constant-level. *)
+      | Quant (Exists, bounds, _) when List.for_all (function
+          | _, _, Domain dom -> Expr.Levels.get_level dom = 0
+          | _, _, (No_domain | Ditto) -> true) bounds ->
           super#expr scx e
       | _ -> dia e
   end
@@ -230,64 +240,14 @@ let mymap =
 (* END of aux functions section *)
 
 
-(* Probe (TLAPM_ACTION_TIMES): which of the five passes costs. The frontend
-   normalises every obligation sent to a first-order backend, and three of its
-   passes exist for the temporal fragment; a specification without primes or
-   modal operators pays for them all the same. Inert without the variable. *)
-let act_on = lazy (Sys.getenv_opt "TLAPM_ACTION_TIMES" <> None)
-let act_t = Array.make 5 0.0
-let act_n = ref 0
-let () = at_exit begin fun () ->
-  if Lazy.force act_on && !act_n > 0 then begin
-    let names = [| "compute_level"; "compute_subst"; "expand_prime_defs";
-                   "symbol_commute"; "coalesce_modal" |] in
-    Array.iteri (fun i t ->
-      Printf.eprintf "[ACTION_TIMES] %-18s %8.3f s\n%!" names.(i) t) act_t ;
-    Printf.eprintf "[ACTION_TIMES] obligations=%d\n%!" !act_n
-  end
-end
-let act i f x =
-  if Lazy.force act_on then begin
-    let t0 = Unix.gettimeofday () in
-    let y = f x in
-    act_t.(i) <- act_t.(i) +. (Unix.gettimeofday () -. t0) ;
-    y
-  end else f x
-
-(* Experiment (TLAPM_LEVELSKIP=1): two of the passes rewrite the action and
-   temporal fragment only -- [A]_v, <<A>>_v and UNCHANGED are expanded by
-   [expand_prime_defs], and [symbol_commute] pushes primes, [], <> down to
-   the variables.  An obligation whose TLA+ level is at most 1 (constant or
-   state) contains none of those by definition, so both passes traverse it
-   and rewrite nothing.  The level is already computed by the first pass.
-
-   [coalesce_modal] is NOT skipped: it also renames declared operators after
-   their kind and locus, which every obligation undergoes. *)
-let levelskip = lazy (Sys.getenv_opt "TLAPM_LEVELSKIP" <> None)
-let act_skipped = ref 0
-let () = at_exit begin fun () ->
-  if Lazy.force act_on && !act_n > 0 then
-    Printf.eprintf "[ACTION_TIMES] level<=1 obligations=%d of %d\n%!"
-      !act_skipped !act_n
-end
-
 let process_eob ob =
   let cx = Deque.empty in
   let scx = ((), cx) in
-  if Lazy.force act_on then incr act_n ;
-  let ob = act 0 (Expr.Levels.compute_level cx) ob in
-  let low = Expr.Levels.has_level ob && Expr.Levels.get_level ob <= 1 in
-  if low && Lazy.force act_on then incr act_skipped ;
-  let ob = act 1 (Expr.SubstOp.compute_subst cx) ob in
-  let skip = low && Lazy.force levelskip in
-  let ob = if skip then ob else act 2 (expand_prime_defs scx) ob in
-  let ob =
-    if skip then ob
-    else
-      (* every symbol of [mymap] -- prime, [], <> -- is of level at least 2 *)
-      let low e = Expr.Levels.has_level e && Expr.Levels.get_level e <= 1 in
-      act 3 (symbol_commute ~skip:low mymap) ob in
-  let ob = act 4 (coalesce_modal cx) ob in
+  let ob = Expr.Levels.compute_level cx ob in
+  let ob = Expr.SubstOp.compute_subst cx ob in
+  let ob = expand_prime_defs scx ob in
+  let ob = symbol_commute mymap ob in
+  let ob = coalesce_modal cx ob in
   ob
 
 let process_obligation ob =

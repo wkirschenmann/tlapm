@@ -26,6 +26,12 @@ let shorter_string_to_hex s =
     String.sub (string_to_hex s) 0 5
 
 
+let string_to_base32 s =
+    (* Unpadded RFC 4648 base32 preserves all 128 MD5 bits in 26 characters.
+       With the "h" prefix, the name fits LS4's 31-character limit. *)
+    Base32.encode_string ~pad:false (Digest.string s)
+
+
 (* to fix it to use Ix instead of variable names *)
 let crypthash scx cx e =
     let s =
@@ -35,7 +41,7 @@ let crypthash scx cx e =
         Format.pp_print_flush fmt () ;
         Buffer.contents b
     in
-    "h" ^ shorter_string_to_hex s
+    "h" ^ string_to_base32 s
 
 (* for using it with PLTL it is enough to have a trivial coalescing returning a
  * unique constant depending on all symbols in it, TODO make a smarter (according
@@ -194,13 +200,34 @@ let vars_visitor = object (self: 'self)
     (* A visitor for accumulating free variables and free constants. *)
     inherit [int] Expr.Visit.iter_visible_hyp as super
 
-    val mutable vars = ref IxSet.empty
+    (* The free variables, in reverse order of first occurrence, and the
+    set of them.
+
+    Local fix for https://github.com/tlaplus/tlapm/issues/376, until
+    upstream fixes it: a coalesced formula is
+    named by the hash of its text, so its arguments must be listed in an
+    order that the text determines.  Ordering them by De Bruijn index,
+    i.e. by declaration order, let two occurrences of the same symbol
+    give different roles to the same argument position: with
+    `L == ASSUME NEW a, NEW b, a = 1, b = 2 PROVE <>(v = <<a, b>>)`, the
+    false `ASSUME NEW b, NEW a, b = 1, a = 2 PROVE <>(v = <<a, b>>)` was
+    proved `BY L`.  Here the arguments follow the order of first
+    occurrence in the formula.  If upstream fixes it differently, its fix
+    takes precedence: drop this change and take theirs. *)
+    val mutable vars = ref []
+    val mutable var_set = ref IxSet.empty
 
     method compute cx e =
-        let vars = ref IxSet.empty in
+        (* Empty the instance variable `vars` of `vars_visitor`, declared
+        above, so that it collects only what the method `expr` adds to it
+        while traversing `e`.  The values it holds come from the previous
+        call of `compute`, which already returned them as a list, so they
+        can be discarded. *)
+        vars := [];
+        var_set := IxSet.empty;
         let max_bound_idx = 0 in
         self#expr (max_bound_idx, cx) e;
-        IxSet.elements !vars
+        List.rev !vars
 
     method expr ((max_bound_idx, cx) as scx) e =
         match e.core with
@@ -212,7 +239,11 @@ let vars_visitor = object (self: 'self)
                 if (n > max_bound_idx) then
                     begin
                     let m = n - max_bound_idx in
-                    vars := IxSet.add (Ix m @@ e) !vars
+                    let x = Ix m @@ e in
+                    if not (IxSet.mem x !var_set) then begin
+                        var_set := IxSet.add x !var_set;
+                        vars := x :: !vars
+                    end
                     end
             | Defn ({core = Operator (_, expr)}, _, Visible, _)
                 when
@@ -325,7 +356,43 @@ let coalesce_modal_visitor = object (self)
             begin
             let vars = compute_vars cx e in
             let op = coalesce cx e in
+            (* Local fix, until upstream fixes it (see
+               doc/upstream-issues/issue-arity.md).  The same text can be
+               coalesced with a different number of arguments in two places
+               of one obligation, because hidden definitions are not passed
+               as arguments; one symbol then has two arities and Zenon
+               crashes.  Put the arity in the name.  If upstream fixes this
+               differently, its fix takes precedence: drop this change and
+               take theirs. *)
+            let op = match op.core with
+                | Opaque h when vars <> [] ->
+                    Opaque (h ^ "_" ^ string_of_int (List.length vars)) @@ op
+                | _ -> op in
             match vars with
+            | [] -> op
+            | _ -> Apply (op, vars) @@ e
+            end
+        | Apply ({core = Ix _}, args) when List.exists
+                (fun a -> match a.core with
+                    | Lambda _ ->
+                        let a = Expr.Levels.compute_level cx a in
+                        Expr.Levels.get_level a > 0
+                    | _ -> false) args ->
+            (* Local fix, until upstream fixes it: an operator argument of
+            non-constant level must not reach the backends as a term,
+            because a fact about a constant operator parameter
+            (`NEW F(_)`) could be instantiated with it.  With
+            `ApX == ASSUME NEW F(_) PROVE Ap(F, x) <=> F(x)` and
+            `Ap(LAMBDA y : [](x = y), x)`, the instance
+            `F := LAMBDA y : [](x = y)` turns `[](x = x)` into a statement
+            about the current value of `x`, and false theorems such as
+            `ASSUME x = 1, z = 1 PROVE Ap(LAMBDA y : [](x = y), z)` were
+            proved.  Coalesce the whole application instead.  If upstream
+            fixes this differently, its fix takes precedence: drop this
+            change and take theirs. *)
+            let vars = compute_vars cx e in
+            let op = coalesce cx e in
+            begin match vars with
             | [] -> op
             | _ -> Apply (op, vars) @@ e
             end
@@ -363,7 +430,8 @@ let coalesce_modal_visitor = object (self)
                 | _ ->
                     let expr = noprops (Internal TRUE) in
                     let op_ = (Operator (coalesced_op, expr)) @@ index in
-                    coalesce_operator cx op_ args
+                    Apply (coalesce_operator cx op_ args,
+                        List.map (self#expr scx) args) @@ e
                 end
             | FreshTuply _
             | Fact _ ->

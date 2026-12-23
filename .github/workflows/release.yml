@@ -59,15 +59,17 @@ jobs:
         needs: [release]
         runs-on: ${{ matrix.os }}
         strategy:
+            fail-fast: false
             matrix:
                 os:
                   - macos-13
-                  - ubuntu-latest
+                  - ubuntu-24.04
+                  - ubuntu-24.04-arm
                 ocaml-compiler:
-                  - '5.1.0'
+                  - '5.5.2'
         steps:
             - name: Install deps (ubuntu)
-              if: matrix.os == 'ubuntu-latest'
+              if: runner.os == 'Linux'
               run: |
                 sudo apt-get update
                 sudo apt-get install --yes time
@@ -89,14 +91,15 @@ jobs:
                 TAG_REF_NAME: ${{ github.ref }}
                 REPOSITORY_NAME: ${{ github.repository }}
             - uses: actions/checkout@v2
-            - uses: ocaml/setup-ocaml@v2
+            - uses: ocaml/setup-ocaml@v3
               with:
                 ocaml-compiler: ${{ matrix.ocaml-compiler }}
+                opam-disable-sandboxing: true
             - uses: actions/cache@v4
               id: cache
               with:
                 path: _build_cache
-                key: ${{ runner.os }}_build_cache
+                key: ${{ runner.os }}-${{ runner.arch }}_build_cache
             - name: Install optional dependencies
               if: startsWith(matrix.ocaml-compiler, '5.')
               run: |

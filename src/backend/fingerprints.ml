@@ -10,32 +10,21 @@ open Ext
 open Proof.T
 
 
-(* Name-erasing mode (probe, see [Fp_classes]): with this set, the
-   declaration of an unbounded [Fresh] contributes its kind and shape
-   instead of its literal name, which makes the digest invariant under
-   renaming a declared constant.  A global ref rather than a parameter
-   threaded through every function: the digest walk is single-threaded
-   and re-entrant only through [fp_sequent], and this keeps the probe's
-   diff to the two places that matter.  Never set during a normal run —
-   [fingerprint] below is unchanged. *)
-let anon_names = ref false
-
 type ident =
   | No
   | Identvari of int
   | Identhypi of int
   | Identvar of string
   | Identhyp of string * string
-  | IdentBPragma
-
+  | IdentBPragma of string
 
 (************************)
 (***** Stack module ******)
 (************************)
 
 module Stack : sig
-  type 'a t = private { mutable stack : 'a array; mutable length : int }
-  val create : int -> 'a -> 'a t
+  type 'a t = private { mutable stack : 'a array; mutable length : int ; ignore_levels : bool }
+  val create : int -> 'a -> bool -> 'a t
   val get : 'a t -> int -> 'a
   val set : 'a t -> int -> 'a -> unit
   val push : 'a t -> 'a -> unit
@@ -44,12 +33,13 @@ module Stack : sig
 end = struct
 
   type 'a t =  { mutable stack : 'a array ;
-                 mutable length : int }
+                 mutable length : int ;
+                 ignore_levels : bool }
 
 
-  let create n a = {stack = (Array.make n a); length = 0}
+  let create n a il = {stack = (Array.make n a); length = 0; ignore_levels = il}
 
-  let copy h = let cp = Array.copy h.stack in {stack=cp; length = h.length}
+  let copy h = let cp = Array.copy h.stack in {stack=cp; length = h.length; ignore_levels = h.ignore_levels}
 
   let get h i = Array.get h.stack (h.length -i)
 
@@ -96,7 +86,7 @@ let print_stack h =
     | Identhypi i -> Printf.sprintf " @%d@ Identhypi [%d]" (l-n) i
     | Identhyp (kind, s) -> Printf.sprintf " @%d@ Identhyp [%s,%s]" (l-n) kind s
     | Identvar s -> Printf.sprintf " @%d@ Identvar [%s]" (l-n) s
-    | IdentBPragma -> "Identpragma"
+    | IdentBPragma s -> Printf.sprintf "Identpragma [%s]" s
     | No -> Printf.sprintf " @%d@ [NO]" (l-n) end in
     Array.iteri (fun i (v,r) -> Printf.printf "%s (%s);" (to_st v i) (string_of_bool !r)) h.Stack.stack;
     Printf.printf "\n%!"
@@ -260,7 +250,7 @@ let rec fp_expr counthyp countvar stack buf e =
            incr countvar
        | Identhypi i -> bprintf buf "$HYP(%d)" i
        | Identvari i -> bprintf buf "$PRM(%d)" i
-       | IdentBPragma -> ()
+       | IdentBPragma s -> bprintf buf "$BPragma(%s)" s
        end
     | Opaque s -> Buffer.add_string buf s
     | Internal bin -> fp_bin buf bin
@@ -286,7 +276,7 @@ let rec fp_expr counthyp countvar stack buf e =
             | Ix n ->
                 begin
                   match Stack.get stack n with
-                    | IdentBPragma,_ -> ()
+                    | IdentBPragma s, _ -> bprintf buf "$BPragma(%s)" s
                     | _ -> bprintf buf "$OpApp(%a;%a)" fps o (list fps) es
                 end
             |  _ ->  bprintf buf "$OpApp(%a;%a)" fps o (list fps) es
@@ -430,7 +420,7 @@ and fp_sequent stack buf sq =
         bprintf buf "$Goal(%a)" (fp_expr counthyp countvar stack) sq.active
     | Some (h, cx) ->
          match h.core with
-          | Fresh (hint, shp, kind, Unbounded)
+          | Fresh (hint, _, kind, Unbounded)
           ->
               let kind_str = match kind with
                 | Constant -> "CONSTANT"
@@ -442,13 +432,7 @@ and fp_sequent stack buf sq =
               spin stack cx;
               let (v, r) = Stack.pop stack in
               if !r then
-                if !anon_names then
-                  bprintf buf "%s/%s" kind_str
-                    (match shp with
-                     | Shape_expr -> "e"
-                     | Shape_op n -> string_of_int n)
-                else
-                  bprintf buf "%s" (kind_str ^ hint.core)
+                bprintf buf "%s" (kind_str ^ hint.core)
           | Fresh (hint, _, _, Bounded (_, Hidden))
           | Defn ({core = Recursive (hint, _)}, _, _, _)
           ->  Stack.push stack (Identhyp ("CON", hint.core), ref false);
@@ -465,9 +449,9 @@ and fp_sequent stack buf sq =
              if !r then
                bprintf buf "$Def(%d,%d)"
                        (match v with Identhypi i -> i | _ -> assert false)
-                       (if Expr.Constness.is_const e then 0 else 3)
-          | Defn ({core = Bpragma _}, _, Hidden, _) ->
-             Stack.push stack (IdentBPragma, ref false);
+                       (if stack.ignore_levels then -1 else Expr.Levels.get_level e)
+          | Defn ({core = Bpragma (nm, _, _)}, _, Hidden, _) ->
+             Stack.push stack (IdentBPragma nm.core, ref false);
              spin stack cx;
              ignore (Stack.pop stack)
           | Defn ({core = Instance _}, _, Hidden, _) -> assert false
@@ -502,8 +486,8 @@ and fp_sequent stack buf sq =
                   bprintf buf "$Def(%d;%a)"
                           (match v with Identhypi i -> i | _ -> assert false)
                           (fp_expr counthyp countvar stack) e
-          | Defn ({core = Bpragma _}, _, Visible, _) ->
-             Stack.push stack (IdentBPragma, ref false);
+          | Defn ({core = Bpragma (nm, _, _)}, _, Visible, _) ->
+             Stack.push stack (IdentBPragma nm.core, ref false);
              spin stack cx;
              ignore (Stack.pop stack)
           | Defn ({core = Instance _}, _, Visible, _) -> assert false
@@ -590,27 +574,26 @@ let print_fp sq buf =
     Buffer.output_buffer stdout buf;
     print_string "\nEnd of string used to create fingerprint\n\n"
 
-let fp_sequent sq =
+let fp_sequent sq ignore_levels =
   let buf = Buffer.create 17 in
-  fp_sequent (Stack.create 5 (No, ref false)) buf sq ;
+  fp_sequent (Stack.create 5 (No, ref false) ignore_levels) buf sq ;
   (* print_fp sq buf; *)
   buf
 
 
-let fingerprint ob =
- to_string (fp_sequent ob.Proof.T.obl.core)
-
-(* The same digest with declared names erased (probe only).  Two
-   obligations sharing it are the same sequent up to renaming declared
-   constants — provided everything the provers receive is hashed, which
-   holds of a *shipped* obligation (hidden definitions, whose bodies
-   this digest does not hash, are pruned before shipping). *)
-let fingerprint_anon ob =
-  anon_names := true ;
-  let r = try to_string (fp_sequent ob.Proof.T.obl.core)
-          with e -> anon_names := false ; raise e in
-  anon_names := false ;
-  r
+let fingerprint ?(ignore_levels=false) ob =
+    let enabledrules = if Expr.T.has_enabledaxioms ob.obl then
+        begin if Expr.T.get_enabledaxioms ob.obl then
+            ";Level<=1"
+        else
+            ";Level>1"
+        end
+    else "" in
+    let buf = fp_sequent ob.Proof.T.obl.core ignore_levels in
+    bprintf buf "%s" enabledrules;
+    if ignore_levels then bprintf buf ";IgnoreLevels";
+    (* Buffer.output_buffer stdout buf; *)
+    to_string buf
 
 (* adds its fingerprint to an obligation *)
 let write_fingerprint ob =

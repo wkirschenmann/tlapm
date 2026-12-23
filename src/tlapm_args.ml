@@ -15,6 +15,8 @@ let set_debug_flags flgs =
   let f flg =
     match flg.[0] with
     | '-' -> rm_debug_flag (String.sub flg 1 (String.length flg - 1))
+    | _ when flg = "oldsmt" ->
+        raise (Arg.Bad "--debug oldsmt: the old SMT encoding has been removed")
     | _ -> add_debug_flag flg
   in
   List.iter f flgs
@@ -45,22 +47,18 @@ let set_target_line s =
         tb_el := s
     end
 
-let set_chunks n =
-  if n < 1 then raise (Arg.Bad "--chunks requires a positive argument") ;
-  chunks := n
-
-let set_spawn n =
-  if n < 1 then raise (Arg.Bad "--spawn requires a positive argument") ;
-  spawn := n
-
-let chunk_lo = ref 0
-let set_chunk_lo n = chunk_lo := n
-let set_chunk_hi n = chunk_lines := Some (!chunk_lo, n)
-
 let set_default_method meth =
   try set_default_method meth
   with Failure msg -> raise (Arg.Bad ("--method: " ^ msg))
 
+let set_parser_backend parser_str =
+  match String.lowercase_ascii parser_str with
+  | "sany" -> Params.parser_backend := Sany
+  | "tlapm" -> Params.parser_backend := Tlapm
+  | _ -> raise (Arg.Bad ("--parser: " ^ parser_str))
+
+let add_module_jar_path jar_path =
+  Params.module_jar_paths := jar_path :: !Params.module_jar_paths
 
 let parse_args executable_name args opts mods usage_fmt err terminate =
   try
@@ -186,10 +184,9 @@ let init ?(out=Format.std_formatter) ?(err=Format.err_formatter) ?(terminate=exi
                 "<solver> set SMT solver to <solver>";
     "--smt-logic", Arg.String set_smt_logic,
                 "<logic> set SMT logic to <logic>";
-    "--fast-isabelle", Arg.Unit Params.set_fast_isabelle,
-                       " (Windows-only) Launch Isabelle with fast shortcut";
     "--stretch", Arg.Set_float Params.timeout_stretch,
               "<f> multiply all timeouts by <f>";
+    deprecated "--fast-isabelle" 0;
     blank;
     title "(advanced options)" ;
     blank;
@@ -215,18 +212,12 @@ let init ?(out=Format.std_formatter) ?(err=Format.err_formatter) ?(terminate=exi
     "--prefer-stdlib", Arg.Set prefer_stdlib, " \
         prefer built-in standard modules if the module search path \
         contains files with the same names as modules in stdlib.";
-    "--chunks", Arg.Int set_chunks,
-               "<int> split the input into <int> contiguous line ranges \
-                and prove them in separate processes (preparation is \
-                single-threaded and dominates a run, so this is where \
-                the parallelism is)" ;
-    "--spawn", Arg.Int set_spawn,
-              "<int> run at most <int> chunk processes at a time \
-               (default: number of cores). Use more chunks than \
-               processes to balance the load." ;
-    "--chunk-lines", (Arg.Tuple [Arg.Int set_chunk_lo; Arg.Int set_chunk_hi]),
-                     "<int><int> prove only the module units starting in \
-                      this line range (set by --chunks in the children)" ;
+    "--parser", Arg.String set_parser_backend, " \
+        Set parser backend to use: TLAPM (default) or SANY.";
+    "--module-jar", Arg.String add_module_jar_path, " \
+        Add a path to a .jar file containing additional TLA+ modules, such
+        as the community modules. Multiple .jar files can be added by using
+        this option multiple times.";
     "--noproving", Arg.Set noproving,
                    " do not prove, report fingerprinted results only";
     blank;
@@ -242,6 +233,9 @@ let init ?(out=Format.std_formatter) ?(err=Format.err_formatter) ?(terminate=exi
         using the newly computed fingerprints and results";
     "--nofpl", (Arg.Tuple [Arg.Int set_nofp_start;Arg.Int set_nofp_end]),
                "<int><int> disable fingerprint use between given lines";
+    "--noprune", Arg.Clear Params.prune_hidden,
+                 " send the hidden definitions and facts that an obligation \
+                   does not reference to the backends (not pruned)";
     "--cleanfp", Arg.Set Params.cleanfp,
                  " erase fingerprint file before starting";
     blank;

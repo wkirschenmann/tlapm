@@ -48,6 +48,8 @@ and isa_method = lazy begin
              isa_autouse;
              isa_lambdify;
              isa_enabledaxioms;
+             isa_enabledrewrites;
+             isa_enabledrules;
              isa_levelcomparison;
              isa_trivial;
            ]
@@ -103,7 +105,7 @@ and isa_smt3 = ident "smt3" <!> Smt3 (default_smt2_timeout, None)
 
 and isa_z33 = ident "z33" <!> Z33 (default_smt2_timeout, None)
 
-and isa_cvc33 = ident "cvc33" <!> Cvc33 default_smt2_timeout
+and isa_cvc33 = (ident "cvc33" <|> ident "cvc5") <!> Cvc33 default_smt2_timeout
 
 and isa_yices3 = ident "yices3" <!> Yices3 default_smt2_timeout
 
@@ -124,6 +126,10 @@ and isa_autouse = ident "autouse" <!> AutoUSE
 and isa_lambdify = ident "lambdify" <!> Lambdify
 
 and isa_enabledaxioms = ident "enabledaxioms" <!> ENABLEDaxioms
+
+and isa_enabledrewrites = ident "enabledrewrites" <!> ENABLEDrewrites
+
+and isa_enabledrules = ident "enabledrules" <!> ENABLEDrules
 
 and isa_levelcomparison = ident "levelcomparison" <!> LevelComparison
 

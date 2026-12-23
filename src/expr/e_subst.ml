@@ -15,25 +15,44 @@ type sub =
   | Cons of expr * sub
   | Compose of sub * sub
   | Bump of int * sub
-  | Memo of (int, expr_) Hashtbl.t * sub
-  (* [Memo (tbl, s)] behaves exactly like [s], caching the result core of
-     each index lookup in [tbl].  Index resolution ([app_ix]) walks the
-     [Cons]/[Bump] spine linearly, so applying a deep substitution — e.g.
-     the single-pass expansion substitution, one [Cons] per inlined
-     definition — costs O(spine) per variable occurrence.  A memoized
-     wrapper makes each distinct index resolve once per substitution
-     VALUE; since prefix caches share substitution values across
-     obligations, the table warms once for a whole run.  Purely an
-     evaluation cache: [Memo (tbl, s)] and [s] denote the same
-     substitution. *)
+  | Table of table * int
+
+(* A [Table (t, m)] stands for the substitution that the single-pass
+   [Backend.Prep.expand_defs] builds over the first [m] hypotheses of a
+   context: starting from the identity, each hypothesis [p] either is
+   inlined ([t.inl.(p) = Some e]: [scons e]) or is kept ([None]: [bump]),
+   the first inlining starting from [shift 0].  [t.kept.(p)] is the
+   number of kept hypotheses among the first [p].  [app_ix] then finds
+   the image of an index in constant time, instead of walking one
+   [Cons] or [Bump] layer per hypothesis (see the [Table] case of [go]
+   for the equivalence).  The arrays are only ever written past the
+   positions that existing [Table] values read, so these values stay
+   valid. *)
+and table = {
+  mutable kept : int array;
+  mutable inl : expr option array;
+}
+
+let table_create () = { kept = Array.make 1 0 ; inl = [||] }
+
+let table_set t p e =
+  let cap = Array.length t.inl in
+  if p >= cap then begin
+    let ncap = max 64 (max (p + 1) (2 * cap)) in
+    let kept = Array.make (ncap + 1) 0 and inl = Array.make ncap None in
+    Array.blit t.kept 0 kept 0 (Array.length t.kept);
+    Array.blit t.inl 0 inl 0 cap;
+    t.kept <- kept; t.inl <- inl
+  end;
+  t.inl.(p) <- e;
+  t.kept.(p + 1) <- t.kept.(p) + (match e with None -> 1 | Some _ -> 0)
+
+let table_sub t m = Table (t, m)
 
 let shift n = Shift n
 let scons e s = Cons (e, s)
 let ssnoc s e = Cons (e, s)
 let compose s t = Compose (s, t)
-let memo = function
-  | (Memo _ | Shift _) as s -> s
-  | s -> Memo (Hashtbl.create 16, s)
 
 let bumpn n = function
   | Bump (k, s) -> Bump (k + n, s)
@@ -41,40 +60,13 @@ let bumpn n = function
 
 let bump s = bumpn 1 s
 
-(* [map_share f l] is [List.map f l], returning the list ITSELF when [f]
-   left every element physically unchanged.  Substitution is the identity on
-   most of what it traverses -- a hypothesis that refers to nothing the
-   substitution touches comes back equal to itself -- and rebuilding it
-   allocates a fresh tree that no longer compares physically equal to the
-   one the preparation caches recorded for the previous obligation. *)
-let rec map_share f = function
-  | [] -> []
-  | (x :: xs) as l ->
-      let x' = f x in
-      let xs' = map_share f xs in
-      if x' == x && xs' == xs then l else x' :: xs'
-
 let rec app_expr s oe = match oe.core with
   | ( Internal _ | Opaque _ | String _ | Num _ | At _ ) ->
       oe
   | Ix n ->
-      (* [app_ix] answers [Ix n] itself under a shift of zero and inside a
-         run of bumps; skip the two allocations that would rebuild it. *)
-      begin match s with
-        | Shift 0 -> oe
-        | Bump (k, _) when n <= k -> oe
-        | _ -> app_ix s (n @@ oe)
-      end
+      app_ix s (n @@ oe)
   | Apply (op, fs) ->
-      let op' = app_expr s op in
-      let fs' = app_exprs s fs in
-      (* [normalize] rewrites an application whose operator is a [Lambda]
-         (beta) or an [Apply] (flattening), and one with no argument; the
-         node can only be kept when it is none of those. *)
-      if op' == op && fs' == fs && fs != []
-         && (match op.core with Lambda _ | Apply _ -> false | _ -> true)
-      then oe
-      else normalize op' fs' @@ oe
+      normalize (app_expr s op) (app_exprs s fs) @@ oe
   | Bang (e, sels) ->
       Bang (app_expr s e, List.map (app_sel s) sels) @@ oe
   | Lambda (vs, e) ->
@@ -83,21 +75,16 @@ let rec app_expr s oe = match oe.core with
       let (s, ds) = app_defns s ds in
       Let (ds, app_expr s e) @@ oe
   | Sequent sq ->
-      let sq' = app_sequent s sq in
-      if sq'.context == sq.context && sq'.active == sq.active then oe
-      else Sequent sq' @@ oe
+      Sequent (app_sequent s sq) @@ oe
   | With (e, meth) ->
       With (app_expr s e, meth) @@ oe
   | If (e, f, g) ->
-      let e' = app_expr s e and f' = app_expr s f and g' = app_expr s g in
-      if e' == e && f' == f && g' == g then oe else If (e', f', g') @@ oe
+      If (app_expr s e, app_expr s f, app_expr s g) @@ oe
   | List (q, es) ->
-      let es' = app_exprs s es in
-      if es' == es then oe else List (q, es') @@ oe
-  | Quant (q, bs0, e) ->
-      let (s, bs) = app_bounds s bs0 in
-      let e' = app_expr s e in
-      if bs == bs0 && e' == e then oe else Quant (q, bs, e') @@ oe
+      List (q, app_exprs s es) @@ oe
+  | Quant (q, bs, e) ->
+      let (s, bs) = app_bounds s bs in
+      Quant (q, bs, app_expr s e) @@ oe
   | Tquant (q, vs, e) ->
       Tquant (q, vs, app_expr (bumpn (List.length vs) s) e) @@ oe
   | Choose (v, optdom, e) ->
@@ -109,23 +96,18 @@ let rec app_expr s oe = match oe.core with
       let (s, bs) = app_bounds s bs in
       SetOf (app_expr s e, bs) @@ oe
   | SetEnum es ->
-      let es' = app_exprs s es in
-      if es' == es then oe else SetEnum es' @@ oe
+      SetEnum (app_exprs s es) @@ oe
   | Arrow (a, b) ->
-      let a' = app_expr s a and b' = app_expr s b in
-      if a' == a && b' == b then oe else Arrow (a', b') @@ oe
+      Arrow (app_expr s a, app_expr s b) @@ oe
   | Fcn (bs, e) ->
       let (s, bs) = app_bounds s bs in
       Fcn (bs, app_expr s e) @@ oe
   | FcnApp (f, es) ->
-      let f' = app_expr s f and es' = app_exprs s es in
-      if f' == f && es' == es then oe else FcnApp (f', es') @@ oe
+      FcnApp (app_expr s f, app_exprs s es) @@ oe
   | Product es ->
-      let es' = app_exprs s es in
-      if es' == es then oe else Product es' @@ oe
+      Product (app_exprs s es) @@ oe
   | Tuple es ->
-      let es' = app_exprs s es in
-      if es' == es then oe else Tuple es' @@ oe
+      Tuple (app_exprs s es) @@ oe
   | Rect fs ->
       Rect (List.map (fun (v, e) -> (v, app_expr s e)) fs) @@ oe
   | Record fs ->
@@ -133,8 +115,7 @@ let rec app_expr s oe = match oe.core with
   | Except (e, xs) ->
       Except (app_expr s e, app_xs s xs) @@ oe
   | Dot (e, f) ->
-      let e' = app_expr s e in
-      if e' == e then oe else Dot (e', f) @@ oe
+      Dot (app_expr s e, f) @@ oe
   | Sub (m, e, f) ->
       Sub (m, app_expr s e, app_expr s f) @@ oe
   | Tsub (m, e, f) ->
@@ -144,9 +125,7 @@ let rec app_expr s oe = match oe.core with
   | Case (arms, oth) ->
       Case (List.map (fun (e, f) -> (app_expr s e, app_expr s f)) arms,
             Option.map (app_expr s) oth) @@ oe
-  | Parens (e, rig) ->
-      let e' = app_expr s e in
-      if e' == e then oe else Parens (e', rig) @@ oe
+  | Parens (e, rig) -> Parens (app_expr s e, rig) @@ oe
   | QuantTuply _
   | ChooseTuply _
   | SetStTuply _
@@ -154,7 +133,7 @@ let rec app_expr s oe = match oe.core with
   | FcnTuply _ -> assert false
 
 and app_exprs s es =
-  map_share (fun e -> app_expr s e) es
+  List.map (fun e -> app_expr s e) es
 
 and normalize ?(cx = Deque.empty) op args = match op.core with
   | Lambda (vs, e) ->
@@ -190,12 +169,10 @@ and app_bdom s = function
   | d -> d
 
 and app_bounds s bs =
-  let bs = map_share begin
-    fun ((v, k, dom) as b) -> match dom with
-      | Domain d ->
-          let d' = app_expr s d in
-          if d' == d then b else (v, k, Domain d')
-      | _ -> b
+  let bs = List.map begin
+    fun (v, k, dom) -> match dom with
+      | Domain d -> (v, k, Domain (app_expr s d))
+      | _ -> (v, k, dom)
   end bs in
   let s = bumpn (List.length bs) s in
   (s, bs)
@@ -222,40 +199,51 @@ and app_ix s n =
      constructing only the terminal value from `n` is equivalent.  On
      deep `Cons` spines (e.g. the single-pass expand_defs substitution)
      this removes one allocation per spine step. *)
-  let rec go s i = match s with
-    | Shift m -> Ix (m + i) @@ n
-    | Cons (op, _) when i = 1 -> op.core @@ n  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
-    | Cons (_, s) -> go s (i - 1)  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
-    | Compose (ss, tt) -> app_expr ss (go tt i)
-      (* `app_ix` returns `Ix` so could call `app_ix` directly,
-      instead of `app_expr` *)
-    | Bump (k, _) when i <= k -> Ix i @@ n
-    | Bump (k, ss) -> app_expr (Shift k) (go ss (i - k))
-      (* could call `app_ix` directly, instead of `app_expr` *)
-    | Memo (tbl, ss) -> begin
-        match Hashtbl.find_opt tbl i with
-        | Some core -> core @@ n
-        | None ->
-            let r = go ss i in
-            Hashtbl.add tbl i r.core;
-            r
-      end
+  (* [go s i k] = [app_expr (Shift k) (app_ix s (i @@ n))]: the shifts of
+     the [Bump] layers crossed on the way down are accumulated in [k] and
+     applied once to the result, instead of once per layer (which rebuilt
+     a substituted definition body at every [Bump] it crossed: shifts
+     compose by adding, [Shift a] after [Shift b] is [Shift (a + b)]). *)
+  (* [k < 0]: no [Bump] crossed (no shift at all, not even [Shift 0],
+     which [app_expr] would apply, normalizing applications) *)
+  let shifted k e = if k < 0 then e else app_expr (Shift k) e in
+  let add k j = if k < 0 then j else k + j in
+  let rec go s i k = match s with
+    | Shift m -> Ix (m + i + max k 0) @@ n
+    | Cons (op, _) when i = 1 -> shifted k (op.core @@ n)  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
+    | Cons (_, s) -> go s (i - 1) k  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
+    | Compose (ss, tt) -> shifted k (app_expr ss (go tt i (-1)))
+    | Bump (j, _) when i <= j -> Ix (i + max k 0) @@ n
+    | Bump (j, ss) -> go ss (i - j) (add k j)
+    (* [Table (t, m)]: the [Cons]/[Bump] spine of the hypotheses [0..m-1]
+       (top: [m-1]), whose bottom [shift 0] sits below the first inlined
+       hypothesis, the kept hypotheses before it acting as a [Bump].
+       Walking it down to the target [p = m - i] crosses one layer per
+       hypothesis above [p], the kept ones adding up to
+       [above = kept.(m) - kept.(p + 1)] in [k] (no [Bump] crossed, hence
+       no shift, when [above = 0]).  A kept [p] (or one below the
+       spine's bottom) ends in [Ix (above + 1 + max k 0)]; an inlined one
+       in its body shifted by the crossed bumps, as in the [Cons] case;
+       [i > m] goes through the whole spine into its bottom [shift 0]. *)
+    | Table (t, m) when i > m -> Ix (i - m + t.kept.(m) + max k 0) @@ n
+    | Table (t, m) ->
+        let p = m - i in
+        let above = t.kept.(m) - t.kept.(p + 1) in
+        begin match t.inl.(p) with
+          | None -> Ix (above + 1 + max k 0) @@ n
+          | Some op -> shifted (if above = 0 then k else add k above) (op.core @@ n)
+        end
   in
-  go s n.core
+  go s n.core (-1)
 
 and app_defn s d =
-  let c = app_defn_ s d.core in
-  if c == d.core then d else { d with core = c }
+  { d with core = app_defn_ s d.core }
 
-and app_defn_ s dc = match dc with
-  | Recursive (_, _) -> dc
-  | Operator (nm, e) ->
-      let e' = app_expr s e in
-      if e' == e then dc else Operator (nm, e')
+and app_defn_ s = function
+  | Recursive (nm, shp) -> Recursive (nm, shp)
+  | Operator (nm, e) -> Operator (nm, app_expr s e)
   | Instance (nm, inst) -> Instance (nm, app_instance s inst)
-  | Bpragma (nm, e, l) ->
-      let e' = app_expr s e in
-      if e' == e then dc else Bpragma (nm, e', l)
+  | Bpragma (nm, e, l) -> Bpragma (nm, app_expr s e, l)
 
 and app_defns s = function
   | [] -> (s, [])
@@ -272,31 +260,23 @@ and app_sequent s sq =
   let (s, cx) = app_hyps s sq.context in
   { context = cx ; active = app_expr s sq.active }
 
-and app_hyps s cs0 = match Deque.front cs0 with
-  | None -> (s, cs0)
+and app_hyps s cs = match Deque.front cs with
+  | None -> (s, Deque.empty)
   | Some (c, cs) ->
-      let c' = app_hyp s c in
-      let (s, cs') = app_hyps (bump s) cs in
-      (s, if c' == c && cs' == cs then cs0 else Deque.cons c' cs')
+      let c = app_hyp s c in
+      let (s, cs) = app_hyps (bump s) cs in
+      (s, Deque.cons c cs)
 
 and app_hyp s h = match h.core with
-  | Fresh (x, shp, lv, b) ->
-      let b' = app_dom s b in
-      if b' == b then h else Fresh (x, shp, lv, b') @@ h
+  | Fresh (x, shp, lv, b) -> Fresh (x, shp, lv, app_dom s b) @@ h
   | FreshTuply _ -> assert false  (* not implemented *)
-  | Flex v -> h
-  | Defn (d, wd, us, ex) ->
-      let d' = app_defn s d in
-      if d' == d then h else Defn (d', wd, us, ex) @@ h
-  | Fact (e, us, tm) ->
-      let e' = app_expr s e in
-      if e' == e then h else Fact (e', us, tm) @@ h
+  | Flex v -> Flex v @@ h
+  | Defn (d, wd, us, ex) -> Defn (app_defn s d, wd, us, ex) @@ h
+  | Fact (e, us,tm) -> Fact (app_expr s e, us,tm) @@ h
 
-and app_dom s d = match d with
-  | Unbounded -> d
-  | Bounded (dom, vis) ->
-      let dom' = app_expr s dom in
-      if dom' == dom then d else Bounded (dom', vis)
+and app_dom s = function
+  | Unbounded -> Unbounded
+  | Bounded (dom, vis) -> Bounded (app_expr s dom, vis)
 
 let rec app_spine s = function
   | [] -> []
@@ -319,8 +299,8 @@ let pp_print_sub cx ff =
         fprintf ff "(%a) o (%a)" handle s handle t
     | Bump (n, s) ->
         fprintf ff "%d(%a)" n handle s
-    | Memo (_, s) ->
-        handle ff s
+    | Table (t, m) ->
+        fprintf ff "table(%d, %d kept)" m t.kept.(m)
   in
   fprintf ff "@[<b1>[%a]@]" handle
 

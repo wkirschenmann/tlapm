@@ -8,15 +8,17 @@ open E_t
 
 type sub
 
-val memo : sub -> sub
-(* Same substitution, with an index-lookup memo attached (see the
-   implementation).  Worth it only for deep substitutions that are
-   applied to many expressions — e.g. prefix-cached expansion states. *)
-
 val shift : int -> sub
 val scons : expr -> sub -> sub
 val ssnoc : sub -> expr -> sub
 val compose : sub -> sub -> sub
+
+(* Constant-time representation of the substitution built by the
+   single-pass [Backend.Prep.expand_defs] (see e_subst.ml) *)
+type table
+val table_create : unit -> table
+val table_set : table -> int -> expr option -> unit
+val table_sub : table -> int -> sub
 
 val bumpn : int -> sub -> sub
 val bump : sub -> sub

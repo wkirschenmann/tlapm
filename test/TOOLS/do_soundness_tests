@@ -32,13 +32,23 @@ total=0
 content=""
 totaltime=0
 
-outf=/var/tmp/ju$$.txt
+outf=/tmp/ju$$.txt
 
   while read f; do
     FILE="`basename $f`"
     DIR="`dirname $f`"
 
-    cmd="cd $DIR; ${TLAPM} --toolbox 0 0 --nofp $FILE"
+    # extra tlapm options from "flags: <options>" lines after the last ====
+    flags=`awk '/^====/ { f = ""; after = 1; next }
+                after && sub(/^flags: /, "") { f = f " " $0 }
+                END { print f }' "$f"`
+
+    # "known: <URL>" after the last ==== marks a bug that is not fixed yet
+    known=`awk '/^====/ { k = 0; after = 1; next }
+                after && /^known: / { k = 1 }
+                END { print k + 0 }' "$f"`
+
+    cmd="cd $DIR; ${TLAPM} --toolbox 0 0 --nofp$flags $FILE"
     echo ""                         | tee -a $outf
     echo "+++ Running case: $FILE " | tee -a $outf
     echo "+++ working dir: "`pwd`           | tee -a $outf
@@ -69,7 +79,22 @@ END {
     echo $? | tr -d "\n" >$failcode
     evFail=`cat $failcode`
     rm -f $failcode
-    echo "+++ fail code: $evFail"        | tee -a $outf
+    # a known test must still prove its false theorem; once it no longer
+    # does, fail so that the "known:" line gets removed
+    [ "$known" = 1 ] && evFail=`expr 1 - $evFail`
+    echo "+++ known: $known, fail code: $evFail" | tee -a $outf
+
+    # "sany-rejects: <message>" after the last ==== lets the SANY backend
+    # reject the module instead, with an error containing <message>
+    rejects=`awk '/^====/ { r = ""; after = 1; next }
+                  after && sub(/^sany-rejects: /, "") { r = $0 }
+                  END { print r }' "$f"`
+    if [ "$TLAPM_PARSER_BACKEND" = sany ] && [ -n "$rejects" ] \
+       && grep -qF -- "$rejects" $errfile; then
+      echo "+++ rejected by SANY as expected" | tee -a $outf
+      evErr=0
+      evFail=0
+    fi
     anyErr=`expr $evErr + $evFail`
 
     # set the appropriate error, based on the exit and fail code
@@ -106,4 +131,6 @@ cat <<EOF >$juDIR/junit_soundness_tests.xml
       </system-out>
 </testsuite>
 EOF
+
+[ $errors = 0 ]
 )

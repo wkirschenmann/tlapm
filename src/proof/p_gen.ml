@@ -47,71 +47,11 @@ let get_stats () = {
   suppressed = List.rev !Stats.suppressed ;
 }
 
-(* Stabilizer for the visibility rewrite below.
-
-   [set_defn] is what a USE/HIDE DEF does: it replaces one hypothesis of the
-   context by the same definition with another visibility.  The rewrite is a
-   pure function of the hypothesis and the requested visibility, but a fresh
-   node per call makes the contexts of two SIBLING steps -- which apply the
-   same directive to the same module-level definition -- differ at that one
-   index, and the preparation caches, which resume on the physically shared
-   (==) prefix, then stop there and refold the whole remaining context.
-   Measured on a 28 818-obligation specification: one such rewrite at index
-   116 of a 1 304-hypothesis context, with all 1 178 following hypotheses
-   physically identical, on a fifth of the obligations.
-
-   Two hypotheses are kept: a definition already at the requested visibility
-   is returned untouched, and the node rebuilt for a previous step is reused
-   whenever the same input node is rewritten to the same visibility. *)
-let setdefn_hit = ref 0
-let setdefn_miss = ref 0
-let () = at_exit (fun () ->
-  if Sys.getenv_opt "TLAPM_RAW_SHARE" <> None then
-    Printf.eprintf "[SETDEFN] hit=%d miss=%d\n%!" !setdefn_hit !setdefn_miss)
-
-(* Keyed by the defined operator's name and the requested visibility, then
-   scanned for the physically same input node: a definition name is rewritten
-   to a given visibility by every step that names it in a BY DEF, and those
-   steps are spread over the whole module, so a bounded most-recently-used
-   table would miss exactly the repeats that matter. *)
-let setdefn_memo : (string * visibility, (hyp * hyp) list) Hashtbl.t =
-  Hashtbl.create 251
-
-let setdefn_memo_off = lazy (Sys.getenv_opt "TLAPM_NO_SDMEMO" <> None)
-
-let defn_name d = match d.core with
-  | Operator (nm, _) | Bpragma (nm, _, _)
-  | Instance (nm, _) | Recursive (nm, _) -> Some nm.core
-
-let setdefn_stable h d vis rebuild =
-  match (if Lazy.force setdefn_memo_off then None else defn_name d) with
-    | None -> rebuild ()
-    | Some nm ->
-        let key = (nm, vis) in
-        let cands = try Hashtbl.find setdefn_memo key with Not_found -> [] in
-        let rec find = function
-          | (hi, ho) :: _ when hi == h -> Some ho
-          | _ :: tl -> find tl
-          | [] -> None
-        in
-        begin match find cands with
-          | Some ho -> incr setdefn_hit ; ho
-          | None ->
-              incr setdefn_miss ;
-              let ho = rebuild () in
-              Hashtbl.replace setdefn_memo key ((h, ho) :: cands) ;
-              ho
-        end
-
 let set_defn vis l df =
   let rec doit n l = match n with
     | 0 -> begin
         match Deque.front l with
-          | Some ({core = Defn (_, _, ovis, _)} as h, l) when ovis = vis ->
-              Deque.cons h l
-          | Some ({core = Defn (d, wd, _, ex)} as h, l) ->
-              Deque.cons
-                (setdefn_stable h d vis (fun () -> Defn (d, wd, vis, ex) @@ h)) l
+          | Some ({core = Defn (d, wd, _, ex)} as h, l) -> Deque.cons (Defn (d, wd, vis, ex) @@ h) l
           | Some (e, _) ->
               if !Params.verbose then
                 Util.eprintf ~at:df "Indicated point is not a definition, but %t!\n%!"
@@ -162,27 +102,8 @@ let set_expr vis f cx =
       failwith "proof.Gen.set_expr"
     end
 
-(* Proof-tree shape probe (TLAPM_TREE_STATS): logs, for every generated
-   obligation, its nesting depth in the proof tree and its context size,
-   and for every step list (`Steps`), the context size at entry and the
-   number of hypotheses added while traversing it.  Inert (two dead ints)
-   unless the environment variable is set. *)
-let tree_stats = Sys.getenv_opt "TLAPM_TREE_STATS" <> None
-let tree_depth = ref 0
-
 let obligate sq kind =
   incr Stats.total;
-  if tree_stats then begin
-    let k = match kind with
-      | Ob_main -> "main"
-      | Ob_support -> "support"
-      | Ob_error _ -> "error"
-      | Ob_omitted _ -> "omitted"
-    in
-    Printf.eprintf "[TREE] ob depth=%d ctx=%d kind=%s loc=%s\n"
-      !tree_depth (Deque.size sq.core.context) k
-      (Util.location ~cap:false sq)
-  end;
   {
    id = None;
    obl = sq;
@@ -349,19 +270,9 @@ let rec generate (sq : sequent) prf time_flag =
           let ob = obligate (sq @@ prf) (Ob_omitted h) in
           assign prf Props.obs [ob]
       | Steps (inits, qed) ->
-          let base = if tree_stats then Deque.size sq.context else 0 in
-          if tree_stats then begin
-            Printf.eprintf "[TREE] enter depth=%d base=%d\n" !tree_depth base;
-            incr tree_depth
-          end;
           let (sq, inits, time_flag) = List.fold_left gen_step (sq, [], time_flag) inits in
           let inits = List.rev inits in
           let qed_prf = generate sq (get_qed_proof qed) time_flag in
-          if tree_stats then begin
-            decr tree_depth;
-            Printf.eprintf "[TREE] exit depth=%d delta=%d\n"
-              !tree_depth (Deque.size sq.context - base)
-          end;
           Steps (inits, {core = Qed qed_prf; props = qed_prf.props}) @@ prf
       | By _ ->
           Errors.bug ~at:prf "Proof.Gen.generate"
@@ -386,14 +297,24 @@ and gen_step (sq, inits, time_flag) stp =
     | Use ({defs = []; facts = [f]}, _) ->
         let fob = obligate ({sq with active = f} @@ stp) Ob_support in
         (* since we might be in a Now scope but the fact from an earlier Always
-         * scope, we must search for it in the context and take the right scope
-         * *)
+         * scope, we must search for it in the context and take the right scope.
+         * The time_flag fallbacks are formulas proved in this scope, so they
+         * keep that level (necessitation) rather than compute_time.
+         * compute_time is sound but incomplete: it classifies x = x as Now,
+         * so PTL would not receive [](x = x) for
+         *
+         *   VARIABLE x
+         *   THEOREM TRUE
+         *   <1> USE x = x
+         *   <1>1. [](x = x)  BY PTL
+         *   <1> QED  BY <1>1
+         *)
         let tm = match f.core with
         | Ix n ->
             assert (n <= Deque.size sq.context && n > 0);
             begin match Deque.nth ~backwards:true sq.context (n - 1) with
             | Some {core = (Fact (_,_,tm) | Defn (_,Proof tm,_,_))} -> tm
-            | e -> Always (* all other options are with Always scope*) end
+            | e -> time_flag (* other names are proved in the current scope *) end
         | _ -> time_flag (* the rest are expressions which get the current scope *) in
         let stp = assign stp Props.obs [fob] in
         let sq = {context = Deque.snoc sq.context (Fact (f, Visible, tm) @@ f);
@@ -501,15 +422,8 @@ let collect prf =
               | _ -> () in
             prf
         | Steps (sts, qed) ->
-            (* Visit the steps before the QED so that obligations are
-               collected — and therefore numbered — in document order,
-               which is also the order `generate` creates them in: the
-               QED's sequent is built from the context the steps
-               accumulate, so no traversal can produce it first.  This
-               only renumbers the per-run obligation ids (fingerprints
-               are content-keyed and unaffected). *)
-            let (_, sts) = self#steps scx sts in
             let qed_prf = self#proof scx (get_qed_proof qed) in
+            let (_, sts) = self#steps scx sts in
             let prf = Steps (sts, {qed with core = Qed qed_prf}) @@ prf in
             prf
       in
@@ -537,45 +451,3 @@ let collect prf =
   end in
   let prf = obgetter#proof ((), Deque.empty) prf in
   (List.rev !coll, prf)
-
-(* Count the obligations that [generate] followed by [collect] would
-   produce for [prf], without building any sequent: the same file/range
-   gating as [generate], the same suppression filtering as [collect].
-   This lets a caller announce the obligation total before a (lazy)
-   generation pass has run, at proof-tree-walk cost.  The second
-   component counts the [Ob_omitted] obligations among them, which the
-   proving path later filters out of the announced total. *)
-let rec count_proof_split prf =
-  let loc = Util.get_locus prf in
-  let file_basename = Filename.basename loc.Loc.file in
-  if not (List.mem file_basename !Params.input_files)
-     || Loc.line loc.Loc.stop < !Params.tb_sl
-     || Loc.line loc.Loc.start > !Params.tb_el
-  then (0, 0)
-  else begin
-    match prf.core with
-    | Obvious | Error _ ->
-        if has prf Props.supp then (0, 0) else (1, 0)
-    | Omitted _ ->
-        if has prf Props.supp then (0, 0) else (1, 1)
-    | By _ ->
-        Errors.bug ~at:prf "Proof.Gen.count_proof"
-    | Steps (inits, qed) ->
-        let (n, o) =
-          List.fold_left
-            (fun (n, o) st ->
-               let (n', o') = count_step st in (n + n', o + o'))
-            (0, 0) inits in
-        let (nq, oq) = count_proof_split (get_qed_proof qed) in
-        (n + nq, o + oq)
-  end
-
-and count_step stp =
-  match stp.core with
-  | Use ({defs = []; facts = [_]}, _) ->
-      if has stp Props.supp then (0, 0) else (1, 0)
-  | Assert (_, prf) | Suffices (_, prf) ->
-      count_proof_split prf
-  | _ -> (0, 0)
-
-let count_proof prf = fst (count_proof_split prf)

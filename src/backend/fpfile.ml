@@ -24,7 +24,7 @@ module V13 = struct
 
   (* introduced on 2019- in revision *)
   (* Adds the cases "ExpandENABLED", "ExpandCdot", "AutoUSE", "Lambdify",
-     "ENABLEDaxioms", "LevelComparison"
+     "ENABLEDaxioms", "ENABLEDrewrites", "ENABLEDrules", "LevelComparison"
      to type meth.
    *)
 
@@ -59,6 +59,8 @@ module V13 = struct
   | ExpandCdot
   | Lambdify
   | ENABLEDaxioms
+  | ENABLEDrewrites
+  | ENABLEDrules
   | LevelComparison
   | Trivial
 
@@ -115,6 +117,8 @@ module V13 = struct
     expandcdotres : sti option;
     lambdifyres: sti option;
     enabledaxiomsres: sti option;
+    enabledrewritesres: sti option;
+    enabledrulesres: sti option;
     levelcomparisonres: sti option;
   }
 
@@ -122,7 +126,7 @@ module V13 = struct
   (* The key is the MD5 converted to hex. *)
 
   (* File format:
-     - magic number as a marshalled integer = 20101013
+     - magic number as a marshalled integer = 20241112
      - Fpver13 of tbl
      - any number of (Digest.t, sti list) pairs
   *)
@@ -149,8 +153,8 @@ open V13
 
 let fptbl = ref (Hashtbl.create 500 : V13.tbl)
 
-let old_magic_number = 20101013
-let magic_number = 20210223
+let old_magic_numbers = [20101013; 20210223]
+let magic_number = 20241112
 
 let write_fp_table oc =
   output_value oc magic_number;
@@ -247,6 +251,8 @@ and meth_to_Vx m =
   | M.ExpandCdot -> ExpandCdot
   | M.Lambdify -> Lambdify
   | M.ENABLEDaxioms -> ENABLEDaxioms
+  | M.ENABLEDrewrites -> ENABLEDrewrites
+  | M.ENABLEDrules -> ENABLEDrules
   | M.LevelComparison -> LevelComparison
   | M.Trivial -> Trivial
 
@@ -288,6 +294,8 @@ type prover =
   | Pexpandcdot
   | Plambdify
   | Penabledaxioms
+  | Penabledrewrites
+  | Penabledrules
   | Plevelcomparison
   | Ptrivial
 
@@ -319,6 +327,8 @@ let prover_of_method m =
   | AutoUSE -> Pautouse
   | Lambdify -> Plambdify
   | ENABLEDaxioms -> Penabledaxioms
+  | ENABLEDrewrites -> Penabledrewrites
+  | ENABLEDrules -> Penabledrules
   | LevelComparison -> Plevelcomparison
   | Trivial -> Ptrivial
 
@@ -448,6 +458,8 @@ let empty = {
   expandcdotres = None;
   lambdifyres = None;
   enabledaxiomsres = None;
+  enabledrewritesres = None;
+  enabledrulesres = None;
   levelcomparisonres = None;
 }
 
@@ -476,6 +488,8 @@ let add_to_record r st =
   | NTriv (_, ExpandCdot) -> {r with expandcdotres = Some st}
   | NTriv (_, Lambdify) -> {r with lambdifyres = Some st}
   | NTriv (_, ENABLEDaxioms) -> {r with enabledaxiomsres = Some st}
+  | NTriv (_, ENABLEDrewrites) -> {r with enabledrewritesres = Some st}
+  | NTriv (_, ENABLEDrules) -> {r with enabledrulesres = Some st}
   | NTriv (_, LevelComparison) -> {r with levelcomparisonres = Some st}
   | _ -> r
 
@@ -493,8 +507,6 @@ let fp_writes
         (fp: string)
         (results: Types.status_type6 list):
             unit =
-  Timing.start Timing.fp_saving ;
-  Std.finally Timing.stop begin fun () ->
   let fp: string = fp_to_Vx fp in
   let date = get_date (-1) in
   let zv = Params.get_zenon_verfp () in
@@ -521,20 +533,16 @@ let fp_writes
   Marshal.to_channel oc (fp, l) [];
   flush oc;
   add_to_table fp l
-  end ()
 
 let num_fingerprints_loaded = ref 0
 
 let fp_close_and_consolidate file oc =
-  Timing.start Timing.fp_saving ;
-  Std.finally Timing.stop begin fun () ->
-    close_out oc;
-    let tmpfile = file ^ ".tmp" in
-    let noc = open_out_bin tmpfile in
-    write_fp_table noc;
-    close_out noc;
-    Sys.rename tmpfile file
-  end ();
+  close_out oc;
+  let tmpfile = file ^ ".tmp" in
+  let noc = open_out_bin tmpfile in
+  write_fp_table noc;
+  close_out noc;
+  Sys.rename tmpfile file;
   Util.printf "(* fingerprints written in %S *)" file;
   if Hashtbl.length !fptbl < !num_fingerprints_loaded then begin
     Errors.err "The fingerprints file %s has fewer entries than its \
@@ -568,7 +576,7 @@ let load_fingerprints_aux file =
   if Sys.file_exists file then begin
     let ic = open_in_bin file in
     let magic = Marshal.from_channel ic in
-    if magic = old_magic_number then
+    if List.mem magic old_magic_numbers then
         raise(FpFileOlderMagicNumber);
     if magic <> magic_number then raise(FpFileCorrupted);
     let v = Marshal.from_channel ic in
@@ -768,6 +776,10 @@ let print_sti_13 (st, d, pv, zv, iv) =
             printf "Lambdify definitions";
         | V13.ENABLEDaxioms ->
             printf "ENABLED axioms";
+        | V13.ENABLEDrewrites ->
+            printf "ENABLED rewrites";
+        | V13.ENABLEDrules ->
+            printf "ENABLED rules";
         | V13.LevelComparison ->
             printf "Level Comparison";
         | V13.Trivial ->
@@ -839,8 +851,9 @@ let print_fp_line_13r fp str =
   print_sti_opt "ExpandCdot" str.V13.expandcdotres;
   print_sti_opt "Lambdify" str.V13.lambdifyres;
   print_sti_opt "ENABLED axioms" str.V13.enabledaxiomsres;
+  print_sti_opt "ENABLED rewrites" str.V13.enabledrewritesres;
+  print_sti_opt "ENABLED rules" str.V13.enabledrulesres;
   print_sti_opt "LevelComparison" str.V13.levelcomparisonres
-
 
 let print_fp_line_13l fp stil =
   printf "  %s :\n" fp;
@@ -959,6 +972,8 @@ and vx_to_meth m =
   | AutoUSE -> Some M.AutoUSE
   | Lambdify -> Some M.Lambdify
   | ENABLEDaxioms -> Some M.ENABLEDaxioms
+  | ENABLEDrewrites -> Some M.ENABLEDrewrites
+  | ENABLEDrules -> Some M.ENABLEDrules
   | LevelComparison -> Some M.LevelComparison
   | Trivial -> Some M.Trivial
 
@@ -996,29 +1011,3 @@ let query fp meth =
   | Not_found -> (None, [])
 
 let get_length () = Hashtbl.length !fptbl
-
-(* Merge fingerprint files into one.  A chunked run gives each child
-   process its own cache directory — the files are separate tables over
-   the same deterministic keys — so consolidating is a per-fingerprint
-   union of result lists, which is exactly what [add_to_table] does for
-   a single entry.  Loading replaces the global table, hence the
-   accumulate-then-restore dance. *)
-let merge_files (sources: string list) (dest: string): unit =
-  let acc : (string, V13.str) Hashtbl.t = Hashtbl.create 5003 in
-  let absorb () =
-    Hashtbl.iter begin fun fp r ->
-      let cur = try Hashtbl.find acc fp with Not_found -> empty in
-      let l = List.sort ~cmp:order (record_to_list r @ record_to_list cur) in
-      Hashtbl.replace acc fp (list_to_record l)
-    end !fptbl
-  in
-  List.iter begin fun src ->
-    if Sys.file_exists src then begin
-      fptbl := Hashtbl.create 500 ;
-      load_fingerprints src ;
-      absorb ()
-    end
-  end sources ;
-  fptbl := acc ;
-  let oc = fp_init dest [] in
-  fp_close_and_consolidate dest oc

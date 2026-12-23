@@ -24,9 +24,17 @@ open Module.T
 
 module Clocks = struct
   include Timing
-  (* The named clocks (parsing, elab, gen, ...) are defined in Timing so
-     that subsystem code can attribute time to them; [include] re-exports
-     them here. *)
+
+  let parsing = new_clock "parsing"
+  let print   = new_clock "formatting"
+  let elab    = new_clock "analysis"
+  let gen     = new_clock "generation"
+  let prep    = new_clock "simplification"
+  let backend = new_clock "interaction"
+  let check   = new_clock "checking"
+  let fp_loading = new_clock "fp_loading"
+  let fp_saving = new_clock "fp_saving"
+  let fp_compute = new_clock "fp_compute"
 
 
   let pad_left md str = Printf.sprintf "%*s" md str
@@ -131,38 +139,21 @@ let print_unproved_obligations
     let s = if n_obligations > 1 then "s" else "" in
     let n_neg = string_of_int n_unproved in
     let n_all = string_of_int n_obligations in
-    (* In a chunked run each worker sees only its own range, so its
-       per-module tally is a fragment: record it for the parent, which
-       prints one aggregate line, and skip the misleading local one. *)
-    let chunked = !Params.chunk_lines <> None in
-    if chunked then begin
-        let f = Filename.concat !Params.cachedir "chunk.summary" in
-        try
-            let oc = open_out f in
-            Printf.fprintf oc "%s %d %d\n"
-                tla_module.core.name.core n_obligations n_unproved ;
-            close_out oc
-        with Sys_error _ -> ()
-    end ;
     if n_unproved <> 0 then begin
-        if not chunked then begin
-            Util.eprintf
-                ~at:tla_module "%s"
-                ~prefix:"[ERROR]: "
-                (n_neg ^ "/" ^ n_all ^ " obligation" ^ s ^ " failed.");
-            Util.eprintf
-                "There were backend errors processing module `%S`."
-                tla_module.core.name.core
-        end;
+        Util.eprintf
+            ~at:tla_module "%s"
+            ~prefix:"[ERROR]: "
+            (n_neg ^ "/" ^ n_all ^ " obligation" ^ s ^ " failed.");
+        Util.eprintf
+            "There were backend errors processing module `%S`."
+            tla_module.core.name.core;
         if !Params.strict then
             (* Record the most severe condition and keep processing so that all
                modules are reported before exiting (see [Params.exit_status]). *)
             Params.note_strict_failure 10
-        else if not !Params.toolbox then begin
-            if chunked then exit 10
-            else failwith "backend errors: there are unproved obligations"
-        end
-    end else if not chunked then begin
+        else if not !Params.toolbox then
+            failwith "backend errors: there are unproved obligations"
+    end else begin
         Util.eprintf
             ~at:tla_module "%s"
             ~prefix:"[INFO]: "
@@ -170,17 +161,8 @@ let print_unproved_obligations
     end
 
 
-let toolbox_consider ob =
-    let loc = Option.get (Util.query_locus ob.Proof.T.obl) in
-    !Params.tb_sl <= Loc.line loc.Loc.start
-    && Loc.line loc.Loc.stop <= !Params.tb_el
-
-
-(* Note that when process_obs is called, all obligations have id fields
-   (eager mode; in lazy mode, ?stepper, ids are assigned at emission in
-   the same document order). *)
+(* Note that when process_obs is called, all obligations have id fields *)
 let process_obs
-        ?stepper
         (t: Module.T.mule)
         (obs: Proof.T.obligation array)
         (modname: string)
@@ -191,26 +173,6 @@ let process_obs
     let treated = ref IntSet.empty in
     (* initialize table of proved obligations *)
     let proved_ids = ref IntSet.empty in
-    (* Lazy generation (?stepper): obligations are pulled from the
-       generation stepper as the scheduler demands them instead of from
-       the pre-materialized [obs] array (empty in that mode).  Every
-       dispatched obligation is retained in [seen] for the final
-       report; its sequent is dropped as soon as a success verdict is
-       recorded — only unproved obligations are ever reprinted. *)
-    let seen : (int, Proof.T.obligation) Hashtbl.t = Hashtbl.create 64 in
-    (* The array the final report iterates: [obs] in eager mode,
-       rebuilt from [seen] after the drain in lazy mode. *)
-    let report_obs = ref obs in
-    (* Measurement probe: with TLAPM_LIVE_STATS=N set, print the live and
-       total heap sizes every N recorded verdicts. This is the instrument
-       that attributes the per-obligation live-memory floor observed on
-       large single-pass runs (Gc.stat walks the heap, so use a large N).
-       Inert when the variable is unset. *)
-    let live_every =
-        match Sys.getenv_opt "TLAPM_LIVE_STATS" with
-        | Some s -> (try int_of_string s with Failure _ -> 0)
-        | None -> 0 in
-    let recorded = ref 0 in
     let record
             (success: bool)
             (ob: Proof.T.obligation):
@@ -220,30 +182,10 @@ let process_obs
         (* store the obligation id number in the internal table `treated` *)
         treated := IntSet.add obl_id !treated;
         (* if the prover (frontend or backend) succeeded, *)
-        if success then begin (* then store the obligation id number in
+        if success then (* then store the obligation id number in
                         the internal table `proved_ids`
                         *)
             proved_ids := IntSet.add obl_id !proved_ids;
-            (* lazy mode: the sequent of a proved obligation is not
-               needed anymore — keep only the wrapper (its properties
-               carry the location the report prints) *)
-            match Hashtbl.find_opt seen obl_id with
-            | Some sob ->
-                let dummy_seq = {
-                    Expr.T.context = Deque.empty ;
-                    Expr.T.active = {core = Expr.T.String ""; props = []} } in
-                Hashtbl.replace seen obl_id
-                    { sob with obl = { sob.obl with core = dummy_seq } }
-            | None -> ()
-        end;
-        incr recorded;
-        if live_every > 0 && !recorded mod live_every = 0 then begin
-            let st = Gc.stat () in
-            Printf.eprintf "[LIVE] verdicts=%d live_mb=%.1f heap_mb=%.1f\n%!"
-                !recorded
-                (float_of_int st.Gc.live_words *. 8. /. 1048576.)
-                (float_of_int st.Gc.heap_words *. 8. /. 1048576.)
-        end
         in
     let collect_untreated_obligations
             (untreated: Proof.T.obligation list ref):
@@ -256,7 +198,7 @@ let process_obs
             if not (IntSet.mem obl_id !treated) then
                 untreated := ob :: !untreated;
             in
-        Array.iter f !report_obs
+        Array.iter f obs
         in
     let collect_proved_obligations
             (proved: Proof.T.obligation list ref):
@@ -267,7 +209,7 @@ let process_obs
                 proved := ob :: !proved
             end
             in
-        Array.iter f !report_obs
+        Array.iter f obs
         in
     let collect_unproved_obligations
             (unproved: Proof.T.obligation list ref):
@@ -278,7 +220,7 @@ let process_obs
                 unproved := ob :: !unproved
             end
             in
-        Array.iter f !report_obs
+        Array.iter f obs
         in
     Clocks.start Clocks.backend ;
     (* initialize file for output of fingerprints
@@ -287,97 +229,30 @@ let process_obs
     let fpout = Fpfile.fp_init fpf !modules_list in
     let thyout = Isabelle.thy_init modname thyf in
     let _ = Errors.get_warnings () in
-    (* Prepare and prove: tasks are built on demand, in document order
-       (the cross-obligation preparation caches assume the sequence),
-       so a task's closures — and the prepared obligation forms they
-       hold once forced — only live while the task is in flight.
-       Materializing the whole task array up front paid every task's
-       eager preparation before the first prover started and kept every
-       consumed closure reachable for the entire run.
-       A task-construction error (Exit) stops the stream: obligations
-       already dispatched keep their results, the rest are reported
-       untreated (the eager code aborted the whole batch instead). *)
-    let make_task = Prep.make_task fpout thyout record in
-    let next_i = ref 0 in
-    let aborted = ref false in
-    (* Lazy generation: the emission pump.  Ids are assigned to every
-       obligation the stepper yields, in document order — the same
-       numbering the eager path produces with [add_id] before its
-       filters — and the eager path's filters (toolbox range, omitted)
-       are applied per emission.  Kept obligations get their
-       "to be proved" toolbox message here, where the eager path
-       printed them all before proving. *)
-    let emitted = ref 0 in
-    let pending : Proof.T.obligation Queue.t = Queue.create () in
-    let stepper_done = ref false in
-    let rec refill st =
-        if Queue.is_empty pending && not !stepper_done then
-            match Module.Gen.gen_step st with
-            | None -> stepper_done := true
-            | Some new_obs ->
-                List.iter begin fun ob ->
-                    incr emitted ;
-                    let ob = { ob with id = Some !emitted } in
-                    let keep =
-                        (not !Params.toolbox || toolbox_consider ob)
-                        && (match ob.kind with
-                            | Ob_omitted _ -> false
-                            | _ -> true) in
-                    if keep then begin
-                        if !Params.toolbox then
-                            Backend.Toolbox.toolbox_print ob
-                                "to be proved" None None 0. None
-                                !Params.printallobs None "" None ;
-                        Hashtbl.replace seen !emitted ob ;
-                        Queue.add ob pending
-                    end
-                end new_obs ;
-                refill st
+    (* Prepare the proof tasks, in document order, before proving: the
+       eager part of each task's preparation prints messages (e.g.
+       `[INFO]: Auto-expanding ...` under AutoUSE, toolbox prover lists),
+       which all precede the first result; a task-construction error
+       (Exit) aborts the whole batch.  Each task is released from the
+       array once pulled, so that the closures of consumed tasks, and the
+       prepared obligation forms they hold once forced, do not stay
+       reachable for the rest of the run. *)
+    let tasks =
+        try Array.map (Prep.make_task fpout thyout record) obs
+        with Exit -> [||]
     in
+    let next_i = ref 0 in
     let next_task () =
-        if !aborted then None
-        else match stepper with
-        | None ->
-            if !next_i >= Array.length obs then None
-            else begin
-                try
-                    let t = make_task obs.(!next_i) in
-                    incr next_i;
-                    Some t
-                with Exit -> aborted := true; None
-            end
-        | Some st ->
-            refill st ;
-            begin match Queue.take_opt pending with
-            | None -> None
-            | Some ob ->
-                (try Some (make_task ob)
-                 with Exit -> aborted := true; None)
-            end
+        if !next_i >= Array.length tasks then None
+        else begin
+            let t = tasks.(!next_i) in
+            tasks.(!next_i) <- (0, []);
+            incr next_i;
+            Some t
+        end
     in
     (* proving *)
     Schedule.run_stream !Params.max_threads next_task;
-    (* Lazy generation: finish the traversal (an abort or a stop can
-       leave it partial) so the final report sees every obligation the
-       run should have considered, patch the module's summary — which
-       eager generation had produced before proving — and rebuild the
-       report array from the retained records, in id order. *)
-    (match stepper with
-     | None -> ()
-     | Some st ->
-         while not !stepper_done do
-             refill st ;
-             Queue.clear pending
-         done ;
-         let summ = Module.Gen.gen_summary st in
-         (match t.core.stage with
-          | Final fin ->
-              t.core.stage <-
-                  Final { fin with final_status = (Incomplete, summ) }
-          | _ -> ()) ;
-         let l = Hashtbl.fold (fun _ ob acc -> ob :: acc) seen [] in
-         let l = List.sort ~cmp:(fun a b -> compare a.id b.id) l in
-         report_obs := Array.of_list l) ;
     Isabelle.thy_close thyf thyout;
     (* close fingerprints file *)
     Fpfile.fp_close_and_consolidate fpf fpout;
@@ -403,14 +278,18 @@ let process_obs
     let unproved = ref [] in
     collect_proved_obligations proved;
     collect_unproved_obligations unproved;
-    print_proved_obligations proved !report_obs t;
-    print_unproved_obligations unproved !report_obs t
+    print_proved_obligations proved obs t;
+    print_unproved_obligations unproved obs t
     end
 
 
 let add_id i ob = {ob with id = Some (i+1)}
 
 
+let toolbox_consider ob =
+    let loc = Option.get (Util.query_locus ob.Proof.T.obl) in
+    !Params.tb_sl <= Loc.line loc.Loc.start
+    && Loc.line loc.Loc.stop <= !Params.tb_el
 
 let toolbox_clean arr =
     if !Params.toolbox
@@ -436,8 +315,6 @@ let process_module
     in
     (* file for output of fingerprints *)
     (Params.fpf_out: string option ref) := Some fpf;
-    (* Lazy-generation stepper, set while normalizing (TLAPM_STREAM_GEN). *)
-    let stepper = ref None in
     (* cases of module (stage: Module.T.stage) =
         | Special
         | Final _
@@ -459,57 +336,8 @@ let process_module
             Util.printf "(* processing module %S *)" t.core.name.core
         end ;
         Clocks.start Clocks.elab ;
-        (* Lazy generation (TLAPM_STREAM_GEN=1): obligations are pulled
-           from a resumable generation stepper as the scheduler demands
-           them, instead of being materialized in final_obs before any
-           proving starts.  Restricted to plain proving runs: the modes
-           below consume the eager artifacts (per-theorem summaries in
-           the rewritten body, the module summary before proving, the
-           full obligation array), so they keep the historical path. *)
-        let stream_gen =
-            Sys.getenv_opt "TLAPM_STREAM_GEN" <> None
-            && not !Params.summary
-            && not !Params.check
-            && not !Params.stats
-            && not !Params.suppress_all
-            && not (Params.has_explicit_target ())
-        in
-        (* Chunked runs (`--chunk-lines`, set by `--chunks` in the
-           children): restrict generation to the module units starting
-           in this line range.  A unit belongs to exactly one chunk, so
-           the union of the chunks generates every obligation exactly
-           once; out-of-range units still contribute their statements to
-           the running context, so the obligations that are generated
-           are identical to a whole-file run. *)
-        let gen_only =
-            match !Params.chunk_lines with
-            | None -> None
-            | Some (a, b) ->
-                Some (fun (mu: Module.T.modunit) ->
-                    match Util.query_locus mu with
-                    | Some { Loc.start = Loc.Actual p ; _ } ->
-                        a <= p.Loc.line && p.Loc.line <= b
-                    | _ -> true)
-        in
         (* Normalize the proofs in order to get proof obligations *)
-        let (mcx, t, summ) =
-            if stream_gen then
-                Module.Elab.normalize
-                    ~stream:(fun st -> stepper := Some st)
-                    ?gen_only mcx Deque.empty t
-            else
-                Module.Elab.normalize ?gen_only mcx Deque.empty t
-        in
-        (* In stream mode the summary is empty at this point; the
-           obligation count, where needed below, comes from the
-           syntactic pre-pass instead. *)
-        let counted =
-            lazy (fst (Module.Gen.count_obligations_split t)) in
-        let has_obligations () =
-            match !stepper with
-            | Some _ -> Lazy.force counted <> 0
-            | None -> summ.sum_total <> 0
-        in
+        let (mcx, t, summ) = Module.Elab.normalize mcx Deque.empty t in
         (*
         List.iter
             (fun u -> Module.Fmt.pp_print_module
@@ -558,7 +386,7 @@ let process_module
                     | None -> fpf  (* same as file for output of fingerprints *)
             end in
             if      Sys.file_exists fpf_in
-                    && has_obligations ()
+                    && (summ.sum_total <> 0)
                     && t.core.important
                 then begin
                 if !Params.no_fp then
@@ -596,172 +424,7 @@ let process_module
                 fin with final_obs = Array.of_list obs ;
                 final_status = (Incomplete, summ) } in
         t.core.stage <- Final fin ;
-        (* Measurement probe: with TLAPM_TRACE_DEFS set, print one line per
-           processed module tallying the hypotheses of every obligation
-           context — count, total/max size, and the Defn breakdown by
-           visibility and export — the quantities that drive backend
-           preparation cost. Set it to a comma-separated list of name
-           fragments (e.g. instance prefixes such as "Foo!") to also tally
-           how many context definitions each fragment accounts for. Inert
-           when the variable is unset. *)
-        (match Sys.getenv_opt "TLAPM_TRACE_DEFS" with
-         | None -> ()
-         | Some arg ->
-            let open Expr.T in
-            let n_obl = Array.length fin.final_obs in
-            let t_defn = ref 0 and t_vis_op = ref 0 and t_hid_op = ref 0
-            and t_bpragma = ref 0 and t_local = ref 0 and t_export = ref 0
-            and t_ctx = ref 0 and max_ctx = ref 0 in
-            let fragments =
-              List.filter (fun s -> s <> "" && s <> "1")
-                (String.split_on_char ',' arg) in
-            let by_frag = List.map (fun p -> (p, ref 0)) fragments in
-            let contains hay needle =
-              let nh = String.length needle and lh = String.length hay in
-              let rec go i =
-                i + nh <= lh
-                && (String.sub hay i nh = needle || go (i + 1)) in
-              go 0 in
-            let bump_frag nm =
-              List.iter (fun (p, r) -> if contains nm p then incr r) by_frag
-            in
-            Array.iter (fun ob ->
-              let ctx = ob.Proof.T.obl.core.context in
-              let this_ctx = Deque.size ctx in
-              t_ctx := !t_ctx + this_ctx ;
-              if this_ctx > !max_ctx then max_ctx := this_ctx ;
-              Deque.iter (fun _ h ->
-                match h.core with
-                | Defn (df, _wd, vis, ex) ->
-                    incr t_defn ;
-                    (match ex with
-                     | Local -> incr t_local
-                     | Export -> incr t_export) ;
-                    (match df.core, vis with
-                     | Operator (nm, _), Visible ->
-                        incr t_vis_op ; bump_frag nm.core
-                     | Operator (nm, _), Hidden ->
-                        incr t_hid_op ; bump_frag nm.core
-                     | Bpragma (nm, _, _), _ ->
-                        incr t_bpragma ; bump_frag nm.core
-                     | _ -> ())
-                | _ -> ()
-              ) ctx
-            ) fin.final_obs ;
-            Printf.eprintf
-              "[TRACE_DEFS] module=%s important=%b obligations=%d \
-               total_ctx_hyps=%d max_ctx_hyps=%d Defn=%d \
-               (Visible_op=%d Hidden_op=%d Bpragma=%d) \
-               export[Local=%d Export=%d] expandable~=%d\n%!"
-              t.core.name.core t.core.important n_obl
-              !t_ctx !max_ctx !t_defn
-              !t_vis_op !t_hid_op !t_bpragma
-              !t_local !t_export (!t_vis_op + !t_bpragma) ;
-            (* Probe (TLAPM_DUP_DEFS): how much of an obligation context is the
-               SAME definition arriving twice under two names. An INSTANCE copies
-               the instanced module's body in, renaming every definition to
-               "I!name"; the merge that would have collapsed a redefinition looks
-               the context up BY NAME (m_elab.ml, Definition case), so a copy that
-               the substitution left untouched -- a lemma of a module both sides
-               EXTEND, mentioning none of the instanced parameters -- never meets
-               its original and is carried, expanded and normalised a second time.
-               Bucket by the name with its instance prefixes stripped, compare
-               bodies inside a bucket with the same equality the merge uses, and
-               report what a name-blind merge would have removed. *)
-            (match Sys.getenv_opt "TLAPM_DUP_DEFS" with
-             | None -> ()
-             | Some _ ->
-                let strip nm =
-                  match String.rindex_opt nm '!' with
-                  | Some i -> String.sub nm (i + 1) (String.length nm - i - 1)
-                  | None -> nm in
-                let n_defs = ref 0 and n_dup = ref 0 and n_pref = ref 0
-                and n_obl_seen = ref 0 and sz_defs = ref 0 and sz_dup = ref 0 in
-                (* Where the material comes from: a name's number of "!" is how many
-                   INSTANCE hops copied it here. Depth 0 is the module's own, depth 1
-                   one instantiation, depth 2 an instantiation of an instantiating
-                   module. If a layered specification pays for its layers, the nodes
-                   are at the deep end. *)
-                let by_depth = Array.make 8 0 and nodes_depth = Array.make 8 0 in
-                let depth nm =
-                  let d = ref 0 in
-                  String.iter (fun c -> if c = '!' then incr d) nm ;
-                  min !d 7 in
-                (* Counting definitions understates the prize: expansion and
-                   normalisation cost what a body CONTAINS, and an instantiated
-                   library theorem is far bigger than the average definition. Walk
-                   the body once and weigh it in nodes. *)
-                let body_size e =
-                  let n = ref 0 in
-                  let v = object (self : 'self)
-                    inherit [unit] Expr.Visit.iter as super
-                    method! expr scx e = incr n ; super#expr scx e
-                  end in
-                  (try v#expr ((), Deque.empty) e with _ -> ()) ;
-                  !n in
-                Array.iter (fun ob ->
-                  incr n_obl_seen ;
-                  let ctx = ob.Proof.T.obl.core.context in
-                  let sz = Deque.size ctx in
-                  let buckets : (string, hyp list ref) Hashtbl.t =
-                    Hashtbl.create 64 in
-                  Deque.iter (fun i h ->
-                    match h.core with
-                    | Defn ({core = Operator (nm, _)}, _, _, _) ->
-                        incr n_defs ;
-                        if String.contains nm.core '!' then incr n_pref ;
-                        (* Two copies of one definition sit at two depths, so their
-                           de Bruijn indices differ and a raw comparison calls them
-                           different. Shift both to the end of the context first --
-                           the same normalisation the merge in m_elab does before
-                           it compares. *)
-                        let h = Expr.Subst.app_hyp
-                                  (Expr.Subst.shift (sz - i)) h in
-                        let k = strip nm.core in
-                        let seen =
-                          match Hashtbl.find_opt buckets k with
-                          | Some r -> r
-                          | None -> let r = ref [] in Hashtbl.add buckets k r; r in
-                        let w =
-                          match h.core with
-                          | Defn ({core = Operator (_, e)}, _, _, _) -> body_size e
-                          | _ -> 1 in
-                        sz_defs := !sz_defs + w ;
-                        let dp = depth nm.core in
-                        by_depth.(dp) <- by_depth.(dp) + 1 ;
-                        nodes_depth.(dp) <- nodes_depth.(dp) + w ;
-                        if List.exists (fun g -> Expr.Eq.hyp g h) !seen
-                        then (incr n_dup ; sz_dup := !sz_dup + w)
-                        else seen := h :: !seen
-                    | _ -> ()) ctx) fin.final_obs ;
-                Printf.eprintf
-                  "[DUP_DEFS] module=%s obligations=%d ctx_defs=%d \
-                   instance_renamed=%d duplicate_bodies=%d (%.1f%% of defs) \
-                   nodes=%d dup_nodes=%d (%.1f%% of nodes)\n%!"
-                  t.core.name.core !n_obl_seen !n_defs !n_pref !n_dup
-                  (if !n_defs = 0 then 0.0
-                   else 100.0 *. float_of_int !n_dup /. float_of_int !n_defs)
-                  !sz_defs !sz_dup
-                  (if !sz_defs = 0 then 0.0
-                   else 100.0 *. float_of_int !sz_dup /. float_of_int !sz_defs) ;
-                Printf.eprintf "[DUP_DEFS]   by instance depth:%s\n%!"
-                  (String.concat ""
-                     (List.filter_map (fun d ->
-                        if by_depth.(d) = 0 then None
-                        else Some (Printf.sprintf "  d%d: %d defs %d nodes (%.1f%%)"
-                                     d by_depth.(d) nodes_depth.(d)
-                                     (if !sz_defs = 0 then 0.0
-                                      else 100.0 *. float_of_int nodes_depth.(d)
-                                           /. float_of_int !sz_defs)))
-                        [0;1;2;3;4;5;6;7]))) ;
-            if by_frag <> [] then
-              Printf.eprintf
-                "[TRACE_DEFS]   by-fragment (ctx-def occurrences): %s\n%!"
-                (String.concat "  "
-                   (List.map (fun (p, r) -> Printf.sprintf "%s=%d" p !r)
-                      by_frag))) ;
         Module.Save.store_module ~clock:Clocks.elab t ;
-        Clocks.stop () ;  (* close the [prep] clock started above *)
         (mcx, t)
     in
     if !Params.summary && t.core.important then
@@ -776,17 +439,6 @@ let process_module
                 (Array.length fin.final_obs) ;
 
         if (!Params.toolbox) then begin
-            match !stepper with
-            | Some _ ->
-                (* Lazy generation: the per-obligation "to be proved"
-                   messages are printed at emission (see process_obs);
-                   the total comes from the syntactic pre-pass, minus
-                   the omitted obligations the eager path filters out
-                   of its announced count. *)
-                let (total, omitted) =
-                    Module.Gen.count_obligations_split t in
-                Backend.Toolbox.print_ob_number (total - omitted)
-            | None ->
             let f ob =
                 Backend.Toolbox.toolbox_print
                     ob
@@ -811,7 +463,7 @@ let process_module
         in
 
         (* `--strict` checks that are independent of the backends. *)
-        let strict_checks (fin: Module.T.final) =
+        if !Params.strict then begin
             (* #271: missing or omitted proof steps leave the proof incomplete,
                even though such steps generate no obligation and would otherwise
                be reported as a successful run. *)
@@ -848,25 +500,12 @@ let process_module
                     "No proof obligation found for the selected target.";
                 Params.note_strict_failure 12
             end
-        in
-        (* Lazy generation: the summary the checks read is only complete
-           once the stepper has drained, so they run after process_obs
-           (same messages and exit codes, printed after the verdicts
-           instead of before). *)
-        (match !stepper with
-         | None when !Params.strict -> strict_checks fin
-         | _ -> ());
+        end;
 
         begin
         if not !Params.suppress_all then
-            process_obs ?stepper:!stepper t fin.final_obs
+            process_obs t fin.final_obs
             t.core.name.core thyf fpf;
-        (match !stepper with
-         | Some _ when !Params.strict ->
-             (match t.core.stage with
-              | Final fin -> strict_checks fin
-              | _ -> ())
-         | _ -> ());
 
         (** Added by HV. It collects all facts and definitions used in the
         current proof tree into a one-line proof. *)
@@ -894,14 +533,14 @@ let process_module
             } in
         Array.fill fin.final_obs 0 (Array.length fin.final_obs) dummy_ob;
 
-        if t.core.important && !Params.check
-           && not (Toolbox.is_stopped ()
-                   || Backend.Interrupted.is_interrupted ()) then begin
+        if t.core.important && not (Toolbox.is_stopped () || Backend.Interrupted.is_interrupted ()) then begin
             Clocks.start Clocks.check ;
             let modname = t.core.name.core in
             let nmiss = List.length missing in
-            Std.finally Clocks.stop Isabelle.recheck (modname, nmiss, thyf)
+            if !Params.check then
+                Std.finally Clocks.stop Isabelle.recheck (modname, nmiss, thyf)
         end;
+        Clocks.stop ();
         (mcx, t)
         end
     | _ -> (mcx, t)
@@ -966,33 +605,33 @@ let setup_loader fs loader_paths =
   Loader.Global.setup loader_paths
 
 let main fs =
-  setup_loader fs !Params.rev_search_path;
-  Params.input_files := map_paths_to_filenames fs;
   let () =
     List.iter begin
       fun s ->
         ignore (Sys.signal s (Sys.Signal_handle handle_abort))
     end [Sys.sigint ; Sys.sigabrt ; Sys.sigterm] in
   let () = Format.pp_set_max_indent Format.std_formatter 2_000_000 in
-  (* Chunked run (`--chunks`): prove contiguous line ranges in separate
-     processes and consolidate.  Refused where the output contract is
-     not a plain per-module report — the toolbox stream announces one
-     obligation total per run, and several inputs would make the ranges
-     ambiguous — in which case the run proceeds sequentially. *)
-  let chunked_status =
-    if !Params.chunks <= 1 then None
-    else if !Params.toolbox then begin
-      Errors.warn "--chunks is ignored in toolbox mode (the obligation                    count is announced once per run)." ;
-      None
-    end else match fs with
-      | [ file ] when !Params.chunk_lines = None -> Some (Chunked.run file)
-      | _ ->
-          Errors.warn "--chunks needs exactly one input file;                        proving sequentially." ;
-          None
-  in
-  match chunked_status with
-  | Some st -> if st <> 0 then exit st
-  | None ->
+  begin match !Params.parser_backend, fs with
+  | Sany, [root_module_path] -> (
+    (* Parses root module & dependencies with SANY *)
+    setup_loader [root_module_path] !Params.rev_search_path;
+    match Sany.parse root_module_path with
+    | Ok (mcx, root_module) ->
+        Params.input_files := map_paths_to_filenames [root_module_path];
+        Params.set_search_path [Filename.dirname root_module_path];
+        (* Flatten but do not normalize the modules *)
+        let (mcx, mule_order) = Module.Dep.schedule mcx in
+        (* Normalize modules then check proofs in root module *)
+        List.fold_left (fun mcx m ->
+            let (mcx, m) = process_module mcx m in
+            Sm.add m.core.name.core m mcx
+        ) mcx mule_order |> ignore
+    | Error (_, msg) -> failwith ("Error parsing module using SANY backend: " ^ msg)
+  )
+  | Sany, _ -> failwith "When using SANY parser backend, exactly one input file must be provided."
+  | Tlapm, _ ->
+  setup_loader fs !Params.rev_search_path;
+  Params.input_files := map_paths_to_filenames fs;
   let mcx = Module.Standard.initctx in
   (* reads the new modules and return both the map:name->module with the new
    * module and a list of the new modules*)
@@ -1017,15 +656,14 @@ let main fs =
         Sm.add m.core.name.core m mcx
       in
       ignore (List.fold_left f mcx mods)
+  end
   end ;
-  Backend.Fp_classes.report () ;  (* probe, inert without TLAPM_FP_CLASSES *)
   if !Params.stats then Clocks.report () ;
   (* Under `--strict`, exit with the most severe condition encountered. A clean
      run leaves [exit_status] at 0 and falls through to the normal exit. The
      `--strict` guard keeps non-strict runs unaffected even if [exit_status] is
      ever set elsewhere or retained across in-process invocations. *)
   if !Params.strict && !Params.exit_status <> 0 then exit !Params.exit_status
-
 
 let init () =
   Random.self_init();
@@ -1062,105 +700,36 @@ let init () =
        end;
        exit 3
 
-(* Access to this function has to be synchronized. *)
-(* Scoped generation for the in-process LSP pipeline: when set to
-   [Some (a, b)] (line numbers of the current document version), only
-   the theorems intersecting that window have their proofs generated;
-   the others contribute their context and keep their parsed proofs.
-   The LSP owns supplying the missing obligations (it carries them from
-   the previous document version) and resetting the reference. *)
-let lsp_gen_scope : (int * int) option ref = ref None
+(** Normalizes the modules of [mcx] in dependency order, and returns the
+    resulting context with the normalized module named [name].
+*)
+let normalize_modules (mcx : modctx) (name : string) : modctx * Module.T.mule =
+  let (mcx, mods) = Module.Dep.schedule mcx in
+  let mcx, mule = List.fold_left (fun (mcx, found) m ->
+      let (mcx, m, _summ) = Module.Elab.normalize mcx Deque.empty m in
+      match m.core.name.core = name with
+      | true -> (mcx, Some m)
+      | false -> (mcx, found)
+  ) (mcx, None) mods in
+  match mule with
+  | Some mule -> (mcx, mule)
+  | None -> failwith "modctx_of_string, found no module we tried to parse."
 
-(* Scoped re-elaboration for the in-process LSP pipeline: when set,
-   the main module is elaborated by [Module.Elab.normalize_reuse] —
-   the previous version's elaborated body is reused as-is and only the
-   theorem spanning the given zones (old- and new-version line spans)
-   is re-elaborated and re-generated.  [lsp_elab_reused] reports
-   whether the reuse path was actually taken (it falls back to the
-   full elaboration when the expected shape does not hold), so the
-   caller can pick the matching proof-tree strategy. *)
-let lsp_elab_reuse
-    : (Module.T.mule * (int * int) * (int * int)) option ref = ref None
-let lsp_elab_reused : bool ref = ref false
-
-let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
+let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
     let parse_it () =
         Errors.reset ();
         Params.prefer_stdlib := prefer_stdlib;
         setup_loader [filename] loader_paths;
-        (* Probe (TLAPM_LSP_PHASES=1): stage attribution of the
-           in-process pipeline — main-file parse, dependency loading,
-           dependency elaboration, main-module elaboration+generation.
-           Inert without the environment variable. *)
-        let phases = Sys.getenv_opt "TLAPM_LSP_PHASES" <> None in
-        let tick = ref (if phases then Unix.gettimeofday () else 0.) in
-        let lap name =
-            if phases then begin
-                let now = Unix.gettimeofday () in
-                Printf.eprintf "[LSP_PHASES]   %s=%.2fs\n%!"
-                    name (now -. !tick);
-                tick := now
-            end in
         let hint = Util.locate filename Loc.unknown in
         let hint = Property.assign hint Module.Save.module_content_prop (Module.Save.String content) in
         let mule = Module.Save.parse_file ~clock:Clocks.parsing hint in
-        lap "parse_main";
         Params.input_files := [Filename.basename filename]; (* Needed, because p_gen.ml decides if obs should be generated by this. *)
         Params.set_search_path [Filename.dirname filename]; (* Were to look for referenced files. TODO: Take additional. *)
         mule.core.important <- true ;
         let mcx = Module.Standard.initctx in
         let mcx = Sm.add mule.core.name.core mule mcx in
         let mcx = Module.Save.complete_load ~clock:Clocks.parsing mcx in
-        lap "load_deps";
-        let (mcx, mods) = Module.Dep.schedule mcx in
-        let gen_only =
-            match !lsp_gen_scope with
-            | None -> None
-            | Some (a, b) ->
-                Some (fun (mu : Module.T.modunit) ->
-                    match Util.query_locus mu with
-                    | Some loc ->
-                        Loc.line loc.Loc.stop >= a
-                        && Loc.line loc.Loc.start <= b
-                    | None -> true)
-        in
-        let reuse = !lsp_elab_reuse in
-        lsp_elab_reused := false ;
-        let t_deps = ref 0. and t_main = ref 0. in
-        Clocks.start Clocks.elab ;
-        let mcx, mule = Std.finally Clocks.stop (List.fold_left (fun (mcx, found) m ->
-            let t0 = if phases then Unix.gettimeofday () else 0. in
-            let is_main_name = m.core.name.core = mule.core.name.core in
-            let (mcx, m, _summ) =
-                match reuse with
-                | Some (prev, old_zone, new_zone) when is_main_name -> (
-                    match
-                        Module.Elab.normalize_reuse mcx m
-                            ~prev_body:prev.core.Module.T.body
-                            ~old_zone ~new_zone
-                    with
-                    | Some r -> lsp_elab_reused := true ; r
-                    | None ->
-                        Module.Elab.normalize ?gen_only mcx Deque.empty m)
-                | _ -> Module.Elab.normalize ?gen_only mcx Deque.empty m
-            in
-            let is_main = m.core.name.core = mule.core.name.core in
-            if phases then begin
-                let dt = Unix.gettimeofday () -. t0 in
-                if is_main then t_main := !t_main +. dt
-                else t_deps := !t_deps +. dt
-            end;
-            match is_main with
-            | true -> (mcx, Some m)
-            | false -> (mcx, found)
-        ) (mcx, None)) mods in
-        if phases then
-            Printf.eprintf
-                "[LSP_PHASES]   elab_deps=%.2fs elab_main(+gen)=%.2fs\n%!"
-                !t_deps !t_main;
-        match mule with
-        | Some mule -> Ok (mcx, mule)
-        | None -> failwith "modctx_of_string, found no module we tried to parse."
+        Ok (normalize_modules mcx mule.core.name.core)
     in
     match parse_it () with
     | Ok (mcx, mule) -> Ok (mcx, mule)
@@ -1172,65 +741,59 @@ let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~pre
          | Some l, None -> Error (Some l, Printexc.to_string e)
          | None, None -> Error (None, Printexc.to_string e))
 
-(* In-process proving for the LSP.  Prove [obs] — the obligations of
-   the already-elaborated module [t], in document order, exactly as the
-   in-process pipeline produced them — the way a spawned `tlapm
-   --toolbox tb_sl tb_el` child would, with the same toolbox messages
-   on stderr, the same solver chatter on stdout and the same
-   fingerprint/theory files under the cache directory.
+(** Writes [content] to a file named [basename] in a fresh temporary directory,
+    calls [f] with the path of that file, and removes it. SANY only reads
+    modules from files.
+*)
+let with_temp_module_file (basename : string) (content : string) (f : string -> 'a) : 'a =
+  let dir = Filename.temp_dir "tlapm-sany-" "" in
+  let fname = Filename.concat dir basename in
+  Out_channel.with_open_text fname (fun oc -> output_string oc content);
+  Fun.protect (fun () -> f fname)
+    ~finally:(fun () ->
+      Sys.remove fname;
+      Sys.rmdir dir)
 
-   The caller is expected to run this in a FORKED process whose
-   stdout/stderr are the toolbox pipe and whose working directory is
-   the module's: like a CLI run, this function mutates global state
-   (Params, the loaded fingerprint table, clocks) and must not share an
-   address space with a live LSP server.  The fork replaces the child's
-   parse and elaboration of the whole file — the dominant cost of a
-   prove request — with copy-on-write reuse of the server's. *)
-let lsp_prove ~tb_sl ~tb_el (t : Module.T.mule)
-    (obs : Proof.T.obligation list) : unit =
-  Params.toolbox := true;
-  Params.toolbox_vsn := 2;
-  Params.printallobs := true;
-  Params.tb_sl := tb_sl;
-  Params.tb_el := (if tb_el = 0 then max_int else tb_el);
-  let modname = t.core.name.core in
-  modules_list := [modname];
-  let (_, tlapsdir) = mkdir_tlaps t in
-  Params.output_dir := tlapsdir;
-  let thyf = Filename.concat !Params.output_dir (modname ^ ".thy") in
-  let fpf = Filename.concat !Params.output_dir "fingerprints" in
-  Params.fpf_out := Some fpf;
-  (* Ids in document order before any filter, then the toolbox-range
-     and omitted filters — the same sequence as [process_module]. *)
-  let obs = List.mapi add_id obs in
-  let obs = List.filter toolbox_consider obs in
-  let obs =
-    List.filter
-      (fun ob ->
-        match ob.Proof.T.kind with Proof.T.Ob_omitted _ -> false | _ -> true)
-      obs in
-  let obs = Array.of_list obs in
-  (* Fingerprint loading: same policy as the CLI (no --cleanfp/--usefp
-     in this mode). *)
-  if Sys.file_exists fpf && Array.length obs > 0 then begin
-    Util.printf "(* loading fingerprints in %S *)%!" fpf;
-    Clocks.start Clocks.fp_loading;
-    Backend.Fpfile.load_fingerprints fpf;
-    Params.fp_loaded := true;
-    Params.fp_original_number := Backend.Fpfile.get_length ();
-    Clocks.stop ()
-  end;
-  Array.iter
-    (fun ob ->
-      Backend.Toolbox.toolbox_print ob "to be proved" None None 0. None
-        !Params.printallobs None "" None)
-    obs;
-  Backend.Toolbox.print_ob_number (Array.length obs);
-  process_obs t obs modname thyf fpf
+(* Access to this function has to be synchronized. *)
+let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
+    match !Params.parser_backend with
+    | Tlapm -> tlapm_modctx_of_string ~content ~filename ~loader_paths ~prefer_stdlib
+    | Sany ->
+      let transform (ctx, mule : modctx * Module.T.mule) : (modctx * Module.T.mule, string option * string) result =
+      Params.input_files := [Filename.basename filename];
+      Params.set_search_path [Filename.dirname filename];
+      Ok (normalize_modules ctx mule.core.name.core)
+      in
+      (* Parse [content] rather than the file on disk. SANY looks up modules
+         in the directory of the temporary file first, then in the search
+         path, so other modules are still found next to [filename]. *)
+      Params.set_search_path [Filename.dirname filename];
+      let basename = append_ext_if_not_tla (Filename.basename filename) in
+      Result.bind (with_temp_module_file basename content Sany.parse) transform
+
+exception Sany_failure of string option * string
+
+let module_regexp = Str.regexp "^-----* MODULE \\(.*\\) -----*$"
 
 let module_of_string module_str =
-    let hparse = Tla_parser.P.use Module.Parser.parse in
-    let (flex, _) = Alexer.lex_string module_str in
-    Tla_parser.P.run hparse ~init:Tla_parser.init ~source:flex
+    match !Params.parser_backend with
+    | Tlapm ->
+        let hparse = Tla_parser.P.use Module.Parser.parse in
+        let (flex, _) = Alexer.lex_string module_str in
+        Tla_parser.P.run hparse ~init:Tla_parser.init ~source:flex
+    | Sany -> (
+        let module_name =
+          let open Str in
+          if string_match module_regexp module_str 0 then
+            matched_group 1 module_str
+          else
+            raise (Sany_failure (None, "did not find a module header"))
+        in
+        let result =
+          with_temp_module_file (module_name ^ ".tla") module_str Sany.parse
+        in
+        match result with
+        | Ok (_, x) -> Some x
+        | Error (loc, msg) -> raise (Sany_failure (loc, msg)))
 
 let stdlib_search_paths = Params.stdlib_search_paths

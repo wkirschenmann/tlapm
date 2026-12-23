@@ -59,31 +59,13 @@ let repls =
   ]
 
 let escaped =
-  (* Compile the regexes once: the previous partial-application form
-     recompiled all 22 regexes on every call, which dominates printing
-     time on obligations with many identifiers. Same list order, same
-     replacements, hence byte-identical output. *)
-  let repls_rgx =
-    List.map begin fun (c, repl) ->
-      (Str.regexp (Str.quote (String.make 1 c)), repl)
-    end repls
-  in
-  fun s ->
-    List.fold_right begin fun (rgx, repl) s ->
-      Str.global_replace rgx repl s
-    end repls_rgx s
+  List.fold_right begin fun (c, repl) ->
+    let rgx = Str.regexp (Str.quote (String.make 1 c)) in
+    Str.global_replace rgx repl
+  end repls
 
-let format_smt =
-  (* Escaping is pure; identifiers repeat heavily across an obligation
-     and across obligations, so memoize. *)
-  let memo = Hashtbl.create 1024 in
-  fun s ->
-    match Hashtbl.find_opt memo s with
-    | Some r -> r
-    | None ->
-        let r = "smt__" ^ escaped s in
-        Hashtbl.add memo s r;
-        r
+let format_smt s =
+  "smt__" ^ escaped s
 
 let adj cx v =
   let nm = format_smt v.core in
@@ -474,6 +456,15 @@ let preprocess ~solver sq =
   let sq = sq
     |> debug "Original Obligation:"
     |> Encode.Rewrite.elim_flex
+    (* Decompose equalities of two record constructors with equal domains into
+       the field-wise conjunction, e.g.
+         [a |-> e1, b |-> e2] = [a |-> f1, b |-> f2]  -->  e1 = f1 /\ e2 = f2
+       Must run before Type.Synthesize: the constructors are then gone before
+       Axiomatize, so no record/function-extensionality axioms (FunExt,
+       RecDomDef, RecAppDef, ...) are emitted -- those are what make
+       wide-record equalities expensive for Z3.  Sound with no typing
+       assumption; see Encode.Rewrite.simpl_receq. *)
+    |> Encode.Rewrite.simpl_receq
     |> Type.Synthesize.main ~typelvl
     |> Encode.Rewrite.elim_notmem
     |> Encode.Rewrite.elim_compare
