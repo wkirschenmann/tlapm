@@ -284,16 +284,30 @@ let adj_unboundeds_unchecked scx bounds =
 
 (* [List.map f l], or [l] itself when [f] returns each element itself.
    [f] is applied once to each element, from the head, as by
-   [Ext.List.map]: visitors may have side effects. *)
+   [Ext.List.map]: visitors may have side effects.  Like [Ext.List.map],
+   it runs in constant stack space, for the long lists met at runtime:
+   [scan] walks the unchanged head of [l] without allocating; from the
+   first changed element on, the result is built in an accumulator. *)
 let map_sh f l =
-  let rec go l = match l with
+  let rec scan = function
     | [] -> l
-    | x :: xs ->
+    | x :: xs as cur ->
         let y = f x in
-        let ys = go xs in
-        if y == x && ys == xs then l else y :: ys
+        if y == x then scan xs else begin
+          (* the elements of [l] before [cur], reversed *)
+          let rec prefix acc p =
+            if p == cur then acc else match p with
+              | z :: zs -> prefix (z :: acc) zs
+              | [] -> assert false
+          in
+          let rec rest acc = function
+            | [] -> acc
+            | z :: zs -> rest (f z :: acc) zs
+          in
+          List.rev_append (prefix [] l) (y :: List.rev (rest [] xs))
+        end
   in
-  go l
+  scan l
 
 (* The components of a node are visited in the order of the former
    [C (self#expr scx a, self#expr scx b) @@ oe], whose arguments the
