@@ -576,7 +576,10 @@ let treat_expr bps gtx e =
 
 let main sq =
   init_bp_count ();
-  let rec spin bps gtx hs =
+  (* [subst] by [shift 0] only normalizes, and a second time changes
+     nothing: substitute the rest of the context once, then only when
+     hypotheses were inserted, not again after every visible fact. *)
+  let rec spin bps gtx normal hs =
     match Deque.front hs with
     | None ->
         snd gtx
@@ -585,16 +588,16 @@ let main sq =
         let h = Fact (e, Visible, tm) @@ h in
         let gtx = Deque.fold_left global_adj gtx hs' in
         let gtx = global_adj gtx h in
-        let shift = Subst.shift (Deque.size hs') in
-        let hs = snd (subst#hyps shift hs) in
-        spin bps gtx hs
+        let hs = if normal && Deque.null hs' then hs
+          else snd (subst#hyps (Subst.shift (Deque.size hs')) hs) in
+        spin bps gtx true hs
     | Some (h, hs) ->
         let gtx = global_adj gtx h in
-        spin bps gtx hs
+        spin bps gtx normal hs
   in
   let hs = Deque.snoc sq.context (Fact (sq.active, Visible, NotSet) %% []) in
   let gtx = init_ctx in
-  let hs = spin [] gtx hs in
+  let hs = spin [] gtx false hs in
   let hs, e =
     match Deque.rear hs with
     | Some (hs, { core = Fact (e, Visible, NotSet) }) -> (hs, e)
