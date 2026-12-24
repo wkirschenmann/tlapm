@@ -94,7 +94,7 @@ let prepend_list l q =
       front = l @ q.front ;
       flen = q.flen + n }
 
-let rec nth ?(backwards=false) q n =
+let nth ?(backwards=false) q n =
   (* Return item `n` from `q`.
 
   Define `m == (size q) - 1`.
@@ -108,40 +108,49 @@ let rec nth ?(backwards=false) q n =
   so the indexing becomes:
 
     m, m - 1, ..., 0
-  *)
-  if backwards then nth (rev q) n
-  else if n >= size q then None
-  else
-    let rec git q n =
-      match front q with
-        | Some (x, q) ->
-            if n = 0 then Some x else git q (n - 1)
-        | None ->
-            failwith "Deque.nth: internal error"
-    in
-    git q n
 
-let rec first_n q n =
+  Direct list indexing: forward positions [0, flen) live in `front` in
+  order; forward position p >= flen lives in `rear` (which is stored
+  reversed) at index (size - 1 - p).  This allocates nothing, unlike
+  popping with `front` which reverses the whole rear on first use.
+  Exception behavior matches the previous popping implementation:
+  n >= size gives None, negative n gives Failure. *)
+  if n >= size q then None
+  else if n < 0 then failwith "Deque.nth: internal error"
+  else
+    let n = if backwards then size q - 1 - n else n in
+    if n < q.flen then Some (List.nth q.front n)
+    else Some (List.nth q.rear (size q - 1 - n))
+
+let first_n q n =
     (* Return the first `n` elements of the queue `q`. *)
     if (n < 0) then
         failwith (Printf.sprintf "Deque.first_n:  n = %d < 0" n);
     if (n > (size q)) then
         failwith (Printf.sprintf "Deque.first_n:  n = %d > size q = %d" n (size q));
-    let rec f q n =
-        assert (n <= size q);
-        assert (n >= 0);
-        match n with
-        | 0 -> empty
-        | _ -> begin match front q with
-            | None -> assert false
-            | Some (x, q) ->
-                let r = f q (n - 1) in
-                cons x r
-            end
+    (* Share structure instead of popping every element (which reversed
+       the whole rear into fresh cells and re-consed the result):
+       - n <= flen: copy the first n cells of `front`;
+       - n > flen: keep `front` as-is and share the suffix of `rear`
+         (dropping its first size-n cells, which hold the forward tail
+         in reverse), allocating nothing beyond the record. *)
+    let rec take k l =
+        if k = 0 then []
+        else match l with
+            | x :: l -> x :: take (k - 1) l
+            | [] -> assert false
     in
-    (* TODO: move this unit test *)
-    (* assert ((size (f empty 0)) == 0); *)
-    f q n
+    let rec drop k l =
+        if k = 0 then l
+        else match l with
+            | _ :: l -> drop (k - 1) l
+            | [] -> assert false
+    in
+    if n <= q.flen then
+        { front = take n q.front ; flen = n ; rear = [] ; rlen = 0 }
+    else
+        { front = q.front ; flen = q.flen ;
+          rear = drop (size q - n) q.rear ; rlen = n - q.flen }
 
 
 let map f q =
@@ -209,8 +218,10 @@ let alter ?(backwards=false) q n alt_fn =
 
 (* Compare deques `q1` and `q2`, using `cmp` to compare their elements. *)
 let equal cmp q1 q2 =
+  q1 == q2 ||
   let rec diff l1 l2 =
     match l1, l2 with
+    | _ when l1 == l2 -> Some []
     | x1 :: ll1, x2 :: ll2 when cmp x1 x2 -> diff ll1 ll2
     | [], _ -> Some l2
     | _, [] -> Some l1
@@ -223,3 +234,122 @@ let equal cmp q1 q2 =
     | Some lf, Some lr -> List.for_all2 cmp lf (List.rev lr)
     | _, _ -> false
   end
+
+
+(* Random-access index over a (large) deque [ib], also valid for every
+   deque that extends [ib] by sharing its cells physically: same [front]
+   list, and a [rear] list that ends with a tail of [ib]'s [rear] (what
+   [snoc] and [first_n] produce).  For such a deque, an element or prefix
+   at distance [d] from the end is found by walking only the cells not
+   shared with [ib], then reading an array, instead of walking [d] list
+   cells.  Results are identical to [nth ~backwards:true] and [first_n]:
+   the shared cells hold the very same elements. *)
+type 'a index = {
+  ib : 'a dq ;
+  ifront : 'a array ;        (* ifront.(p) = List.nth ib.front p *)
+  irear : 'a array ;         (* irear.(j) = List.nth ib.rear j *)
+  itails : 'a list array ;   (* itails.(j) = drop j ib.rear, j = 0..rlen *)
+}
+
+let make_index q =
+  let irear = Array.of_list q.rear in
+  let itails = Array.make (q.rlen + 1) [] in
+  let rec fill j l =
+    itails.(j) <- l ;
+    match l with [] -> () | _ :: l -> fill (j + 1) l
+  in
+  fill 0 q.rear ;
+  { ib = q ; ifront = Array.of_list q.front ; irear ; itails }
+
+let index_base ix = ix.ib
+
+(* [Some (m, j)] when the [rear] of [q], after its first [m] cells, is
+   physically [ix.itails.(j)] (so [q] = [ix.ib] restricted, then extended
+   by those [m] cells), with [m <= maxwalk]. *)
+let index_locate ix q maxwalk =
+  if q.front != ix.ib.front || q.flen <> ix.ib.flen then None
+  else begin
+    let rec go m l =
+      if m > maxwalk then None
+      else begin
+        let j = ix.ib.rlen - (q.rlen - m) in
+        if j >= 0 && j <= ix.ib.rlen && l == ix.itails.(j) then Some (m, j)
+        else match l with
+          | [] -> None
+          | _ :: l -> go (m + 1) l
+      end
+    in
+    go 0 q.rear
+  end
+
+(* [nth_back_ix ix (m, j) q n] = [nth ~backwards:true q n], for a
+   location [(m, j)] returned by [index_locate ix q _]. *)
+let nth_back_ix ix (m, j) q n =
+  if n >= size q then None
+  else if n < 0 then failwith "Deque.nth: internal error"
+  else if n < m then Some (List.nth q.rear n)
+  else begin
+    let k = j + (n - m) in
+    if k < ix.ib.rlen then Some ix.irear.(k)
+    else
+      (* in [front]: backwards distance from the end of [front] *)
+      Some ix.ifront.(q.flen - 1 - (k - ix.ib.rlen))
+  end
+
+(* [first_n_ix ix (m, j) q n] = [first_n q n], same location contract. *)
+let first_n_ix ix (m, j) q n =
+  if n <= q.flen || n > size q then first_n q n
+  else begin
+    let d = size q - n in   (* rear cells to drop *)
+    let rear =
+      if d <= m then begin
+        let rec drop k l = if k = 0 then l else match l with
+          | _ :: l -> drop (k - 1) l | [] -> assert false in
+        drop d q.rear
+      end else ix.itails.(j + (d - m))
+    in
+    { front = q.front ; flen = q.flen ; rear ; rlen = n - q.flen }
+  end
+
+(* [extension base q] = [Some xs] (oldest first) when [q] is [base]
+   followed by [xs] and shares all of [base]'s cells (same [front] list,
+   [base]'s [rear] as a physical tail of [q]'s), [None] otherwise. *)
+let extension base q =
+  if q.front != base.front || q.flen <> base.flen then None
+  else begin
+    let m = q.rlen - base.rlen in
+    if m < 0 then None
+    else begin
+      let rec split k l acc =
+        if k = 0 then (if l == base.rear then Some acc else None)
+        else match l with
+          | x :: l -> split (k - 1) l (x :: acc)
+          | [] -> None
+      in
+      split m q.rear []
+    end
+  end
+
+(* [extension_among bases q maxwalk] = [Some (k, xs)] when [q] is
+   [bases.(k)] followed by [xs] (oldest first), as for [extension], with
+   at most [maxwalk] cells in [xs]; the base with the fewest such cells
+   is chosen.  [None] otherwise.  [q]'s [rear] is walked once, and each
+   cell is compared with the [rear] of every base. *)
+let extension_among bases q maxwalk =
+  let nb = Array.length bases in
+  let rec at k l =
+    if k = nb then -1
+    else match bases.(k) with
+      | Some b when b.rear == l && b.front == q.front && b.flen = q.flen
+                    && b.rlen <= q.rlen -> k
+      | _ -> at (k + 1) l
+  in
+  let rec go m l acc =
+    let k = at 0 l in
+    if k >= 0 then Some (k, acc)
+    else if m >= maxwalk then None
+    else match l with
+      | x :: l -> go (m + 1) l (x :: acc)
+      | [] -> None
+  in
+  go 0 q.rear []

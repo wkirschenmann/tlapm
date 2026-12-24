@@ -229,15 +229,30 @@ let process_obs
     let fpout = Fpfile.fp_init fpf !modules_list in
     let thyout = Isabelle.thy_init modname thyf in
     let _ = Errors.get_warnings () in
-    (* prepare proof tasks *)
+    (* Prepare the proof tasks, in document order, before proving: the
+       eager part of each task's preparation prints messages (e.g.
+       `[INFO]: Auto-expanding ...` under AutoUSE, toolbox prover lists),
+       which all precede the first result; a task-construction error
+       (Exit) aborts the whole batch.  Each task is released from the
+       array once pulled, so that the closures of consumed tasks, and the
+       prepared obligation forms they hold once forced, do not stay
+       reachable for the rest of the run. *)
     let tasks =
-        try
-            let f = Prep.make_task fpout thyout record in
-            Array.to_list (Array.map f obs)
-        with Exit -> []
+        try Array.map (Prep.make_task fpout thyout record) obs
+        with Exit -> [||]
+    in
+    let next_i = ref 0 in
+    let next_task () =
+        if !next_i >= Array.length tasks then None
+        else begin
+            let t = tasks.(!next_i) in
+            tasks.(!next_i) <- (0, []);
+            incr next_i;
+            Some t
+        end
     in
     (* proving *)
-    Schedule.run !Params.max_threads tasks;
+    Schedule.run_stream !Params.max_threads next_task;
     Isabelle.thy_close thyf thyout;
     (* close fingerprints file *)
     Fpfile.fp_close_and_consolidate fpf fpout;
@@ -640,7 +655,7 @@ let main fs =
         let (mcx, m) = process_module mcx m in
         Sm.add m.core.name.core m mcx
       in
-      ignore (List.fold_left f mcx mods)
+      Module.Elab.with_sharing (fun () -> ignore (List.fold_left f mcx mods))
   end
   end ;
   if !Params.stats then Clocks.report () ;

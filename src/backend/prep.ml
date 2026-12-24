@@ -71,6 +71,73 @@ let expand_defs ?(what = fun _ -> true) ob =
   let active = app_sub app_expr s sq.active in
   { ob with obl = { ob.obl with core = { context ; active } } }
 
+(* Cross-obligation cache for [expand_defs] (default [what] only, which is its
+   single live call site, in [normalize_expr]).
+
+   All obligations of a module share a long, physically identical (==) context
+   prefix (the module-level scope; measured: the median obligation shares >99%
+   of its context with the previous one).  The fold state of [expand_defs]
+   after position [i] -- the substitution [s] ([None] for the identity, as in
+   [expand_defs]) and the kept-hypotheses deque -- is a pure function of
+   hypotheses [0..i-1], so for the shared prefix it is
+   the same value as for the previous obligation and can be resumed instead of
+   recomputed.  Keying on physical equality makes stale hits impossible: nodes
+   from another module or a rebuilt context compare unshared and fall back to
+   a full (cache-refreshing) fold.  The cache pins the previous obligation's
+   context and fold snapshots; everything is substructure-shared, so the
+   footprint is one array of pairs per module. *)
+let expand_cache
+    : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) ref
+  = ref ([||], [||])
+
+let expand_table = Expr.Subst.table_create ()
+
+let expand_defs_cached ob =
+  let sq = ob.obl.core in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let (craw, cstates) = !expand_cache in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let states = Array.make (n + 1) (None, Deque.empty) in
+  Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
+  (* The substitution after [i] hypotheses is [table_sub expand_table i]
+     (or [None] before the first inlining), the constant-time form of the
+     [scons_sub]/[bump] spine that [expand_defs] builds: entry [i] of the
+     table is a function of hypotheses [0..i], so the entries below [l]
+     are those of the previous obligation, and the substitutions of the
+     checkpoints below [l] stay valid.  The fold overwrites the entries
+     from [l] on, which the cached checkpoints above [l] read: drop the
+     cache until the fold completes, so that an exception raised by the
+     fold cannot leave checkpoints that read the new entries. *)
+  expand_cache := ([||], [||]);
+  let tbl = expand_table in
+  let rec fold i ((s, kept) as st) =
+    if i = n then st
+    else begin
+      let h = app_sub app_hyp s raw.(i) in
+      let inline e =
+        Expr.Subst.table_set tbl i (Some e);
+        (Some (Expr.Subst.table_sub tbl (i + 1)), kept) in
+      let st = match h.core with
+        | Defn ({core = Operator (_, e)}, _, Visible, _) -> inline e
+        | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> inline e
+        | _ ->
+            Expr.Subst.table_set tbl i None;
+            (Option.map (fun _ -> Expr.Subst.table_sub tbl (i + 1)) s,
+             Deque.snoc kept h)
+      in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (s, context) = fold l states.(l) in
+  let active = app_sub app_expr s sq.active in
+  expand_cache := (raw, states);
+  { ob with obl = { ob.obl with core = { context ; active } } }
+
 (*
 let expand_defs ?(what = fun _ -> true) ob =
   debug_time "expand_defs" (fun () -> expand_defs ~what ob) ()
@@ -1191,19 +1258,197 @@ let obl_from_expr
     | _ -> failwith "Backend.Prep.obl_from_expr"
 
 
+(* Cross-obligation prefix cache for the normalization step of
+   [normalize_expr], i.e. `Expr.Elab.normalize` followed by
+   `Expr.Levels.rm_expr_level` (the stale-level clearing of issue #355),
+   same principle as [expand_defs_cached]: consecutive obligations share
+   a long physically-identical (==) context prefix, and all three passes
+   visit hypotheses left to right with a state that only ever grows (the
+   scx of each pass's already-visited prefix), so the visit can resume
+   after the shared prefix instead of re-processing all of it.
+   Checkpoint [i] stores, after the first [i] hypotheses, the scx of the
+   let pass, of the except pass and of the level-clearing pass, and the
+   final output hypotheses.
+
+   The except pass runs only when the whole sequent is non-temporal
+   (decided on the input sequent, as `Expr.Elab.normalize` does), so
+   temporal and non-temporal obligations resume from separate slots:
+   one per kind, so that an obligation of one kind does not discard
+   the checkpoints of the other.
+
+   Equivalence with
+   [rm_expr_level cx (Expr.Elab.normalize cx (Sequent sq))], cx empty:
+   [normalize] applies the let pass to the whole sequent, then (if
+   non-temporal) the except pass to its result; [rm_expr_level] then
+   visits the result.  Each visitor's sequent case folds the hypotheses
+   through [#hyp], threading its own scx, then visits the active with
+   the full scx.  Interleaving the passes per hypothesis is the same
+   computation: the input of pass k at position i (the output of pass
+   k-1 for hypothesis i) and its scx (pass k's own threaded state over
+   [0..i)) do not depend on the interleaving.  The pass order is the
+   upstream one (let, then except, then level clearing).  Under
+   [--debug noprepcache] the uncached upstream code runs instead. *)
+let rm_level_visitor = object
+  inherit [unit] Expr.Levels._rm_expr_level
+end
+
+let elab_cache :
+    (Expr.T.hyp array
+     * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref array
+  (* index 0: temporal obligations; 1: non-temporal ones *)
+  = [| ref ([||], [||]) ; ref ([||], [||]) |]
+
+let elab_normalize_cached ob =
+  let sq = ob.obl.core in
+  let nte = Expr.Elab.non_temporal (noprops (Expr.T.Sequent sq)) in
+  let raw = Array.of_list (Deque.to_list sq.context) in
+  let n = Array.length raw in
+  let slot = elab_cache.(if nte then 1 else 0) in
+  let (craw, cstates) = !slot in
+  let m = min n (Array.length craw) in
+  let l = ref 0 in
+  while !l < m && raw.(!l) == craw.(!l) do incr l done;
+  let l = !l in
+  let empty4 = (Deque.empty, Deque.empty, Deque.empty, Deque.empty) in
+  let states = Array.make (n + 1) empty4 in
+  (* when [m = 0], [l = 0] and only the empty checkpoint 0 is used *)
+  if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+  let rec fold i ((lcx, ecx, rcx, outs) as st) =
+    if i = n then st
+    else begin
+      let ((), lcx), h = Expr.Elab.let_normalize_hyp ((), lcx) raw.(i) in
+      let (h, ecx) =
+        if nte then
+          let ((), ecx), h = Expr.Elab.except_normalize_hyp ((), ecx) h in
+          (h, ecx)
+        else (h, ecx)
+      in
+      let ((), rcx), h = rm_level_visitor#hyp ((), rcx) h in
+      let st = (lcx, ecx, rcx, Deque.snoc outs h) in
+      states.(i + 1) <- st;
+      fold (i + 1) st
+    end
+  in
+  let (lcx, ecx, rcx, outs) = fold l states.(l) in
+  let active = Expr.Elab.let_normalize ((), lcx) sq.active in
+  let active = if nte then Expr.Elab.except_normalize ((), ecx) active
+               else active in
+  let active = rm_level_visitor#expr ((), rcx) active in
+  slot := (raw, states);
+  { ob with obl = { ob.obl with core = { context = outs ; active } } }
+
+let prune_context ob =
+  if not !Params.prune_hidden then ob else
+  (* Drop context hypotheses the obligation cannot reach.
+
+     After `expand_defs` has inlined the visible definitions, the obligation
+     still carries every hidden definition and fact imported by `INSTANCE` --
+     most of which a given goal never references.  This pass keeps only the
+     hypotheses transitively reachable, via de Bruijn references, from the goal
+     and the facts, and drops the rest, renumbering with the same
+     substitution machinery as `expand_defs`.
+
+     Only UNREFERENCED HIDDEN hypotheses are dropped, of two kinds: hidden
+     operator/pragma definitions (opaque declarations: when nothing
+     transitively refers to one, the backends never see it) and hidden facts
+     (a fact is hidden here only when the obligation does not cite it -- a
+     `BY`/`USE` citation marks it Visible during proof generation, before this
+     pass -- and the backend translations only assert visible facts, so an
+     unreferenced hidden fact is dead weight carried through every backend
+     encoding pass; dropping a premise can also never turn an unprovable
+     sequent provable).  Everything else is kept -- all declarations
+     (`Fresh`/`Flex`/`FreshTuply`), recursive/instance definitions, visible or
+     referenced hypotheses; un-analyzable hypotheses conservatively keep all
+     their predecessors.
+
+     Self-checking: a dropped slot is filled with a distinctive
+     `Opaque "__pruned__"`.  Because dropped hypotheses are unreachable, it
+     never appears in the result; a reachability bug would surface as that
+     opaque leaking into an obligation (a failing proof), never as a silent
+     miscompilation. *)
+  let sq = ob.obl.core in
+  let n = Deque.size sq.context in
+  if n = 0 then ob else begin
+    let arr = Array.of_list (Deque.to_list sq.context) in  (* arr.(0) = front *)
+    let keep = Array.make n false in
+    let mark m fv =
+      (* mark the positions referenced by free indices `fv` of a node whose
+         enclosing context has size `m` (de Bruijn index k -> position m - k) *)
+      Util.Coll.Is.iter
+        (fun k -> let pos = m - k in if pos >= 0 && pos < n then keep.(pos) <- true)
+        fv
+    in
+    let mark_all_before p = for q = 0 to p - 1 do keep.(q) <- true done in
+    (* seed: keep everything except hidden operator/pragma definitions and
+       hidden (uncited) facts *)
+    for p = 0 to n - 1 do
+      (match arr.(p).core with
+        | Defn ({core = (Operator _ | Bpragma _)}, _, Hidden, _) -> ()
+        | Fact (_, Hidden, _) -> ()
+        | _ -> keep.(p) <- true)
+    done;
+    (* the goal references hypotheses at any depth *)
+    mark n (Expr.Collect.fvs sq.active);
+    (* close: references point strictly front-ward, so one rear-to-front pass
+       reaches the transitive closure *)
+    for p = n - 1 downto 0 do
+      if keep.(p) then begin
+        match arr.(p).core with
+          | Defn ({core = Operator (_, e)}, _, _, _)
+          | Defn ({core = Bpragma (_, e, _)}, _, _, _) -> mark p (Expr.Collect.fvs e)
+          | Fact (e, _, _) -> mark p (Expr.Collect.fvs e)
+          | Fresh (_, _, _, Bounded (dom, _)) -> mark p (Expr.Collect.fvs dom)
+          | Fresh _ | Flex _ | Defn ({core = Recursive _}, _, _, _) -> ()
+          | _ -> mark_all_before p
+      end
+    done;
+    (* rebuild: `bump s` under a kept hypothesis, `scons placeholder s` to drop *)
+    let rec fold s i kept cx = match Deque.front cx with
+      | None -> (s, kept)
+      | Some (h, hs) ->
+          if keep.(i) then fold (bump s) (i + 1) (Deque.snoc kept (app_hyp s h)) hs
+          else fold (scons (Opaque "__pruned__" @@ h) s) (i + 1) kept hs
+    in
+    let (s, context) = fold (shift 0) 0 Deque.empty sq.context in
+    let active = app_expr s sq.active in
+    { ob with obl = { ob.obl with core = { context ; active } } }
+  end
+
 let normalize_expr ob =
     print_obl_and_msg ob (
         "Proof obligation before `Backend.Prep.expand_defs`:\n");
-    let ob = expand_defs ob in
+    let ob =
+      if Params.debugging "noprepcache" then expand_defs ?what:None ob
+      else if Sys.getenv_opt "TLAPM_CHECK_EXPANDCACHE" <> None then begin
+        (* Differential oracle (validation mode only): the cached
+           expansion must equal the uncached one. *)
+        let cached = expand_defs_cached ob in
+        let whole = expand_defs ?what:None ob in
+        if not (Expr.Eq.expr (noprops (Expr.T.Sequent cached.obl.core))
+                  (noprops (Expr.T.Sequent whole.obl.core))) then begin
+          Util.eprintf ~at:ob.obl
+            "TLAPM_CHECK_EXPANDCACHE: cached expansion diverges on \
+             obligation %d" (Option.default (-1) ob.id);
+          failwith "Backend.Prep.expand_defs_cached: oracle mismatch"
+        end;
+        cached
+      end else expand_defs_cached ob
+    in
     print_obl_and_msg ob (
         "Proof obligation after `Backend.Prep.expand_defs` and " ^
         "before `Expr.Elab.normalize`:\n");
-    let expr: Expr.T.expr =
-        let expr = expr_from_obl ob in
-        let cx = Deque.empty in
-        let expr = Expr.Elab.normalize cx expr in
-        Expr.Levels.rm_expr_level cx expr in
-    let ob = obl_from_expr expr ob in
+    let ob =
+      if Params.debugging "noprepcache" then begin
+        let expr: Expr.T.expr =
+            let expr = expr_from_obl ob in
+            let cx = Deque.empty in
+            let expr = Expr.Elab.normalize cx expr in
+            Expr.Levels.rm_expr_level cx expr in
+        obl_from_expr expr ob
+      end else
+        elab_normalize_cached ob
+    in
     print_obl_and_msg ob "Proof obligation after `Expr.Elab.normalize`:\n";
     ob
 
@@ -1227,7 +1472,7 @@ let expand_enabled_cdot ob
         ~(enabled_rewrites: bool)
         ~(enabled_rules: bool)
         ~(level_comparison: bool)
-        ~(used_identifiers: string list) =
+        ~(used_identifiers: string list Lazy.t) =
     (* Instantiate modules, use de Bruijn indices, expand action operators,
     automatically expand definitions necessary for soundness of expanding
     the operators `ENABLED` and `\cdot`.
@@ -1245,7 +1490,7 @@ let expand_enabled_cdot ob
                 ~expand_enabled:expand_enabled
                 ~expand_cdot:expand_cdot
                 ~autouse:autouse
-                ~used_identifiers:used_identifiers
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if apply_lambdify then begin
             let cx = Deque.empty in
@@ -1254,7 +1499,7 @@ let expand_enabled_cdot ob
                 ~lambdify_enabled:apply_lambdify
                 ~lambdify_cdot:apply_lambdify
                 ~autouse:autouse
-                ~used_identifiers:used_identifiers
+                ~used_identifiers:(Lazy.force used_identifiers)
         end
         else if level_comparison then begin
             let cx = Deque.empty in
@@ -1298,7 +1543,11 @@ let normalize_expand ob fpout thyout record
         ~(enabled_rewrites: bool)
         ~(enabled_rules: bool)
         ~(level_comparison: bool) =
-    let used_identifiers =
+    (* Needed only to pick fresh names when `ENABLED` or `\cdot` are
+       expanded or lambdified: computed on demand, as visiting the whole
+       sequent was a large part of the preparation of every obligation.
+       The input [ob] is immutable, so forcing later gives the same list. *)
+    let used_identifiers = lazy begin
         let expr = expr_from_obl ob in
         let cx = Deque.empty in
         let identifiers = Expr.Visit.collect_identifiers cx expr in
@@ -1306,7 +1555,7 @@ let normalize_expand ob fpout thyout record
         print_string "Identifiers:\n";
         List.iter (fun v -> print_string v; print_string ", ") identifiers;
         *)
-        identifiers in
+        identifiers end in
     let ob = normalize_expr ob in
     try
         let ob = expand_enabled_cdot
@@ -1314,6 +1563,11 @@ let normalize_expand ob fpout thyout record
             ~apply_lambdify ~enabled_axioms ~enabled_rewrites
             ~enabled_rules ~level_comparison
             ~used_identifiers in
+        (* NOTE: context pruning happens later, on the backend path only
+           (see `frontend_ob` in `ship`): the triviality check consumes this
+           function's result and discharges support obligations by finding a
+           fact -- hidden ones included -- equal to the goal, so pruning here
+           would lose those premises. *)
         (ob, true)
     with Failure msg ->
         (* `msg` is the message from soundness checks,
@@ -1622,6 +1876,16 @@ let compute_meth def args usept =
   meth
 
 
+(* Stabilizer for the two [find_meth] branches that rebuild a hypothesis with
+   the properties of the defined operator's NAME node (the historical
+   behavior, which downstream code may rely on).  The rebuild is a pure
+   per-node function, but a fresh node per obligation would break the
+   physical (==) sharing of the context prefix across obligations that the
+   preparation caches depend on, so the node rebuilt for the previous
+   obligation is reused whenever the input node at the same position is
+   physically the same. *)
+let find_meth_stable : (hyp array * hyp array) ref = ref ([||], [||])
+
 let find_meth ob =
   match query ob.obl Proof.T.Props.meth with
   | Some _ -> ob
@@ -1629,21 +1893,35 @@ let find_meth ob =
      let meths = ref [] in
      let use_loc = ref Loc.unknown in
      let stack : (meth_or_premeth option) list ref = ref [] in
+     let raw = Array.of_list (Deque.to_list ob.obl.core.context) in
+     let (cin, cout) = !find_meth_stable in
+     let out = Array.copy raw in
+     let stable i rebuild =
+       let h' =
+         if i < Array.length cin && raw.(i) == cin.(i) then cout.(i)
+         else rebuild ()
+       in
+       out.(i) <- h';
+       h'
+     in
      let f n h =
        match h.core with
-       | Fact ({core = With (_, m)} as fac, Visible, tm) -> (* FIXME remove *)
+       | Fact ({core = With (_, m)}, Visible, _) -> (* FIXME remove *)
           meths := [m] :: !meths ;
           stack := None :: !stack;
-          Fact (fac, Visible, tm) @@ h
-       | Defn ({core = Bpragma (h, e, l)} as def,
+          h
+       | Defn ({core = Bpragma (nm, _, l)} as def,
                 wheredef, visibility, export) ->
            stack := Some (Premeth (l)) :: !stack;
-           Defn (def, wheredef, visibility, export) @@ h
-       | Fact ({core = Apply ({core = Ix n}, ll)} as fac, Visible, tm) ->
+           (* NB: rebuilt with the props of the pragma NAME node, as the
+              original (shadowed) code did -- downstream reads them *)
+           stable n (fun () ->
+             Defn (def, wheredef, visibility, export) @@ nm)
+       | Fact ({core = Apply ({core = Ix n}, ll)} as fac, Visible, _) ->
           begin match List.nth !stack (n-1) with
           | None ->
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Premeth (l)) ->
              if Property.get h Proof.T.Props.use_location != !use_loc then begin
                meths := [];
@@ -1652,22 +1930,23 @@ let find_meth ob =
              let f x = compute_meth x ll fac in
              meths := (List.map f l) :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Meth _) -> assert false  (* FIXME remove *)
           end
-       | Defn ({core = Operator (h, {core = With (exp, m)})} as def,
+       | Defn ({core = Operator (nm, {core = With (_, m)})} as def,
                wheredef, Visible, export) ->  (* FIXME remove *)
           stack := Some (Meth m) :: !stack;
-          Defn (def, wheredef, Visible, export) @@ h
-       | Fact ({core = Ix n} as fac, Visible, tm) ->
+          stable n (fun () ->
+            Defn (def, wheredef, Visible, export) @@ nm)
+       | Fact ({core = Ix n} as fac, Visible, _) ->
           begin match List.nth !stack (n-1) with
           | None ->
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           | Some (Meth m) ->          (* FIXME remove *)
              meths := [m] :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h  (* was `Hidden` *)
+             h  (* was `Hidden` *)
           | Some (Premeth (l)) ->
              if Property.get h Proof.T.Props.use_location != !use_loc then begin
                meths := [];
@@ -1676,13 +1955,14 @@ let find_meth ob =
              let f x = compute_meth x [] fac in
              meths := (List.map f l) :: !meths;
              stack := None :: !stack;
-             Fact (fac, Visible, tm) @@ h
+             h
           end
        | _ ->
           stack := None :: !stack;
           h
      in
      let cx = Deque.map f ob.obl.core.context in
+     find_meth_stable := (raw, out);
      let meths =
         match !meths with
         | [] -> !Params.default_method
@@ -1748,13 +2028,114 @@ let add_constness ob =
   | {core = Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
   | _ -> assert false
 
-let add_expr_level ob =
+let add_expr_level_nocache ob =
     let e = noprops (Expr.T.Sequent ob.obl.core) in
     let cx = Deque.empty in
     let e = Expr.Levels.compute_level cx e in
     match e with
     | {core=Expr.T.Sequent sq} -> {ob with obl = sq @@ ob.obl}
     | _ -> assert false
+
+(* Cross-obligation cache for [add_expr_level].  All obligations of a
+   module share a long, physically identical (==) context prefix.
+   [Expr.Levels.level_computation] is a [Visit.map]
+   whose [#hyps] fold threads its own scx, so both the annotated form of a
+   hypothesis and the scx after it are pure functions of the raw hypothesis
+   and of the scx before it.  Checkpoint [i] stores, after the first [i]
+   hypotheses, the threaded scx and the annotated output hypotheses (they
+   differ: [level_computation#hyp] adjoins the hypothesis *before* tagging
+   it with its own level, and returns the tagged one), and the visit
+   resumes after the physically shared (==) prefix of the context.
+
+   Equivalence with [add_expr_level_nocache]: that function feeds the sequent
+   through [level_computation#expr], whose [Sequent] case is
+   [self#sequent] = [#hyps] on the context then [#expr] on the active
+   (mirrored here), plus a level annotation on the *outer* sequent node, which
+   [add_expr_level_nocache] discards (it keeps only the inner sequent).  The
+   per-node level memo ([exprlevel_cache]) is keyed on the physical identity of
+   the elements of the context, which are the same objects on both paths.
+
+   Reusing the annotated hypotheses also keeps the context physically shared
+   across obligations downstream: [level_computation] rebuilds every node,
+   so without this cache no two obligations would share a hypothesis. *)
+let level_visitor = object
+  inherit [unit] Expr.Levels.level_computation
+end
+
+let level_cache :
+    (Expr.T.hyp array * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
+  = ref ([||], [||])
+
+let add_expr_level ob =
+  if Params.debugging "noprepcache" then add_expr_level_nocache ob
+  else begin
+    let sq = ob.obl.core in
+    let raw = Array.of_list (Deque.to_list sq.context) in
+    let n = Array.length raw in
+    let (craw, cstates) = !level_cache in
+    let m = min n (Array.length craw) in
+    let l = ref 0 in
+    while !l < m && raw.(!l) == craw.(!l) do incr l done;
+    let l = !l in
+    let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
+    if m > 0 then Array.blit cstates 0 states 0 (l + 1);
+    (* Past the shared prefix, keep reusing the previous obligation's
+       results while its hypotheses are the same objects, or differ from
+       them only in visibility: `BY DEF X` and `HIDE DEF X` replace the
+       definition of X by a copy that keeps its definition body, its
+       other fields and its properties ([Proof.Gen.set_defn]), so that
+       the contexts of two consecutive obligations often differ only
+       there, near the end of the module-level part.  The level
+       computation does not read the visibility of a hypothesis
+       ([level_computation#hyp] passes it through unchanged and no
+       level depends on it), so the annotated hypothesis and the
+       adjoined one are those of the previous obligation, with the new
+       visibility.  Measured on the first 150 s of a module of 1316
+       obligations (about 10 700 hypotheses each): the hypotheses
+       recomputed after such differences fall from 677 742 to 12 558. *)
+    let vis_only i = match raw.(i).core, craw.(i).core with
+      | Defn (d1, w1, _, e1), Defn (d2, w2, _, e2) ->
+          d1 == d2 && w1 = w2 && e1 = e2 && raw.(i).props == craw.(i).props
+      | _ -> false
+    in
+    let last q = match Deque.rear q with
+      | Some (_, x) -> x
+      | None -> assert false
+    in
+    let revis h vis = match h.core with
+      | Defn (d, w, _, e) -> { h with core = Defn (d, w, vis, e) }
+      | _ -> assert false
+    in
+    let rec reuse i ((cx, outs) as st) =
+      if i < m && (raw.(i) == craw.(i) || vis_only i) then begin
+        let (ocx, oouts) = cstates.(i + 1) in
+        let ch = last ocx and oh = last oouts in
+        let (ch, oh) =
+          if raw.(i) == craw.(i) then (ch, oh)
+          else match raw.(i).core with
+            | Defn (_, _, vis, _) -> (revis ch vis, revis oh vis)
+            | _ -> assert false
+        in
+        let st = (Deque.snoc cx ch, Deque.snoc outs oh) in
+        states.(i + 1) <- st;
+        reuse (i + 1) st
+      end else (i, st)
+    in
+    let rec fold i ((cx, outs) as st) =
+      if i = n then st
+      else begin
+        let ((), cx), h = level_visitor#hyp ((), cx) raw.(i) in
+        let st = (cx, Deque.snoc outs h) in
+        states.(i + 1) <- st;
+        fold (i + 1) st
+      end
+    in
+    let (l, st) = reuse l states.(l) in
+    let (cx, context) = fold l st in
+    let active = level_visitor#expr ((), cx) sq.active in
+    level_cache := (raw, states);
+    {ob with obl = { context ; active } @@ ob.obl}
+  end
 
 let is_success st =
   match st with
@@ -1863,11 +2244,18 @@ let prepare_obligation ob =
    obligation.
 *)
 let ship ob fpout thyout record =
+  (* Level-cache cells filled while preparing the previous obligation pin
+     that obligation's contexts on shared syntax nodes; empty them so the
+     memoization stays bounded to the obligations in flight. *)
+  Expr.Levels.reset_caches ();
   vprintf "(* trying obligation %d generated from %s *)\n" (Option.get ob.id)
           (Util.location ~cap:false ob.obl);
   begin try
     let const_fp_ob, p, meths = prepare_obligation_with_effects ob fpout thyout record true in
     let prep_meth m =
+      (* the tasks are prepared before any of them runs: empty the level
+         cache again when this one runs (see above) *)
+      Expr.Levels.reset_caches ();
       let ob = Lazy.force const_fp_ob in
       let m = Method.scale_time m !Params.timeout_stretch in
         (* retrieve results from fingerprints file *)
@@ -1946,15 +2334,20 @@ let ship ob fpout thyout record =
         | None -> Schedule.Immediate has_success
         | Some meth ->
            let frontend_ob =
+             (* Prune the context only on the backend path: it must happen
+                after every expansion (`expand_defs`, `Expr.Elab.normalize`,
+                the ENABLED/`\cdot` machinery) has introduced its references,
+                and after the triviality check, which can discharge a support
+                obligation from a hidden fact equal to the goal. *)
              match meth with
              (* The obligations sent to FOL backends are normalized using the
               * action frontend by default *)
              | Method.LS4 _ ->
                  lazy (Pltl.process_obligation
-                           (Lazy.force normalize_expand_ob))
+                           (prune_context (Lazy.force normalize_expand_ob)))
              | _ ->
                  lazy (Action.process_obligation
-                           (Lazy.force normalize_expand_ob))
+                           (prune_context (Lazy.force normalize_expand_ob)))
            in
            let tmo = !Params.backend_timeout *. !Params.timeout_stretch in
            print_obl_and_msg

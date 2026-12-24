@@ -97,6 +97,7 @@ module Elab : sig
 
   val normalize :
     modctx -> Expr.T.hyp Deque.dq -> mule -> modctx * mule * summary
+  val with_sharing : (unit -> 'a) -> 'a
 end
 
 module Dep : sig

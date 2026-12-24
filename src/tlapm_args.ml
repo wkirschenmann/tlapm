@@ -233,6 +233,10 @@ let init ?(out=Format.std_formatter) ?(err=Format.err_formatter) ?(terminate=exi
         using the newly computed fingerprints and results";
     "--nofpl", (Arg.Tuple [Arg.Int set_nofp_start;Arg.Int set_nofp_end]),
                "<int><int> disable fingerprint use between given lines";
+    "--prune", Arg.Set Params.prune_hidden,
+               " do not send to the backends the hidden definitions and facts \
+                 that an obligation does not reference (faster; changes the \
+                 text the backends receive, and so possibly their results)";
     "--cleanfp", Arg.Set Params.cleanfp,
                  " erase fingerprint file before starting";
     blank;

@@ -57,9 +57,16 @@ type level_info =  (* Stores information for computing the
 
 let exprlevel : level_info pfuncs =
     Property.make "Expr.Levels.exprlevel"
-type elcache =
-  | ELCache_full of hyp Deque.dq * expr_ * level_info
-  | ELCache_empty
+(* A cache cell, shared by a node and every copy of it made with `@@` or
+   [Property.assign] (they copy the cell reference with the properties).
+   [el_lv]: the level computed for a node whose core is [ecore] in context
+   [cx] (upstream's memo).  [el_res]: the result of the query of that very
+   node ([==]) in context [cx] (see [level_computation#expr]). *)
+type elcache = {
+  el_lv : (hyp Deque.dq * expr_ * level_info) option ;
+  el_res : (hyp Deque.dq * expr * expr) option ;
+}
+let elcache_empty = { el_lv = None ; el_res = None }
 let exprlevel_cache : elcache ref pfuncs =
     Property.make "Expr.Levels.exprlevel_cache"
 
@@ -112,6 +119,50 @@ let make_level_info_arity (level: int) (arity: int) =
     let weights = make_weights arity in
     LevelInfo (level, weights, level_args)
 
+let hyp_level_info_direct h =
+    (* Level info of hypothesis `h`, when it can be determined WITHOUT
+    visiting/recomputing the hypothesis (i.e. without a context slice and
+    without recursion).  Returns `None` when a full visit is required.
+
+    This mirrors exactly the `level_info` local function of
+    `level_computation#hyp` below, but only for the cases whose answer does
+    not depend on first re-leveling the hypothesis:
+
+    - declared identifiers (`Flex`, `Fresh`) have an intrinsic, kind-based
+      level (the domain of a bounded `Fresh` does not affect the declared
+      identifier's own level);
+    - a defined operator (`Defn`) or a fact (`Fact`) whose body already carries
+      level information can be read directly; `level_computation#hyp` would
+      re-level it, but re-leveling an already-leveled node is a no-op and
+      yields the same `level_info`.
+
+    Used by the `Ix` case of `level_computation#expr` to avoid the O(context)
+    `E_t.scx_front` slice and the recursion into definition bodies on every
+    De Bruijn reference. *)
+    match h.core with
+    | Flex _ ->
+        Some (make_level_info 1)
+    | Fresh (name, op_shape, kind, _) ->
+        let level = match kind with
+            | Constant -> 0
+            | State -> 1
+            | Action -> 2
+            | Temporal -> 3
+            | Unknown -> 0
+            in
+        let weights = match op_shape with
+            | Shape_expr -> []
+            | Shape_op arity -> assert (arity >= 1); make_weights arity
+            in
+        let level_args = StringSet.singleton name.core in
+        Some (LevelInfo (level, weights, level_args))
+    | Defn (df, _, _, _) when has_level df ->
+        Some (get_level_info df)
+    | Fact (e, _, _) when has_level e ->
+        Some (get_level_info e)
+    | _ ->
+        None
+
 
 let assert_has_correct_level expr =
     let (e_level: int) = get_level expr in
@@ -133,20 +184,120 @@ let kind_to_level (kind: kind): int =
 let has_cached_level cx e =
   match Property.get e exprlevel_cache with
   | exception Not_found -> false
-  | {contents = ELCache_full (cx2, ecore, l)}
+  | {contents = { el_lv = Some (cx2, ecore, l) ; _ }}
     when ecore == e.core && Deque.equal (==) cx2 cx -> true
   | _ -> false
 
 let get_cached_level e =
   match Property.get e exprlevel_cache with
-  | {contents = ELCache_full (_, _, l)} -> l
+  | {contents = { el_lv = Some (_, _, l) ; _ }} -> l
   | _ -> assert false
   | exception Not_found -> assert false
 
+(* Registry of the cache cells filled since the last [reset_caches].
+
+   The cache cells are mutable refs carried by long-lived syntax nodes
+   (the module tree, shared by every obligation), and each filled cell
+   pins the CONTEXT of the query that filled it. During backend
+   preparation those are per-obligation contexts, so without a reset the
+   nodes collectively pin one context per obligation ever prepared — a
+   live-heap accumulation of hundreds of KB per obligation that no GC
+   can reclaim, and the reason very large single-pass runs died of
+   memory. The memoization only needs to survive within one query burst
+   (it exists to tame recomputation that is exponential in expression
+   depth), so callers reset it between obligations; a cross-obligation
+   hit required physically equal contexts, which preparation rebuilds
+   anyway. *)
+let filled_caches : elcache ref list ref = ref []
+
+let reset_caches () =
+  List.iter (fun r -> r := elcache_empty) !filled_caches;
+  filled_caches := []
+
+(* Scoped release: [cache_mark ()] before a query burst, [cache_release m]
+   after it empties the cells filled since the mark (cells filled earlier
+   stay, with the contexts they hold).  Pure memoization: emptying a cell
+   only means recomputing that level on a later query. *)
+type cache_mark = elcache ref list
+
+let cache_mark () = !filled_caches
+
+let cache_release (m : cache_mark) =
+  (* [true] when the mark is met; [false] when a full [reset_caches] in
+     between already emptied the cells below the mark *)
+  let rec pop l =
+    if l == m then true
+    else match l with
+      | r :: rest -> r := elcache_empty ; pop rest
+      | [] -> false
+  in
+  filled_caches := (if pop !filled_caches then m else [])
+
 let set_cached_level e cx l =
   match Property.get e exprlevel_cache with
-  | r -> r := ELCache_full (cx, e.core, l)
+  | r ->
+      if !r == elcache_empty then filled_caches := r :: !filled_caches ;
+      r := { !r with el_lv = Some (cx, e.core, l) }
   | exception Not_found -> ()
+
+(* Result memo of [level_computation#expr] ([el_res]).
+
+   The level memo above ([el_lv]) is keyed on the core of the node that a
+   query *returns*, which for every inner node is a rebuilt one, while
+   later queries come with the original node: it only ever hits on
+   leaves.  [el_res] records instead, for the queried node itself, the
+   expression the query returned, and a later query of the same node
+   ([==]) in the same context returns it.
+
+   That is the expression the query computes again: `#expr` is a function
+   of the node and of the context (the visitor state is [unit]), whatever
+   the level memo holds -- a level-memo hit returns, for a node whose
+   core a query returned before (an original leaf, or a copy of a rebuilt
+   node), the node with the memoized level, which is what the query
+   computes for it.  The one exception: the [Apply (Opaque _)] case
+   records in the level memo of the operator node the level of the
+   operator *applied* (its arity), not the level of the node queried
+   alone (arity 0), so later queries of that operator node alone depend
+   on which came first.  Queries during which that happens are not
+   recorded ([unmemo_count]), so their order dependence is unchanged.
+
+   The [el_res] entries hold the result and the context; they are emptied
+   with the level memo ([reset_caches], [cache_release]). *)
+let unmemo_count = ref 0
+(* validation mode: recompute every hit and compare *)
+let res_check = Sys.getenv_opt "TLAPM_CHECK_LVRES" <> None
+
+let get_cached_res cx e =
+  match Property.get e exprlevel_cache with
+    | exception Not_found -> None
+    | {contents = { el_res = Some (cx2, e2, r) ; _ }}
+      when e2 == e && Deque.equal (==) cx2 cx -> Some r
+    | _ -> None
+
+let set_cached_res e cx r =
+  match Property.get e exprlevel_cache with
+  | c ->
+      if !c == elcache_empty then filled_caches := c :: !filled_caches ;
+      c := { !c with el_res = Some (cx, e, r) }
+  | exception Not_found -> ()
+
+(* [res_check]: the levels annotating every node of [e], preorder *)
+let level_skeleton (e : expr) =
+  let acc = ref [] in
+  let note : 'a. 'a Property.wrapped -> unit = fun x ->
+    acc := (match Property.query x exprlevel with
+            | None -> None
+            | Some (LevelInfo (l, w, a)) -> Some (l, w, StringSet.elements a))
+           :: !acc in
+  let v = object
+    inherit [unit] Visit.iter as super
+    method! expr scx e = note e ; super#expr scx e
+    method! hyp scx h = note h ; super#hyp scx h
+    method! defn scx d = note d ; super#defn scx d
+  end in
+  v#expr ((), Deque.empty) e ;
+  List.rev !acc
+
 
 (*
 The level property is stored in the syntax tree nodes.
@@ -159,6 +310,69 @@ calls to invoke level computation.
 Note: Expanding declarations has linear complexity, but expanding definitions
 could have exponential complexity.
 *)
+(* De Bruijn resolution for [level_computation]'s [Ix] case.  Resolving
+   [Ix n] walks [n] list cells of the context ([E_t.get_val_from_id], and
+   [E_t.scx_front] for the prefix), and the contexts here are whole module
+   contexts: elaboration computes the level of every theorem's sequent in
+   its module's context (`Module.Elab.normalize`), so these walks dominated
+   it on large modules.  A few [Deque.index]es over recently seen large
+   contexts make both operations constant-time on any context that extends
+   one of them by sharing its cells (as [snoc] and [first_n] do).  The
+   results are the same elements and prefixes as the list walks. *)
+let ix_indexes : E_t.hyp Deque.index list ref = ref []
+let ix_max_indexes = 4
+(* validation mode: check every indexed lookup against the list walk *)
+let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None
+let ix_small = 32          (* [Ix n] with [n <= ix_small]: plain walk *)
+let ix_min_size = 256      (* do not index smaller contexts *)
+
+let ix_locate cx =
+  let rec find = function
+    | [] -> None
+    | ix :: rest ->
+        begin match Deque.index_locate ix cx ix_small with
+        | Some loc -> Some (ix, loc)
+        | None -> find rest
+        end
+  in
+  match find !ix_indexes with
+  | Some _ as r -> r
+  | None ->
+      if Deque.size cx < ix_min_size then None
+      else begin
+        let ix = Deque.make_index cx in
+        let rec keep k = function
+          | [] -> []
+          | x :: xs -> if k = 0 then [] else x :: keep (k - 1) xs in
+        ix_indexes := ix :: keep (ix_max_indexes - 1) !ix_indexes ;
+        Some (ix, (0, 0))
+      end
+
+let ix_get_val cx n =
+  (* = [E_t.get_val_from_id cx n] *)
+  if n <= ix_small then E_t.get_val_from_id cx n
+  else match ix_locate cx with
+    | None -> E_t.get_val_from_id cx n
+    | Some (ix, loc) ->
+        let r = match Deque.nth_back_ix ix loc cx (n - 1) with
+          | Some e -> e
+          | None -> failwith "unknown bound variable" in
+        if ix_check && r != E_t.get_val_from_id cx n then
+          failwith "Expr.Levels.ix_get_val: index mismatch" ;
+        r
+
+let ix_scx_front ((s, cx) as scx) n =
+  (* = [E_t.scx_front scx n] *)
+  if n <= ix_small then E_t.scx_front scx n
+  else match ix_locate cx with
+    | None -> E_t.scx_front scx n
+    | Some (ix, loc) ->
+        let r = (s, Deque.first_n_ix ix loc cx (Deque.size cx - n)) in
+        if ix_check
+           && not (Deque.equal (==) (snd r) (snd (E_t.scx_front scx n))) then
+          failwith "Expr.Levels.ix_scx_front: index mismatch" ;
+        r
+
 class virtual ['s] level_computation = object (self : 'self)
     inherit ['s] Visit.map as super
 
@@ -167,8 +381,11 @@ class virtual ['s] level_computation = object (self : 'self)
             e
         else if has_cached_level cx e then
             assign e exprlevel (get_cached_level e)
-        else
-        begin
+        else match get_cached_res cx e with
+        | Some r when not res_check -> r
+        | cached ->
+        let unmemo0 = !unmemo_count in
+        let e_ = begin
         let assign e tag l =
           assert (tag == exprlevel);
           set_cached_level e cx l;
@@ -282,40 +499,24 @@ class virtual ['s] level_computation = object (self : 'self)
         let e_ = match e.core with
         | Ix n -> begin
             assert (n >= 1);
-            let hyp = E_t.get_val_from_id cx n in
-            let e_level_info = match hyp.core with
-                | Fresh _
-                | Flex _
-                | Defn _ ->
-                    (* For definitions, this call can recurse in the body
-                    of the definition. If the level computation has been
-                    called on a sequent, then level information for all
-                    definitions in the context `cx` has been computed,
-                    so this call will return after finding the level
-                    information in the property that annotates the
+            let hyp = ix_get_val cx n in
+            let e_level_info = match hyp_level_info_direct hyp with
+                | Some level_info ->
+                    (* Fast path: the level is determinable without slicing
+                    the context or recursing into the hypothesis (declared
+                    identifiers, and already-leveled definitions/facts). *)
+                    level_info
+                | None ->
+                    (* Slow path (unchanged).  For definitions, this call can
+                    recurse in the body of the definition. If the level
+                    computation has been called on a sequent, then level
+                    information for all definitions in the context `cx` has
+                    been computed, so this call will return after finding the
+                    level information in the property that annotates the
                     definition. *)
-                    let hyp_scx = E_t.scx_front scx n in
+                    let hyp_scx = ix_scx_front scx n in
                     let (_, e_) = self#hyp hyp_scx hyp in
                     get_level_info e_
-                | FreshTuply _ ->
-                    assert false  (* not implemented *)
-                | Fact (e_, _, _) ->
-                    (*
-                    E_t.print_cx cx;
-                    print_string "Index in context:\n";
-                    print_int n;
-                    Util.eprintf ~at:e "%s"
-                        (let hyp_cx = E_t.cx_front cx n in
-                        (E_fmt.string_of_expr hyp_cx e));
-                    *)
-                    let hyp_scx = E_t.scx_front scx n in
-                    let (_, e_) = self#hyp hyp_scx hyp in
-                    get_level_info e_
-                    (*
-                    assert false  (* A de Bruijn index
-                        refers to a declared or defined operator.
-                        *)
-                    *)
                 in
             assign e exprlevel e_level_info
             end
@@ -425,6 +626,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let arity = List.length args in
             let level_info = make_level_info_arity 0 arity in
             let op = assign op exprlevel level_info in
+            incr unmemo_count ;  (* see [unmemo_count] *)
             apply_operator op args
         | Opaque name ->
             (* Opaque operator with arity `_` *)
@@ -619,15 +821,15 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_with = With (expr_, m) in
             let new_e = new_with @@ e in
             assign new_e exprlevel level_info
-        | Let (ds, e) ->
+        | Let (ds, body) ->
             let (e_scx, ds_) = self#defns scx ds in
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let level_info = get_level_info e_ in
             let new_let = Let (ds_, e_) in
             let new_e = new_let @@ e in
             assign new_e exprlevel level_info
-        | If (e, f, g) ->
-            let es = [e; f; g] in
+        | If (c, f, g) ->
+            let es = [c; f; g] in
             let (level_info, es_) = level_info_from_args scx es in
             let e_ = List.nth es_ 0 in
             let f_ = List.nth es_ 1 in
@@ -640,7 +842,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_list = List (q, es_) in
             let new_e = new_list @@ e in
             assign new_e exprlevel level_info
-        | Quant (q, bs, e) ->
+        | Quant (q, bs, body) ->
             (* The expression `\E x:  P(x)` has the same level as `P(x)`.
             So the expression `\E x \in S:  P(x)` has the same level as the
             expression `P(x) /\ (x \in S)`.
@@ -652,7 +854,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -662,15 +864,15 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_quant = Quant (q, bs_, e_) in
             let new_e = new_quant @@ e in
             assign new_e exprlevel level_info
-        | Tquant (q, vs, e) ->
+        | Tquant (q, vs, body) ->
             let new_tquant =
                 let scx = adjs scx (List.map (fun v -> Flex v @@ v) vs) in
-                let e = self#expr scx e in
-                Tquant (q, vs, e) in
+                let body = self#expr scx body in
+                Tquant (q, vs, body) in
             let new_e = new_tquant @@ e in
             let level_info = make_level_info_arity 3 0 in
             assign new_e exprlevel level_info
-        | Choose (v, optdom, e) ->  (* 0, 1, 2 *)
+        | Choose (v, optdom, body) ->  (* 0, 1, 2 *)
             (* extend context with bound constant *)
             let optdom_ = Option.map (self#expr scx) optdom in
             let dom = match optdom_ with
@@ -680,7 +882,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let h = Fresh (v, Shape_expr, Constant, dom) @@ v in
             let e_scx = adj scx h in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* domain `dom` *)
@@ -700,7 +902,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_choose = Choose (v, optdom_, e_) in
             let new_e = new_choose @@ e in
             assign new_e exprlevel level_info
-        | SetSt (v, dom, e) ->  (* {x \in S:  P(x)} *)
+        | SetSt (v, dom, body) ->  (* {x \in S:  P(x)} *)
             (* domain bound `dom` *)
             let dom_ = self#expr scx dom in
             let dom_level = get_level dom_ in
@@ -709,7 +911,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let e_scx = adj scx (
                 Fresh (v, Shape_expr, Constant,
                        Bounded (dom, Visible)) @@ v) in
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -721,7 +923,7 @@ class virtual ['s] level_computation = object (self : 'self)
                 v dom_ e_ in
             let new_e = new_setst.core @@ e in
             assign new_e exprlevel level_info
-        | SetOf (e, bs) ->  (* {f(x):  x \in S} *)
+        | SetOf (body, bs) ->  (* {f(x):  x \in S} *)
                 (* There is one bound constant in the expression
                 `{x \in S:  P(x)}`, so the constructor `SetSt` takes
                 one domain `dom`.
@@ -733,7 +935,7 @@ class virtual ['s] level_computation = object (self : 'self)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -750,12 +952,12 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_setenum = SetEnum es_ in
             let new_e = new_setenum @@ e in
             assign new_e exprlevel level_info
-        | Fcn (bs, e) ->  (* [x \in S |-> P(x)] *)
+        | Fcn (bs, body) ->  (* [x \in S |-> P(x)] *)
             (* domain bounds `bs` *)
             let (e_scx, bs_, doms_level, doms_level_args) =
                 bounds_level scx bs in
             (* expression `e` *)
-            let e_ = self#expr e_scx e in
+            let e_ = self#expr e_scx body in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* combine level info *)
@@ -808,9 +1010,9 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_record = Record fs_ in
             let new_e = new_record @@ e in
             assign new_e exprlevel level_info
-        | Except (e, xs) ->
+        | Except (ex, xs) ->
             (* e *)
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx ex in
             let e_level = get_level e_ in
             let e_level_args = get_level_args e_ in
             (* xs *)
@@ -867,16 +1069,16 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_except @@ e in
             assign new_e exprlevel level_info
         (* Record field operator:  r.a *)
-        | Dot (e, f) ->
-            let e_ = self#expr scx e in
+        | Dot (ex, f) ->
+            let e_ = self#expr scx ex in
             let level_info = get_level_info e_ in
             let new_dot = Dot (e_, f) in
             let new_e = new_dot @@ e in
             assign new_e exprlevel level_info
         (* The subscript in the action-level expression:  [A]_v *)
-        | Sub (s, e, f) ->
+        | Sub (s, a, f) ->
             let level = 2 in
-            let (_, level_args, ef_) = max_args_level scx [e; f] in
+            let (_, level_args, ef_) = max_args_level scx [a; f] in
             assert ((List.length ef_) == 2);
             let e_ = List.nth ef_ 0 in
             let f_ = List.nth ef_ 1 in
@@ -885,16 +1087,16 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_sub @@ e in
             assign new_e exprlevel level_info
         (* The subscript in the temporal-level expression:  [][A]_v *)
-        | Tsub (s, e, f) ->
+        | Tsub (s, a, f) ->
             let level_info = make_level_info 3 in
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx a in
             let f_ = self#expr scx f in
             let new_tsub = Tsub (s, e_, f_) in
             let new_e = new_tsub @@ e in
             assign new_e exprlevel level_info
-        | Fair (fop, e, f) ->
+        | Fair (fop, a, f) ->
             let level_info = make_level_info 3 in
-            let e_ = self#expr scx e in
+            let e_ = self#expr scx a in
             let f_ = self#expr scx f in
             let new_fair = Fair (fop, e_, f_) in
             let new_e = new_fair @@ e in
@@ -937,8 +1139,8 @@ class virtual ['s] level_computation = object (self : 'self)
             let new_e = new_at @@ e in
             assign new_e exprlevel level_info
             *)
-        | Parens (e, pf) ->
-            let e_ = self#expr scx e in
+        | Parens (ex, pf) ->
+            let e_ = self#expr scx ex in
             let e_level_info = get_level_info e_ in
             (* `super#pform` returns `pf` *)
             let pf_ = self#pform scx pf in
@@ -953,7 +1155,14 @@ class virtual ['s] level_computation = object (self : 'self)
             assert false  (* not implemented *)
         in
         e_
-        end
+        end in
+        (match cached with
+         | Some r ->
+             if not (E_eq.expr r e_ && level_skeleton r = level_skeleton e_)
+             then failwith "Expr.Levels: result memo mismatch"
+         | None -> ()) ;
+        if !unmemo_count = unmemo0 then set_cached_res e cx e_ ;
+        e_
 
     method defn scx df =
         match df.core with
@@ -1072,7 +1281,7 @@ class virtual ['s] level_computation = object (self : 'self)
 
 end
 
-let newcache e = Property.assign e exprlevel_cache (ref ELCache_empty)
+let newcache e = Property.assign e exprlevel_cache (ref elcache_empty)
 
 let compute_level cx expr =
     let visitor = object
@@ -1114,3 +1323,23 @@ let rm_expr_level cx expr =
     end in
     let scx = ((), cx) in
     visitor#expr scx expr
+
+
+(* The node rebuilt by [compute_level] keeps the properties of the node,
+   its location among them, not those of one of its subexpressions. *)
+let%test_module "compute_level keeps the location of the node" = (module struct
+  let loc line =
+    let pt col = Loc.Actual { Loc.line = line ; bol = 0 ; col } in
+    { Loc.start = pt 1 ; stop = pt 10 ; file = "t.tla" }
+  let at line e = Util.locate e (loc line)
+  let line_of e = Loc.line (Util.get_locus e).Loc.start
+  let body = at 2 (Internal Builtin.TRUE)
+  let cx = Deque.empty
+  let%test "Quant" =
+    let e = at 1 (Quant (Forall, [(noprops "y", Constant, No_domain)], body)) in
+    line_of (compute_level cx e) = 1
+  let%test "If" =
+    let e = at 1 (If (body, at 3 (Internal Builtin.TRUE),
+                      at 4 (Internal Builtin.FALSE))) in
+    line_of (compute_level cx e) = 1
+end)

@@ -272,99 +272,178 @@ let adj_unboundeds_unchecked scx bounds =
     List.fold_left step scx bounds
 
 
+(* [map] returns its argument itself, not a copy, wherever the mapping
+   changes nothing below it.  A copy made by [@@] had the same core
+   value and the same properties (the same list, mutable cells
+   included), so this changes no value, only how much is allocated and
+   kept: rebuilding unchanged nodes was the main source of the data that
+   the preparation of obligations promotes to the major heap.  The
+   caches that compare nodes by physical identity check the context too
+   (see [E_levels.get_cached_res]), so more sharing only lets them hit
+   more often. *)
+
+(* [List.map f l], or [l] itself when [f] returns each element itself.
+   [f] is applied once to each element, from the head, as by
+   [Ext.List.map]: visitors may have side effects.  Like [Ext.List.map],
+   it runs in constant stack space, for the long lists met at runtime:
+   [scan] walks the unchanged head of [l] without allocating; from the
+   first changed element on, the result is built in an accumulator. *)
+let map_sh f l =
+  let rec scan = function
+    | [] -> l
+    | x :: xs as cur ->
+        let y = f x in
+        if y == x then scan xs else begin
+          (* the elements of [l] before [cur], reversed *)
+          let rec prefix acc p =
+            if p == cur then acc else match p with
+              | z :: zs -> prefix (z :: acc) zs
+              | [] -> assert false
+          in
+          let rec rest acc = function
+            | [] -> acc
+            | z :: zs -> rest (f z :: acc) zs
+          in
+          List.rev_append (prefix [] l) (y :: List.rev (rest [] xs))
+        end
+  in
+  scan l
+
+(* The components of a node are visited in the order of the former
+   [C (self#expr scx a, self#expr scx b) @@ oe], whose arguments the
+   OCaml compilers evaluate from right to left. *)
+
 class virtual ['s] map = object (self : 'self)
 
   method expr (scx : 's scx) oe = match oe.core with
-    | Ix n ->
-        Ix n @@ oe
-    | Internal b ->
-        Internal b @@ oe
-    | Opaque o ->
-        Opaque o @@ oe
+    | Ix _ | Internal _ | Opaque _ | String _ | Num _ | At _ ->
+        oe
     | Bang (e, sels) ->
-        Bang (self#expr scx e, List.map (self#sel scx) sels) @@ oe
+        let sels' = map_sh (self#sel scx) sels in
+        let e' = self#expr scx e in
+        if e' == e && sels' == sels then oe else Bang (e', sels') @@ oe
     | Lambda (vs, e) ->
         let scx = self#adjs scx
             (List.map
                 (fun (v, shp) -> Fresh (v, shp, Unknown, Unbounded) @@ v)
                 vs) in
-        Lambda (vs, self#expr scx e) @@ oe
-    | String s ->
-        String s @@ oe
-    | Num (m, n) ->
-        Num (m, n) @@ oe
+        let e' = self#expr scx e in
+        if e' == e then oe else Lambda (vs, e') @@ oe
     | Apply (op, es) ->
-        Apply (self#expr scx op, List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        let op' = self#expr scx op in
+        if op' == op && es' == es then oe else Apply (op', es') @@ oe
     | Sequent sq ->
-        let (_, sq) = self#sequent scx sq in
-        Sequent sq @@ oe
+        let (_, sq') = self#sequent scx sq in
+        if sq' == sq then oe else Sequent sq' @@ oe
     | With (e, m) ->
-        With (self#expr scx e, m) @@ oe
+        let e' = self#expr scx e in
+        if e' == e then oe else With (e', m) @@ oe
     | Let (ds, e) ->
-        let (scx, ds) = self#defns scx ds in
-        Let (ds, self#expr scx e) @@ oe
+        let (scx, ds') = self#defns scx ds in
+        let e' = self#expr scx e in
+        if ds' == ds && e' == e then oe else Let (ds', e') @@ oe
     | If (e, f, g) ->
-        If (self#expr scx e, self#expr scx f, self#expr scx g) @@ oe
+        let g' = self#expr scx g in
+        let f' = self#expr scx f in
+        let e' = self#expr scx e in
+        if e' == e && f' == f && g' == g then oe else If (e', f', g') @@ oe
     | List (q, es) ->
-        List (q, List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        if es' == es then oe else List (q, es') @@ oe
     | Quant (q, bs, e) ->
-        let (scx, bs) = self#bounds scx bs in
-        Quant (q, bs, self#expr scx e) @@ oe
+        let (scx, bs') = self#bounds scx bs in
+        let e' = self#expr scx e in
+        if bs' == bs && e' == e then oe else Quant (q, bs', e') @@ oe
     | Tquant (q, vs, e) ->
         let scx = self#adjs scx (List.map (fun v -> Flex v @@ v) vs) in
-        Tquant (q, vs, self#expr scx e) @@ oe
+        let e' = self#expr scx e in
+        if e' == e then oe else Tquant (q, vs, e') @@ oe
     | Choose (v, optdom, e) ->
-        let optdom = Option.map (self#expr scx) optdom in
-        let h = match optdom with
+        let optdom' = match optdom with
+          | None -> None
+          | Some d -> let d' = self#expr scx d in
+              if d' == d then optdom else Some d' in
+        let h = match optdom' with
           | None -> make_fresh v Constant
           | Some dom -> make_bounded_fresh v dom
         in
         let scx = self#adj scx h in
-        let e = self#expr scx e in
-        Choose (v, optdom, e) @@ oe
+        let e' = self#expr scx e in
+        if optdom' == optdom && e' == e then oe
+        else Choose (v, optdom', e') @@ oe
     | SetSt (v, dom, e) ->
-        let dom = self#expr scx dom in
-        let fresh = make_bounded_fresh v dom in
+        let dom' = self#expr scx dom in
+        let fresh = make_bounded_fresh v dom' in
         let scx = self#adj scx fresh in
-        let e = self#expr scx e in
-        SetSt (v, dom, e) @@ oe
+        let e' = self#expr scx e in
+        if dom' == dom && e' == e then oe else SetSt (v, dom', e') @@ oe
     | SetOf (e, bs) ->
-        let (scx, bs) = self#bounds scx bs in
-        SetOf (self#expr scx e, bs) @@ oe
+        let (scx, bs') = self#bounds scx bs in
+        let e' = self#expr scx e in
+        if bs' == bs && e' == e then oe else SetOf (e', bs') @@ oe
     | SetEnum es ->
-        SetEnum (List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        if es' == es then oe else SetEnum es' @@ oe
     | Fcn (bs, e) ->
-        let (scx, bs) = self#bounds scx bs in
-        Fcn (bs, self#expr scx e) @@ oe
+        let (scx, bs') = self#bounds scx bs in
+        let e' = self#expr scx e in
+        if bs' == bs && e' == e then oe else Fcn (bs', e') @@ oe
     | FcnApp (f, es) ->
-        FcnApp (self#expr scx f, List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        let f' = self#expr scx f in
+        if f' == f && es' == es then oe else FcnApp (f', es') @@ oe
     | Arrow (a, b) ->
-        Arrow (self#expr scx a, self#expr scx b) @@ oe
+        let b' = self#expr scx b in
+        let a' = self#expr scx a in
+        if a' == a && b' == b then oe else Arrow (a', b') @@ oe
     | Product es ->
-        Product (List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        if es' == es then oe else Product es' @@ oe
     | Tuple es ->
-        Tuple (List.map (self#expr scx) es) @@ oe
+        let es' = map_sh (self#expr scx) es in
+        if es' == es then oe else Tuple es' @@ oe
     | Rect fs ->
-        Rect (List.map (fun (s, e) -> (s, self#expr scx e)) fs) @@ oe
+        let fs' = map_sh (fun ((s, e) as f) ->
+            let e' = self#expr scx e in if e' == e then f else (s, e')) fs in
+        if fs' == fs then oe else Rect fs' @@ oe
     | Record fs ->
-        Record (List.map (fun (s, e) -> (s, self#expr scx e)) fs) @@ oe
+        let fs' = map_sh (fun ((s, e) as f) ->
+            let e' = self#expr scx e in if e' == e then f else (s, e')) fs in
+        if fs' == fs then oe else Record fs' @@ oe
     | Except (e, xs) ->
-        Except (self#expr scx e, List.map (self#exspec scx) xs) @@ oe
+        let xs' = map_sh (self#exspec scx) xs in
+        let e' = self#expr scx e in
+        if e' == e && xs' == xs then oe else Except (e', xs') @@ oe
     | Dot (e, f) ->
-        Dot (self#expr scx e, f) @@ oe
+        let e' = self#expr scx e in
+        if e' == e then oe else Dot (e', f) @@ oe
     | Sub (s, e, f) ->
-        Sub (s, self#expr scx e, self#expr scx f) @@ oe
+        let f' = self#expr scx f in
+        let e' = self#expr scx e in
+        if e' == e && f' == f then oe else Sub (s, e', f') @@ oe
     | Tsub (s, e, f) ->
-        Tsub (s, self#expr scx e, self#expr scx f) @@ oe
+        let f' = self#expr scx f in
+        let e' = self#expr scx e in
+        if e' == e && f' == f then oe else Tsub (s, e', f') @@ oe
     | Fair (fop, e, f) ->
-        Fair (fop, self#expr scx e, self#expr scx f) @@ oe
+        let f' = self#expr scx f in
+        let e' = self#expr scx e in
+        if e' == e && f' == f then oe else Fair (fop, e', f') @@ oe
     | Case (arms, oth) ->
-        Case (List.map (fun (e, f) -> (self#expr scx e, self#expr scx f)) arms,
-              Option.map (self#expr scx) oth) @@ oe
-    | At b ->
-        At b @@ oe
+        let oth' = match oth with
+          | None -> None
+          | Some o -> let o' = self#expr scx o in
+              if o' == o then oth else Some o' in
+        let arms' = map_sh (fun ((e, f) as arm) ->
+            let f' = self#expr scx f in
+            let e' = self#expr scx e in
+            if e' == e && f' == f then arm else (e', f')) arms in
+        if arms' == arms && oth' == oth then oe else Case (arms', oth') @@ oe
     | Parens (e, pf) ->
-        Parens (self#expr scx e, self#pform scx pf) @@ oe
+        let pf' = self#pform scx pf in
+        let e' = self#expr scx e in
+        if e' == e && pf' == pf then oe else Parens (e', pf') @@ oe
     | QuantTuply _
     | ChooseTuply _
     | SetStTuply _
@@ -377,40 +456,49 @@ class virtual ['s] map = object (self : 'self)
 
   method sel scx sel = match sel with
     | Sel_inst args ->
-        Sel_inst (List.map (self#expr scx) args)
+        let args' = map_sh (self#expr scx) args in
+        if args' == args then sel else Sel_inst args'
     | Sel_lab (l, args) ->
-        Sel_lab (l, List.map (self#expr scx) args)
+        let args' = map_sh (self#expr scx) args in
+        if args' == args then sel else Sel_lab (l, args')
     | _ -> sel
 
   method sequent scx sq =
     let (scx, hyps) = self#hyps scx sq.context in
-    (scx, { context = hyps ; active = self#expr scx sq.active })
+    let active = self#expr scx sq.active in
+    if hyps == sq.context && active == sq.active then (scx, sq)
+    else (scx, { context = hyps ; active })
 
   method defn scx df =
     let df = match df.core with
       | Recursive (nm, shp) -> df
       | Operator (nm, e) ->
-          { df with core = Operator (nm, self#expr scx e) }
+          let e' = self#expr scx e in
+          if e' == e then df else { df with core = Operator (nm, e') }
       | Instance (nm, i) ->
-          { df with core = Instance (nm, self#instance scx i) }
+          let i' = self#instance scx i in
+          if i' == i then df else { df with core = Instance (nm, i') }
       | Bpragma(nm,e,l) ->
-          { df with core = Bpragma (nm, self#expr scx e, l) }
+          let e' = self#expr scx e in
+          if e' == e then df else { df with core = Bpragma (nm, e', l) }
     in
     df
 
   method defns scx = function
     | [] -> (scx, [])
-    | df :: dfs ->
-        let df = self#defn scx df in
+    | (df0 :: dfs0) as l ->
+        let df = self#defn scx df0 in
         let scx = self#adj scx (Defn (df, User, Visible, Local) @@ df) in
-        let (scx, dfs) = self#defns scx dfs in
-        (scx, df :: dfs)
+        let (scx, dfs) = self#defns scx dfs0 in
+        if df == df0 && dfs == dfs0 then (scx, l) else (scx, df :: dfs)
 
   method bounds scx bs =
-    let bs = List.map begin
-      fun (v, k, dom) -> match dom with
-        | Domain d -> (v, k, Domain (self#expr scx d))
-        | _ -> (v, k, dom)
+    let bs = map_sh begin
+      fun ((v, k, dom) as b) -> match dom with
+        | Domain d ->
+            let d' = self#expr scx d in
+            if d' == d then b else (v, k, Domain d')
+        | _ -> b
     end bs in
     let hs = hyps_of_bounds bs in
     let scx = self#adjs scx hs in
@@ -421,12 +509,16 @@ class virtual ['s] map = object (self : 'self)
       | (scx, [b]) -> (scx, b)
       | _ -> assert false
 
-  method exspec scx (trail, res) =
-    let do_trail = function
-      | Except_dot s -> Except_dot s
-      | Except_apply e -> Except_apply (self#expr scx e)
+  method exspec scx ((trail, res) as x) =
+    let do_trail t = match t with
+      | Except_dot _ -> t
+      | Except_apply e ->
+          let e' = self#expr scx e in
+          if e' == e then t else Except_apply e'
     in
-    (List.map do_trail trail, self#expr scx res)
+    let res' = self#expr scx res in
+    let trail' = map_sh do_trail trail in
+    if trail' == trail && res' == res then x else (trail', res')
 
   method instance scx i =
     let scx = List.fold_left begin
@@ -434,36 +526,41 @@ class virtual ['s] map = object (self : 'self)
         let fresh = make_fresh v Unknown in
         self#adj scx fresh
     end scx i.inst_args in
-    { i with inst_sub = List.map (fun (v, e) -> (v, self#expr scx e)) i.inst_sub }
+    let sub' = map_sh (fun ((v, e) as s) ->
+        let e' = self#expr scx e in if e' == e then s else (v, e'))
+        i.inst_sub in
+    if sub' == i.inst_sub then i else { i with inst_sub = sub' }
 
   method hyp scx h = match h.core with
     | Fresh (nm, shp, lc, dom) ->
-        let dom = match dom with
-          | Unbounded -> Unbounded
-          | Bounded (r, rvis) -> Bounded (self#expr scx r, rvis)
+        let dom' = match dom with
+          | Unbounded -> dom
+          | Bounded (r, rvis) ->
+              let r' = self#expr scx r in
+              if r' == r then dom else Bounded (r', rvis)
         in
-        let h = Fresh (nm, shp, lc, dom) @@ h in
+        let h = if dom' == dom then h else Fresh (nm, shp, lc, dom') @@ h in
         (self#adj scx h, h)
     | FreshTuply (names, dom) ->
         failwith "use instead the class \
             `E_visit.map_concrete`"
     | Flex s ->
-        let h = Flex s @@ h in
         (self#adj scx h, h)
     | Defn (df, wd, vis, ex) ->
-        let df = self#defn scx df in
-        let h = Defn (df, wd, vis, ex) @@ h in
+        let df' = self#defn scx df in
+        let h = if df' == df then h else Defn (df', wd, vis, ex) @@ h in
         (self#adj scx h, h)
     | Fact (e, vis, tm) ->
-        let h = Fact (self#expr scx e, vis, tm) @@ h in
+        let e' = self#expr scx e in
+        let h = if e' == e then h else Fact (e', vis, tm) @@ h in
         (self#adj scx h, h)
 
   method hyps scx hs = match Dq.front hs with
-    | None -> (scx, Dq.empty)
-    | Some (h, hs) ->
-        let (scx, h) = self#hyp scx h in
-        let (scx, hs) = self#hyps scx hs in
-        (scx, Dq.cons h hs)
+    | None -> (scx, hs)  (* [hs] itself: [Dq.front] builds each tail anew *)
+    | Some (h0, hs0) ->
+        let (scx, h) = self#hyp scx h0 in
+        let (scx, rest) = self#hyps scx hs0 in
+        if h == h0 && rest == hs0 then (scx, hs) else (scx, Dq.cons h rest)
 
   method adj (s, cx) h =
     (s, Dq.snoc cx h)
@@ -474,6 +571,15 @@ class virtual ['s] map = object (self : 'self)
         self#adjs (self#adj scx h) hs
 
 end
+
+let%test "map returns an unchanged hypothesis deque itself" =
+  let visitor = object inherit [unit] map end in
+  List.for_all (fun n ->
+      let hs = Dq.of_list (List.init n (fun i ->
+          noprops (Flex (noprops ("v" ^ string_of_int i))))) in
+      snd (visitor#hyps ((), Dq.empty) hs) == hs)
+    [0; 1; 2; 30]
+
 
 class virtual ['s] iter = object (self : 'self)
 
@@ -1474,7 +1580,21 @@ let set_to_list table =
     Stdlib.List.of_seq seq
 
 
-let collect_identifiers cx e =
+(* The identifiers of the context part depend only on the hypotheses
+   (the visitor below records names, never consults its scx), so the set
+   for a context that extends the previous call's context by sharing its
+   cells is that previous set plus the names of the new hypotheses.
+   Callers (`Module.Elab.lambdify_expr`, once per definition of every
+   instantiated module, and `Backend.Prep.normalize_expand`) pass contexts
+   that grow this way, and re-visiting the whole context (definition
+   bodies included) at every call was quadratic in the module size.  The
+   result is used only for membership ([List.mem]), so the order of the
+   list is irrelevant; its set of elements is unchanged. *)
+let collect_identifiers_cache :
+    (hyp Deque.dq * (string, unit) Hashtbl.t * string list ref) option ref
+  = ref None
+
+let collect_identifiers_nocache cx e =
     (* Return a `string list` of all declared and
     defined identifiers in the context `cx` and the expression `e`.
     *)
@@ -1527,6 +1647,103 @@ let collect_identifiers cx e =
     let scx = ((), cx) in
     visitor#expr scx e;
     set_to_list identifiers
+
+let collect_identifiers cx e =
+    let make_visitor add_id =
+        let add_ids vs = List.iter add_id vs in
+        object (self: 'self)
+        inherit [unit] iter as super
+
+        method expr scx oe =
+            let vs = match oe.core with
+                | Lambda (vs, _) -> List.map (fun (v, _) -> v) vs
+                | Tquant (_, vs, _) -> vs
+                | Choose (v, _, _) -> [v]
+                | SetSt (v, _, _) -> [v]
+                | _ -> [] in
+            add_ids vs;
+            super#expr scx oe
+
+        method defn scx df =
+            let v = match df.core with
+                | Recursive (nm, _) -> nm
+                | Operator (nm, _) -> nm
+                | Bpragma (nm, _, _) -> nm
+                | Instance (nm, _) -> nm in
+            add_id v;
+            super#defn scx df
+
+        method bounds scx bs =
+            let vs = List.map (fun (v, _, _) -> v) bs in
+            add_ids vs;
+            super#bounds scx bs
+
+        method instance scx i =
+            assert false  (* called after `Module.Elab`
+                expands `INSTANCE` *)
+
+        method hyp scx h =
+            begin match h.core with
+            | Fresh (nm, _, _, _) -> add_id nm
+            | FreshTuply (hints, _) -> List.iter add_id hints
+            | Flex nm -> add_id nm
+            | Defn _ -> ()  (* handled in the method `self#defn` *)
+            | Fact _ -> () end;
+            super#hyp scx h
+        end in
+    if Params.debugging "noprepcache" then collect_identifiers_nocache cx e
+    else begin
+    (* context part: resume from the previous call when possible *)
+    let (tbl, lst, new_hyps) =
+        match !collect_identifiers_cache with
+        | Some (base, tbl, lst) ->
+            begin match Deque.extension base cx with
+            | Some xs -> (tbl, lst, xs)
+            | None -> (Hashtbl.create 1024, ref [], Deque.to_list cx)
+            end
+        | None -> (Hashtbl.create 1024, ref [], Deque.to_list cx)
+    in
+    let add_ctx v =
+        if not (Hashtbl.mem tbl v.core) then begin
+            Hashtbl.replace tbl v.core ();
+            lst := v.core :: !lst
+        end in
+    let visitor = make_visitor add_ctx in
+    (* [tbl] and [lst] are extended in place: no cache while they are, so
+       that a failed visit leaves none that would claim the old base *)
+    collect_identifiers_cache := None;
+    ignore (visitor#hyps ((), Deque.empty) (Deque.of_list new_hyps));
+    collect_identifiers_cache := Some (cx, tbl, lst);
+    (* expression part: names not already in the context set *)
+    let local = Hashtbl.create 16 in
+    let extra = ref [] in
+    let add_expr v =
+        if not (Hashtbl.mem tbl v.core) && not (Hashtbl.mem local v.core)
+        then begin
+            Hashtbl.replace local v.core ();
+            extra := v.core :: !extra
+        end in
+    let visitor = make_visitor add_expr in
+    visitor#expr ((), cx) e;
+    let res = List.rev_append !extra !lst in
+    if Sys.getenv_opt "TLAPM_CHECK_IDS" <> None then begin
+      (* validation mode: same set of names as the uncached visit *)
+      let sort l = Stdlib.List.sort_uniq compare l in
+      if sort res <> sort (collect_identifiers_nocache cx e) then
+        failwith "Expr.Visit.collect_identifiers: cache mismatch"
+    end;
+    res
+    end
+
+let%test "collect_identifiers keeps no name of a failed extension" =
+  let base = Deque.of_list [noprops (Flex (noprops "base"))] in
+  let e = noprops (Internal Builtin.TRUE) in
+  ignore (collect_identifiers base e);
+  let ext = Deque.snoc (Deque.snoc base (noprops (Flex (noprops "leak"))))
+      (noprops (FreshTuply ([noprops "t"], Unbounded))) in
+  (try ignore (collect_identifiers ext e) with Failure _ -> ());
+  not (List.mem "leak" (collect_identifiers base e))
+
 
 let collect_primed_vars cx e =
     let primed_vars = Hashtbl.create 16 in

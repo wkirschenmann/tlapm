@@ -15,6 +15,39 @@ type sub =
   | Cons of expr * sub
   | Compose of sub * sub
   | Bump of int * sub
+  | Table of table * int
+
+(* A [Table (t, m)] stands for the substitution that the single-pass
+   [Backend.Prep.expand_defs] builds over the first [m] hypotheses of a
+   context: starting from the identity, each hypothesis [p] either is
+   inlined ([t.inl.(p) = Some e]: [scons e]) or is kept ([None]: [bump]),
+   the first inlining starting from [shift 0].  [t.kept.(p)] is the
+   number of kept hypotheses among the first [p].  [app_ix] then finds
+   the image of an index in constant time, instead of walking one
+   [Cons] or [Bump] layer per hypothesis (see the [Table] case of [go]
+   for the equivalence).  The arrays are only ever written past the
+   positions that existing [Table] values read, so these values stay
+   valid. *)
+and table = {
+  mutable kept : int array;
+  mutable inl : expr option array;
+}
+
+let table_create () = { kept = Array.make 1 0 ; inl = [||] }
+
+let table_set t p e =
+  let cap = Array.length t.inl in
+  if p >= cap then begin
+    let ncap = max 64 (max (p + 1) (2 * cap)) in
+    let kept = Array.make (ncap + 1) 0 and inl = Array.make ncap None in
+    Array.blit t.kept 0 kept 0 (Array.length t.kept);
+    Array.blit t.inl 0 inl 0 cap;
+    t.kept <- kept; t.inl <- inl
+  end;
+  t.inl.(p) <- e;
+  t.kept.(p + 1) <- t.kept.(p) + (match e with None -> 1 | Some _ -> 0)
+
+let table_sub t m = Table (t, m)
 
 let shift n = Shift n
 let scons e s = Cons (e, s)
@@ -158,16 +191,50 @@ and app_x s (trail, res) =
    app_expr s res)
 
 (* [PERF] this is the hottest function in the PM (ignoring GC) *)
-and app_ix s n = match s with
-  | Shift m -> Ix (m + n.core) @@ n
-  | Cons (op, _) when n.core = 1 -> op.core @@ n  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
-  | Cons (_, s) -> app_ix s (n.core - 1 @@ n)  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
-  | Compose (ss, tt) -> app_expr ss (app_ix tt n)
-    (* `app_ix` returns `Ix` so could call `app_ix` directly,
-    instead of `app_expr` *)
-  | Bump (k, ss) when n.core <= k -> Ix n.core @@ n
-  | Bump (k, ss) -> app_expr (Shift k) (app_ix ss (n.core - k @@ n))
-    (* could call `app_ix` directly, instead of `app_expr` *)
+and app_ix s n =
+  (* Walk the substitution spine with a plain int counter instead of
+     re-wrapping the index at every step: the intermediate wrapped ints
+     of the recursive form all carried `n`'s properties, and every
+     terminal case built its result from the current wrapper, so
+     constructing only the terminal value from `n` is equivalent.  On
+     deep `Cons` spines (e.g. the single-pass expand_defs substitution)
+     this removes one allocation per spine step. *)
+  (* [go s i k] = [app_expr (Shift k) (app_ix s (i @@ n))]: the shifts of
+     the [Bump] layers crossed on the way down are accumulated in [k] and
+     applied once to the result, instead of once per layer (which rebuilt
+     a substituted definition body at every [Bump] it crossed: shifts
+     compose by adding, [Shift a] after [Shift b] is [Shift (a + b)]). *)
+  (* [k < 0]: no [Bump] crossed (no shift at all, not even [Shift 0],
+     which [app_expr] would apply, normalizing applications) *)
+  let shifted k e = if k < 0 then e else app_expr (Shift k) e in
+  let add k j = if k < 0 then j else k + j in
+  let rec go s i k = match s with
+    | Shift m -> Ix (m + i + max k 0) @@ n
+    | Cons (op, _) when i = 1 -> shifted k (op.core @@ n)  (* app_ix Cons(op, s) (1 @@ oe) = op.core @@ oe *)
+    | Cons (_, s) -> go s (i - 1) k  (* app_ix Cons(op, s) (i @@ oe) = app_ix s ((i - 1) @@ oe) *)
+    | Compose (ss, tt) -> shifted k (app_expr ss (go tt i (-1)))
+    | Bump (j, _) when i <= j -> Ix (i + max k 0) @@ n
+    | Bump (j, ss) -> go ss (i - j) (add k j)
+    (* [Table (t, m)]: the [Cons]/[Bump] spine of the hypotheses [0..m-1]
+       (top: [m-1]), whose bottom [shift 0] sits below the first inlined
+       hypothesis, the kept hypotheses before it acting as a [Bump].
+       Walking it down to the target [p = m - i] crosses one layer per
+       hypothesis above [p], the kept ones adding up to
+       [above = kept.(m) - kept.(p + 1)] in [k] (no [Bump] crossed, hence
+       no shift, when [above = 0]).  A kept [p] (or one below the
+       spine's bottom) ends in [Ix (above + 1 + max k 0)]; an inlined one
+       in its body shifted by the crossed bumps, as in the [Cons] case;
+       [i > m] goes through the whole spine into its bottom [shift 0]. *)
+    | Table (t, m) when i > m -> Ix (i - m + t.kept.(m) + max k 0) @@ n
+    | Table (t, m) ->
+        let p = m - i in
+        let above = t.kept.(m) - t.kept.(p + 1) in
+        begin match t.inl.(p) with
+          | None -> Ix (above + 1 + max k 0) @@ n
+          | Some op -> shifted (if above = 0 then k else add k above) (op.core @@ n)
+        end
+  in
+  go s n.core (-1)
 
 and app_defn s d =
   { d with core = app_defn_ s d.core }
@@ -232,6 +299,8 @@ let pp_print_sub cx ff =
         fprintf ff "(%a) o (%a)" handle s handle t
     | Bump (n, s) ->
         fprintf ff "%d(%a)" n handle s
+    | Table (t, m) ->
+        fprintf ff "table(%d, %d kept)" m t.kept.(m)
   in
   fprintf ff "@[<b1>[%a]@]" handle
 

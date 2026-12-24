@@ -35,3 +35,19 @@ val of_list : 'a list -> 'a dq
 val to_list : 'a dq -> 'a list
 
 val equal : ('a -> 'a -> bool) -> 'a dq -> 'a dq -> bool
+
+(* Random-access index over a deque and its physically sharing
+   extensions; see deque.ml.  Results equal [nth ~backwards:true] and
+   [first_n]. *)
+type 'a index
+val make_index : 'a dq -> 'a index
+val index_base : 'a index -> 'a dq
+val index_locate : 'a index -> 'a dq -> int -> (int * int) option
+val nth_back_ix : 'a index -> int * int -> 'a dq -> int -> 'a option
+val first_n_ix : 'a index -> int * int -> 'a dq -> int -> 'a dq
+val extension : 'a dq -> 'a dq -> 'a list option
+
+(** [extension_among bases q maxwalk]: [Some (k, xs)] when [q] extends
+    [bases.(k)] by the [xs] (oldest first), sharing its cells, with
+    [List.length xs <= maxwalk] and the fewest [xs]; see deque.ml. *)
+val extension_among : 'a dq option array -> 'a dq -> int -> (int * 'a list) option

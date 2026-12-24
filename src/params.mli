@@ -13,6 +13,7 @@ val module_jar_paths : string list ref
 
 (* expr/fmt.ml *)
 val debugging: string -> bool
+val any_debugging: unit -> bool
 val notl: bool ref
 
 (* proof/gen.ml *)
@@ -41,6 +42,7 @@ val spass_tptp: exec
 val eprover: exec
 val ls4: exec
 val no_fp: bool ref
+val prune_hidden: bool ref
 val nofp_sl: int ref
 val nofp_el: int ref
 val default_method: Method.t list ref

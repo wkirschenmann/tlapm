@@ -21,6 +21,7 @@ let debug_flags : (string, unit) Hashtbl.t = Hashtbl.create 3
 let add_debug_flag flg = Hashtbl.add debug_flags flg ()
 let rm_debug_flag flg = Hashtbl.remove debug_flags flg
 let debugging flg = Hashtbl.mem debug_flags flg
+let any_debugging () = Hashtbl.length debug_flags > 0
 
 let nprocs = Sysconf.nprocs ()
 
@@ -34,6 +35,14 @@ let toolbox = ref false     (* Run in toolbox mode. *)
 let toolbox_vsn = ref 1     (* Toolbox protocol version. *)
 
 let no_fp = ref false
+
+(* Drop the hidden definitions and facts that an obligation does not
+   reference before translating it for the backends (`Prep.prune_context`).
+   The formulas are unchanged; the backend input files lose the declarations
+   of unused symbols, and Zenon hypothesis names are renumbered.  Off by
+   default: a different input text can change the result of a prover (z3
+   on `examples/Bakery.tla`).  `--prune` turns it on. *)
+let prune_hidden = ref false
 (* Don't use the fingerprints but still save them with the old ones. *)
 
 let nofp_sl = ref 0

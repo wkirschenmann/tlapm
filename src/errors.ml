@@ -16,7 +16,7 @@ let loc_to_string at =
 
 
 let info ?at fmt =
-    let k s = Printf.eprintf
+    let k s = incr Util.output_epoch ; Printf.eprintf
         "%s%s\n%!" (loc_to_string at) s in
     Format.ksprintf k fmt
 
@@ -28,6 +28,7 @@ Buffer.add_char warnbuf '\n'
 
 let warn ?at fmt =
     let k s =
+        incr Util.output_epoch;
         Printf.eprintf "%s%s\n%!" (loc_to_string at) s;
         Printf.bprintf warnbuf "\\* %s\n" s in
     Format.ksprintf k fmt
@@ -46,6 +47,7 @@ let set_warnings s =
 
 
 let aux url ?at msg =
+    incr Util.output_epoch;
     let locus = loc_to_string at in
     if !Params.toolbox then
         match url with
@@ -69,6 +71,7 @@ let fatal ?at fmt =
 
 
 let bug ?at msg =
+    incr Util.output_epoch;
     Printf.eprintf "%s%s\n%!" (loc_to_string at) msg;
     assert false
 
