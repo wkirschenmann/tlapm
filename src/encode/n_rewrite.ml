@@ -189,30 +189,34 @@ let elim_flex_visitor = object (self : 'self)
     | _ -> super#expr scx oe
 
   (* See the sequent method for elim_bounds_visitor *)
+  (* The substitution after [m] hypotheses is [table_sub t m]: as a chain
+     of [bump]s and [compose (shift 1)]s, every index crossed one layer
+     per variable before it. *)
   method sequent scx sq =
-    let rec spin scx sub hs =
+    let t = Subst.table_create () in
+    let rec spin scx m hs =
       match Deque.front hs with
-      | None -> (scx, sub, Deque.empty)
+      | None -> (scx, m, Deque.empty)
 
       | Some ({ core = Flex v } as h, hs) ->
           let h1 = Fresh (v, Shape_expr, Constant, Unbounded) @@ h in
           let v' = mk_prime v.core %% [] in
           let h2 = Fresh (v', Shape_expr, Constant, Unbounded) %% [] in
           let scx = Visit.adj scx h1 in
-          let sub = Subst.bump sub in
           let scx = Visit.adj scx h2 in
-          let sub = Subst.compose (Subst.shift 1) sub in
-          let scx, sub, hs = spin scx sub hs in
-          (scx, sub, Deque.cons h1 (Deque.cons h2 hs))
+          Subst.table_keep t m 1;
+          let scx, m, hs = spin scx (m + 1) hs in
+          (scx, m, Deque.cons h1 (Deque.cons h2 hs))
 
       | Some (h, hs) ->
-          let sub, h = subst#hyp sub h in
+          let _, h = subst#hyp (Subst.table_sub t m) h in
           let scx, h = self#hyp scx h in
-          let scx, sub, hs = spin scx sub hs in
-          (scx, sub, Deque.cons h hs)
+          Subst.table_keep t m 0;
+          let scx, m, hs = spin scx (m + 1) hs in
+          (scx, m, Deque.cons h hs)
     in
-    let scx, sub, hs = spin scx (Subst.shift 0) sq.context in
-    let e = subst#expr sub sq.active in
+    let scx, m, hs = spin scx 0 sq.context in
+    let e = subst#expr (Subst.table_sub t m) sq.active in
     let e = self#expr scx e in
     (scx, { context = hs ; active = e })
 end

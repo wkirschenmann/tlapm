@@ -517,6 +517,7 @@ module Subst: sig
     val table_create: unit -> table
     val table_copy: table -> table
     val table_set: table -> int -> expr option -> unit
+    val table_keep : table -> int -> int -> unit
     val table_sub: table -> int -> sub
     val app_ix:
         sub -> int wrapped ->
