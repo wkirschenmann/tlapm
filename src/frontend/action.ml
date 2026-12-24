@@ -240,18 +240,37 @@ let mymap =
 (* END of aux functions section *)
 
 
-let process_eob ob =
-  let cx = Deque.empty in
-  let scx = ((), cx) in
-  let ob = Expr.Levels.compute_level cx ob in
-  let ob = Expr.SubstOp.compute_subst cx ob in
-  let ob = expand_prime_defs scx ob in
-  let ob = symbol_commute mymap ob in
-  let ob = coalesce_modal cx ob in
-  ob
+let passes = [
+  Expr.Levels.compute_level;
+  Expr.SubstOp.compute_subst;
+  (fun cx -> expand_prime_defs ((), cx));
+  (fun cx -> symbol_commute mymap ~cx);
+  coalesce_modal ]
+
+(* Each pass maps hypothesis [i] from its own results on [0..i-1].  For
+   the context prefix physically equal (==) to the previous obligation's,
+   these are the results kept from it, and the passes visit only the rest
+   of the context, given the kept results as the context they start in. *)
+let last = ref ([||], List.map (fun _ -> [||]) passes)
 
 let process_obligation ob =
-  match (process_eob (noprops (Sequent ob.obl.core))).core
-  with
-  | Sequent sq -> { ob with obl = { ob.obl with core = sq } }
+  let dq a = Deque.of_list (Array.to_list a) in
+  let raw = Array.of_list (Deque.to_list ob.obl.core.context) in
+  let (old, outs) = !last in
+  let n = min (Array.length raw) (Array.length old) in
+  let rec common i = if i < n && raw.(i) == old.(i) then common (i + 1) else i in
+  let k = common 0 in
+  let rest = dq (Array.sub raw k (Array.length raw - k)) in
+  let step (e, outs) pass out =
+    let pre = Array.sub out 0 k in
+    match pass (dq pre) e with
+    | { core = Sequent sq } as e ->
+        (e, Array.append pre (Array.of_list (Deque.to_list sq.context)) :: outs)
+    | _ -> failwith "Proof_prep.normalize" in
+  let e = noprops (Sequent { ob.obl.core with context = rest }) in
+  let (e, outs) = List.fold_left2 step (e, []) passes outs in
+  last := (raw, List.rev outs);
+  match e.core, outs with
+  | Sequent sq, out :: _ ->
+      { ob with obl = { ob.obl with core = { sq with context = dq out } } }
   | _ -> failwith "Proof_prep.normalize"
