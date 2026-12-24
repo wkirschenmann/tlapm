@@ -1,3 +1,89 @@
+This fork: faster tlapm, and fixes pending upstream
+====================================================
+This is a fork of [tlaplus/tlapm](https://github.com/tlaplus/tlapm), based on
+upstream commit `342a744`.  Its `main` branch adds a short series of commits on
+top of upstream, meant as inspiration for upstream: each commit does one thing
+and can be taken on its own.  The upstream README follows below, unchanged; see
+also the [upstream README](https://github.com/tlaplus/tlapm/blob/main/README.md).
+
+The series, in order (`git log 342a744..main`): first the bug fixes, then
+the optimizations in the order in which they were selected.  The
+optimizations were selected one at a time, on samples of increasing size
+(`bench/samples`): on each sample, memory reductions first, then speed-ups;
+each one was kept only if it gained enough on top of the ones already kept.
+The gain of each optimization is therefore measured against the previous
+commit of the series, on the sample where it was selected.  Gains on
+different samples do not compare.  Two fixes (#6 and #9) were added during
+the selection; they were absent from the measurements of #10 to #24.
+
+**Bug fixes.**  The text of each upstream issue is in
+[`doc/issues/`](doc/issues/README.md).  A local fix is dropped as soon as
+upstream fixes the bug.
+
+| # | Change | Bug | Issue |
+|---|---|---|---|
+| 1 | Count a named theorem as two hypotheses when localizing an instance | unsound: proves a false theorem | #385, `comment-385.md` |
+| 2 | Drop no assumption from a parameterized instance's theorem | crash `naxs > #cx` | `issue-param-instance-crash.md` |
+| 3 | Order the arguments of a coalesced formula by occurrence | unsound | #376, #310, `issue-coalesce.md` |
+| 4 | Do not pass temporal LAMBDA arguments to the backends | unsound | `issue-flex-lambda.md` |
+| 5 | Put the arity of a coalesced symbol in its name | Zenon crash | `issue-arity.md` |
+| 6 | Shift the indexed body of a function definition under its own binder | assertion failure | `issue-expandenabled-fcn.md` |
+| 7 | Print an application whose operator is an expression | printer crash | #375 |
+| 8 | Kill timed-out provers with SIGTERM, not SIGHUP | provers outlive tlapm under `nohup` | #351, `issue-sighup.md` |
+| 9 | Report an operator not found when no selector follows its name | `Expr.Anon: 1EMPTY` | `issue-anon-1empty.md` |
+
+**Optimizations.**  CPU time of tlapm, preparation only
+(`--noproving --nofp`), mean of two runs or more; peak resident memory of
+tlapm.  "with #n": measured together with commit #n.  Each commit message
+gives every run.  #16 and #17 were measured in the same round, both
+against #15.
+
+| # | Change | Kind | Sample | CPU before (s) | CPU after (s) | Gain | Peak before | Peak after |
+|---|---|---|---|---|---|---|---|---|
+| 10 | Stop the level cache pinning one context per obligation | memory | Sample1 | with #11 | | | | |
+| 11 | Release each proof task once the scheduler pulls it | memory | Sample1 | 41.3 | 45.0 | peak −92 % (with #10) | 1.39 GiB | 0.11 GiB |
+| 12 | Reuse the level annotations of the shared context prefix | speed | Sample1 | 36.4 | 17.2 | −53 % | 111 MiB | 107 MiB |
+| 13 | Keep the hypotheses rebuilt by find_meth shared | memory | Sample1 | 14.6 | 13.7 | peak −16 % | 108 MiB | 91 MiB |
+| 14 | Resume `expand_defs` from the shared context prefix | speed | Sample1 | 16.6 | 14.4 | −13 % |  |  |
+| 15 | Resume the normalization from the shared context prefix | speed | Sample1 | 14.4 | 11.7 | −18 % |  |  |
+| 16 | Release the level cache of each elaborated module | memory | Sample1 | 5.15 | 5.08 | peak −5 % | 91 MiB | 87 MiB |
+| 17 | Start with a 16 MB minor heap | speed | Sample1 | 5.15 | 3.47 | −33 % (against #15) | 91 MiB | 99 MiB |
+| 18 | Cheaper `nth`, `first_n` and `equal` on rear-heavy deques | speed | Sample2 | 190.1 | 113.5 | −40 % | 441 MiB | 425 MiB |
+| 19 | Key the actplus recursion guard on context positions | speed | Sample2 | with #20 | | | | |
+| 20 | Return unchanged nodes from `map` instead of copies | speed | Sample2 | 113.5 | 87.2 | −23 % (with #19) | 425 MiB | 399 MiB |
+| 21 | Prune the hidden definitions and facts that the goal does not reach (off by default, `--prune`) | speed | Sample3 | 22.7 | 18.8 | −17 % | 386 MiB | 375 MiB |
+| 22 | Apply the shifts of crossed Bump layers once | speed | Sample3 | with #23 | | | | |
+| 23 | Constant-time substitution table for the cached `expand_defs` | speed | Sample3 | 18.8 | 14.8 | −21 % (with #22) | 375 MiB | 377 MiB |
+| 24 | Collect the identifiers of an obligation only when needed | speed | Sample3 | 14.8 | 11.3 | −23 % | 377 MiB | 379 MiB |
+| 25 | Resolve de Bruijn reference levels without slicing the context | speed | Sample5 | with #27 | | | | |
+| 26 | Constant-time de Bruijn lookups on large contexts | speed | Sample5 | with #27 | | | | |
+| 27 | Incremental `collect_identifiers` | speed | Sample5 | 254.8 | 148.2 | −42 % (with #25, #26) | 1.87 GiB | 1.81 GiB |
+| 28 | Share the elaboration of common unit prefixes between modules | speed | Sample5 | 130.3 | 122.7 | −6 % | 1.81 GiB | 1.76 GiB |
+| 29 | Memoize the level computation per node | speed | Sample6 | 49.0 | 25.1 | −49 % (with #30) | 614 MiB | 615 MiB |
+| 30 | Keep the node's properties when rebuilding 14 kinds of nodes | speed | Sample6 | with #29 | | | | |
+| 31 | Look hypotheses up by name in a persistent map | speed | Sample6 | 24.4 | 19.9 | −18 % | 604 MiB | 576–591 MiB |
+| 32 | Make ENABLED-axioms detection linear in context size | speed | Sample7 | 116.5 | 102.9 | −12 % | 2.74 GiB | 2.74 GiB |
+
+Fixes #3, #4 and #5 change the encoding of some obligations after their
+fingerprint is computed.  So that a proof stored by an earlier tlapm is
+not reused, they add a version of the encoding to every fingerprint
+(`Fingerprints.encoding_version`): every fingerprint differs from
+upstream's, and the first run after the upgrade proves everything again.
+
+By default, every optimization leaves the obligations, their status, the
+fingerprints and the text sent to the provers as the fixes have them.  The
+pruning of #21 is off by default and `--prune` turns it on: it removes
+unused declarations from the prover input and renumbers Zenon labels,
+without changing the formulas, but z3 is sensitive to that text and one
+proof of `examples/Bakery.tla` fails with it.  #21 and the later
+optimizations (#22 to #32) were measured with the pruning on, which was
+then the default.
+
+#33 makes the list map introduced by #20 run in constant stack space, as
+the `Ext.List.map` it replaced does: without it, a list of tens of
+millions of elements overflows the stack.  It has no measured effect on
+the samples.
+
 The TLA⁺ Proof System
 =====================
 [![Build & Test](https://github.com/tlaplus/tlapm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tlaplus/tlapm/actions/workflows/ci.yml)
