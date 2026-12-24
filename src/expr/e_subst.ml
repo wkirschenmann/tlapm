@@ -22,7 +22,9 @@ type sub =
    context: starting from the identity, each hypothesis [p] either is
    inlined ([t.inl.(p) = Some e]: [scons e]) or is kept ([None]: [bump]),
    the first inlining starting from [shift 0].  [t.kept.(p)] is the
-   number of kept hypotheses among the first [p].  [app_ix] then finds
+   number of kept hypotheses among the first [p], plus the hypotheses
+   that a pass inserted after them ([table_keep]: [bump] then one
+   [compose (shift 1)] per inserted hypothesis).  [app_ix] then finds
    the image of an index in constant time, instead of walking one
    [Cons] or [Bump] layer per hypothesis (see the [Table] case of [go]
    for the equivalence).  The arrays are only ever written past the
@@ -46,6 +48,8 @@ let table_set t p e =
   end;
   t.inl.(p) <- e;
   t.kept.(p + 1) <- t.kept.(p) + (match e with None -> 1 | Some _ -> 0)
+
+let table_keep t p n = table_set t p None; t.kept.(p + 1) <- t.kept.(p) + 1 + n
 
 let table_sub t m = Table (t, m)
 
@@ -222,7 +226,8 @@ and app_ix s n =
        hypothesis above [p], the kept ones adding up to
        [above = kept.(m) - kept.(p + 1)] in [k] (no [Bump] crossed, hence
        no shift, when [above = 0]).  A kept [p] (or one below the
-       spine's bottom) ends in [Ix (above + 1 + max k 0)]; an inlined one
+       spine's bottom) ends in [Ix (kept.(m) - kept.(p) + max k 0)]:
+       [above], [p] and what was inserted after [p]; an inlined one
        in its body shifted by the crossed bumps, as in the [Cons] case;
        [i > m] goes through the whole spine into its bottom [shift 0]. *)
     | Table (t, m) when i > m -> Ix (i - m + t.kept.(m) + max k 0) @@ n
@@ -230,7 +235,7 @@ and app_ix s n =
         let p = m - i in
         let above = t.kept.(m) - t.kept.(p + 1) in
         begin match t.inl.(p) with
-          | None -> Ix (above + 1 + max k 0) @@ n
+          | None -> Ix (t.kept.(m) - t.kept.(p) + max k 0) @@ n
           | Some op -> shifted (if above = 0 then k else add k above) (op.core @@ n)
         end
   in
