@@ -50,8 +50,7 @@ let symbol_commute sym_map =
       with
         | Not_found -> super#expr scx e
   end in
-  fun e ->
-    let cx = Deque.empty in
+  fun ?(cx = Deque.empty) e ->
     let scx = ((),cx) in
     try visitor#expr scx e with
     | Failure msg ->
