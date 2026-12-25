@@ -1,0 +1,6 @@
+Setup notes:
+- apt: opam z3 (4.8.12) cvc5 (1.1.2) unzip wget, plus `time` (GNU time: /usr/bin/time is required by test/TOOLS/do_tests; a first run without it failed every test and was discarded).
+- OCaml 5.5.2 opam switch; deps via `opam install ./ --deps-only --with-test`.
+- Backends built from source on branch claude/rev6-tests (012ef72): `dune build deps/zenon/zenon deps/ls4/ls4 translate/main.exe` (ls4 from its upstream source zip, patched); no prebuilt z3, no Isabelle, no tla2tools.jar.
+- $HOME/backends/bin: zenon, ls4, ptl_to_trp (copies), z3 -> /usr/bin/z3, cvc5 -> /usr/bin/cvc5.
+- Machine: 4 CPUs, 15 GiB RAM. One commit at a time.
