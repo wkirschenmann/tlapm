@@ -7,3 +7,4 @@ ffd32a63a2dd70c9f58fd2d84ad3bbd2cb7d7ef1 build=0 tests=299/299/0 rc=0 soundness=
 5bc45cdc196fda301a27c4a918d618ad6d5d8e26 build=0 tests=299/299/0 rc=0 soundness=[145 +++ known: 0, fail code: 0;9 +++ known: 1, fail code: 0] (154 cases, 0 bad) rc=0
 b780690bbe9f0797234e97409002d809755378c5 build=0 tests=299/299/0 rc=0 soundness=[145 +++ known: 0, fail code: 0;9 +++ known: 1, fail code: 0] (154 cases, 0 bad) rc=0
 998425302195830770d8127843c0d6ea4041e386 build=0 tests=299/299/0 rc=0 soundness=[145 +++ known: 0, fail code: 0;9 +++ known: 1, fail code: 0] (154 cases, 0 bad) rc=0
+FINAL: all 9 commits build=0, do_tests 299/299/0 rc=0, do_soundness_tests 154 cases with no failure (145 known:0 + 9 known:1, all fail code 0, incl. issue310_bound_var_capture_arity_isa_stest.tla) rc=0; no reruns needed. Isabelle2025 installed as backends/Isabelle-install (see setup.txt).
