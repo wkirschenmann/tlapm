@@ -7,3 +7,11 @@ ffd32a63a2dd70c9f58fd2d84ad3bbd2cb7d7ef1 build=0 tests=299/280/19 rc=3 soundness
 5bc45cdc196fda301a27c4a918d618ad6d5d8e26 build=0 tests=299/280/19 rc=3 soundness=+++ known: 0, fail code: 0 rc=1 | rerun: do_tests failing=19 rerun_ok=0 rerun_fail=19; soundness failing=1 (issue310_bound_var_capture_arity_isa_stest.tla ) rerun_ok=0; isabelle-missing msgs in rerun=72
 b780690bbe9f0797234e97409002d809755378c5 build=0 tests=299/280/19 rc=3 soundness=+++ known: 0, fail code: 0 rc=1 | rerun: do_tests failing=19 rerun_ok=0 rerun_fail=19; soundness failing=1 (issue310_bound_var_capture_arity_isa_stest.tla ) rerun_ok=0; isabelle-missing msgs in rerun=72
 998425302195830770d8127843c0d6ea4041e386 build=0 tests=299/280/19 rc=3 soundness=+++ known: 0, fail code: 0 rc=1 | rerun: do_tests failing=19 rerun_ok=0 rerun_fail=19; soundness failing=1 (issue310_bound_var_capture_arity_isa_stest.tla ) rerun_ok=0; isabelle-missing msgs in rerun=72
+
+NOTE: Isabelle is not installed in this environment (per instructions). On every commit the 19 failing
+do_tests cases and the single failing soundness case (issue310_bound_var_capture_arity_isa_stest.tla,
+a known-bug test that must still prove its false theorem with Isa) are the same, and all of them fail with
+  Executable ".../backends/Isabelle-install/poly/poly" not found.
+Each was rerun alone with the same outcome (<sha>.rerun.txt). No failure that does not involve Isabelle appeared on any commit.
+The 280 tests that do not need Isabelle pass on all 9 commits; the soundness suite has no other failing case.
+The "soundness=" field shows the last "+++ known" line as asked; see <sha>.sfailing.txt for the failing cases.
