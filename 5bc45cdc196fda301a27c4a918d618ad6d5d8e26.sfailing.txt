@@ -1,0 +1,1 @@
+issue310_bound_var_capture_arity_isa_stest.tla
