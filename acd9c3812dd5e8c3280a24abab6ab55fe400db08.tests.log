@@ -1,0 +1,968 @@
+###### 2026-12-25 10:16:01 ./TOOLS/do_tests .
+    ./bugs/constantfcn_test.tla
+12.48user 12.91system 0:25.30elapsed 100%CPU (0avgtext+0avgdata 60924maxresident)k
+0inputs+224outputs (0major+12818minor)pagefaults 0swaps
+    ./bugs/def_nondef_test.tla
+0.09user 0.05system 0:00.13elapsed 109%CPU (0avgtext+0avgdata 27444maxresident)k
+0inputs+184outputs (0major+9891minor)pagefaults 0swaps
+    ./bugs/everythingisafcn_test.tla
+44.28user 22.95system 0:46.26elapsed 145%CPU (0avgtext+0avgdata 1104256maxresident)k
+0inputs+336outputs (0major+276772minor)pagefaults 0swaps
+    ./bugs/excappbad_test.tla
+12.53user 12.92system 0:25.33elapsed 100%CPU (0avgtext+0avgdata 58376maxresident)k
+0inputs+344outputs (0major+12754minor)pagefaults 0swaps
+    ./bugs/hidedef_test.tla
+0.29user 0.26system 0:00.44elapsed 125%CPU (0avgtext+0avgdata 57500maxresident)k
+0inputs+256outputs (0major+13463minor)pagefaults 0swaps
+    ./bugs/hidedefpred_test.tla
+12.30user 12.94system 0:25.28elapsed 99%CPU (0avgtext+0avgdata 62096maxresident)k
+0inputs+288outputs (0major+12774minor)pagefaults 0swaps
+    ./bugs/instance_mutate_test.tla
+0.07user 0.02system 0:00.10elapsed 98%CPU (0avgtext+0avgdata 21720maxresident)k
+0inputs+192outputs (0major+4753minor)pagefaults 0swaps
+    ./bugs/noteqfalse_test.tla
+12.26user 13.18system 0:25.32elapsed 100%CPU (0avgtext+0avgdata 57860maxresident)k
+0inputs+304outputs (0major+12754minor)pagefaults 0swaps
+    ./bugs/quant_level_test.tla
+0.35user 0.17system 0:00.35elapsed 151%CPU (0avgtext+0avgdata 60744maxresident)k
+0inputs+240outputs (0major+13964minor)pagefaults 0swaps
+    ./bugs/sndord_bis_test.tla
+1.31user 0.55system 0:00.99elapsed 188%CPU (0avgtext+0avgdata 81100maxresident)k
+0inputs+184outputs (0major+16798minor)pagefaults 0swaps
+    ./bugs/sndord_test.tla
+0.27user 0.21system 0:00.31elapsed 158%CPU (0avgtext+0avgdata 63132maxresident)k
+0inputs+176outputs (0major+14240minor)pagefaults 0swaps
+    ./bugs/strict_clean_test.tla
+0.08user 0.04system 0:00.13elapsed 95%CPU (0avgtext+0avgdata 27420maxresident)k
+0inputs+152outputs (0major+6798minor)pagefaults 0swaps
+    ./bugs/strict_empty_target_test.tla
+0.07user 0.03system 0:00.12elapsed 91%CPU (0avgtext+0avgdata 21724maxresident)k
+0inputs+128outputs (0major+4664minor)pagefaults 0swaps
+    ./bugs/strict_missing_proof_test.tla
+0.07user 0.02system 0:00.10elapsed 98%CPU (0avgtext+0avgdata 21660maxresident)k
+0inputs+128outputs (0major+4716minor)pagefaults 0swaps
+    ./bugs/strict_omitted_proof_test.tla
+0.07user 0.03system 0:00.11elapsed 91%CPU (0avgtext+0avgdata 21668maxresident)k
+0inputs+128outputs (0major+4686minor)pagefaults 0swaps
+    ./fast/basic/cvc3_false_test.tla
+0.09user 0.05system 0:00.15elapsed 95%CPU (0avgtext+0avgdata 31684maxresident)k
+0inputs+136outputs (0major+7143minor)pagefaults 0swaps
+    ./fast/basic/isa_false_test.tla
+0.28user 0.14system 0:00.28elapsed 151%CPU (0avgtext+0avgdata 57360maxresident)k
+0inputs+152outputs (0major+10735minor)pagefaults 0swaps
+    ./fast/basic/isa_true_test.tla
+0.29user 0.11system 0:00.26elapsed 154%CPU (0avgtext+0avgdata 59184maxresident)k
+0inputs+232outputs (0major+10407minor)pagefaults 0swaps
+    ./fast/basic/nonexistent_test.tla
+0.08user 0.01system 0:00.11elapsed 97%CPU (0avgtext+0avgdata 21788maxresident)k
+0inputs+160outputs (0major+4673minor)pagefaults 0swaps
+    ./fast/basic/smt_arith_test.tla
+0.10user 0.04system 0:00.14elapsed 105%CPU (0avgtext+0avgdata 31840maxresident)k
+0inputs+152outputs (0major+8025minor)pagefaults 0swaps
+    ./fast/basic/smt_false_test.tla
+0.09user 0.04system 0:00.12elapsed 106%CPU (0avgtext+0avgdata 31636maxresident)k
+0inputs+136outputs (0major+7828minor)pagefaults 0swaps
+    ./fast/basic/smt_rlimit_bad_test.tla
+0.07user 0.03system 0:00.14elapsed 81%CPU (0avgtext+0avgdata 31720maxresident)k
+0inputs+128outputs (0major+6095minor)pagefaults 0swaps
+    ./fast/basic/smt_rlimit_test.tla
+0.13user 0.03system 0:00.15elapsed 110%CPU (0avgtext+0avgdata 32068maxresident)k
+0inputs+144outputs (0major+9993minor)pagefaults 0swaps
+    ./fast/basic/tab_character_test.tla
+0.04user 0.02system 0:00.08elapsed 73%CPU (0avgtext+0avgdata 16572maxresident)k
+0inputs+16outputs (0major+2260minor)pagefaults 0swaps
+    ./fast/basic/true_test.tla
+0.11user 0.03system 0:00.13elapsed 104%CPU (0avgtext+0avgdata 31648maxresident)k
+0inputs+128outputs (0major+7893minor)pagefaults 0swaps
+    ./fast/basic/z3_arith_test.tla
+0.11user 0.02system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31804maxresident)k
+0inputs+128outputs (0major+8019minor)pagefaults 0swaps
+    ./fast/basic/z3_false_test.tla
+0.11user 0.03system 0:00.15elapsed 91%CPU (0avgtext+0avgdata 31552maxresident)k
+0inputs+128outputs (0major+7874minor)pagefaults 0swaps
+    ./fast/basic/zen_false_test.tla
+0.12user 0.04system 0:00.14elapsed 115%CPU (0avgtext+0avgdata 31568maxresident)k
+0inputs+120outputs (0major+7568minor)pagefaults 0swaps
+    ./fast/basic/zen_true_test.tla
+0.12user 0.05system 0:00.15elapsed 118%CPU (0avgtext+0avgdata 31676maxresident)k
+0inputs+128outputs (0major+7611minor)pagefaults 0swaps
+    ./fast/enabled_cdot/AutoUSE_fingerprint/AutoUSE_fingerprint_test.tla
+0.19user 0.04system 0:00.24elapsed 98%CPU (0avgtext+0avgdata 31724maxresident)k
+0inputs+192outputs (0major+12779minor)pagefaults 0swaps
+    ./fast/enabled_cdot/Cdot_test.tla
+0.17user 0.09system 0:00.16elapsed 162%CPU (0avgtext+0avgdata 31744maxresident)k
+0inputs+272outputs (0major+12384minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLED_INSTANCE_nullary_op_test.tla
+0.11user 0.04system 0:00.15elapsed 105%CPU (0avgtext+0avgdata 31360maxresident)k
+0inputs+208outputs (0major+8836minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLED_INSTANCE_nullary_op_two_vars_test.tla
+0.35user 0.16system 0:00.32elapsed 162%CPU (0avgtext+0avgdata 59132maxresident)k
+0inputs+176outputs (0major+15154minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLED_INSTANCE_op_with_args_test.tla
+0.31user 0.18system 0:00.33elapsed 149%CPU (0avgtext+0avgdata 61740maxresident)k
+0inputs+192outputs (0major+15096minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_conj_fingerprinting/ENABLEDaxioms_conj_fingerprinting_test.tla
+0.17user 0.06system 0:00.24elapsed 97%CPU (0avgtext+0avgdata 31696maxresident)k
+0inputs+168outputs (0major+12735minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_conj_hidden_actions_test.tla
+0.32user 0.17system 0:00.33elapsed 151%CPU (0avgtext+0avgdata 60184maxresident)k
+0inputs+136outputs (0major+13882minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_conj_test.tla
+0.12user 0.08system 0:00.15elapsed 135%CPU (0avgtext+0avgdata 32396maxresident)k
+0inputs+192outputs (1major+15495minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_conj_visible_actions_fail_test.tla
+0.26user 0.17system 0:00.27elapsed 156%CPU (0avgtext+0avgdata 59996maxresident)k
+0inputs+152outputs (0major+13934minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_conj_visible_actions_test.tla
+0.08user 0.04system 0:00.12elapsed 107%CPU (0avgtext+0avgdata 31776maxresident)k
+0inputs+104outputs (0major+7955minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_primed_operator_application_test.tla
+0.12user 0.02system 0:00.14elapsed 107%CPU (0avgtext+0avgdata 32064maxresident)k
+0inputs+136outputs (0major+9432minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDaxioms_test.tla
+0.14user 0.09system 0:00.17elapsed 136%CPU (0avgtext+0avgdata 32664maxresident)k
+0inputs+224outputs (0major+18612minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_assignment_level_fingerprint/ENABLEDrewrites_assignment_level_fingerprint_test.tla
+0.16user 0.07system 0:00.24elapsed 98%CPU (0avgtext+0avgdata 31796maxresident)k
+0inputs+168outputs (0major+12753minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_bpragma_fingerprint/ENABLEDrewrites_bpragma_fingerprint_test.tla
+0.16user 0.07system 0:00.23elapsed 97%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+152outputs (0major+12815minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_case_level_fingerprint/ENABLEDrewrites_case_level_fingerprint_test.tla
+0.18user 0.05system 0:00.25elapsed 95%CPU (0avgtext+0avgdata 31540maxresident)k
+0inputs+152outputs (0major+12728minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_conj_level_fingerprint/ENABLEDrewrites_conj_level_fingerprint_test.tla
+0.18user 0.06system 0:00.24elapsed 99%CPU (0avgtext+0avgdata 31484maxresident)k
+0inputs+160outputs (0major+12767minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_exist_level_fingerprint/ENABLEDrewrites_exist_level_fingerprint_test.tla
+0.19user 0.04system 0:00.25elapsed 96%CPU (0avgtext+0avgdata 31712maxresident)k
+0inputs+288outputs (0major+12716minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_mem_level_fingerprint/ENABLEDrewrites_mem_level_fingerprint_test.tla
+0.17user 0.06system 0:00.24elapsed 98%CPU (0avgtext+0avgdata 32044maxresident)k
+0inputs+240outputs (0major+12712minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_state_level_fingerprint/ENABLEDrewrites_state_level_fingerprint_test.tla
+0.17user 0.06system 0:00.24elapsed 98%CPU (0avgtext+0avgdata 31804maxresident)k
+0inputs+184outputs (1major+12783minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_ternary_level_fingerprint/ENABLEDrewrites_ternary_level_fingerprint_test.tla
+0.18user 0.05system 0:00.24elapsed 99%CPU (0avgtext+0avgdata 31700maxresident)k
+0inputs+168outputs (0major+12780minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrewrites_test.tla
+0.27user 0.21system 0:00.25elapsed 192%CPU (0avgtext+0avgdata 34132maxresident)k
+0inputs+568outputs (0major+40838minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrules_fingerprint_levels/ENABLEDrules_fingerprint_levels_test.tla
+0.18user 0.06system 0:00.26elapsed 92%CPU (0avgtext+0avgdata 31868maxresident)k
+0inputs+216outputs (0major+12756minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ENABLEDrules_test.tla
+0.10user 0.04system 0:00.13elapsed 109%CPU (0avgtext+0avgdata 31880maxresident)k
+0inputs+136outputs (0major+9536minor)pagefaults 0swaps
+    ./fast/enabled_cdot/Enabled_test.tla
+0.23user 0.16system 0:00.21elapsed 183%CPU (0avgtext+0avgdata 33852maxresident)k
+0inputs+504outputs (0major+36394minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ExpandENABLED_LET_test.tla
+0.10user 0.05system 0:00.13elapsed 116%CPU (0avgtext+0avgdata 31876maxresident)k
+0inputs+136outputs (0major+7654minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ExpandENABLED_level_fingerprint/ExpandENABLED_level_fingerprint_test.tla
+0.15user 0.09system 0:00.25elapsed 93%CPU (0avgtext+0avgdata 31764maxresident)k
+0inputs+160outputs (0major+12783minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ExpandOnlyCdot_test.tla
+0.07user 0.03system 0:00.11elapsed 98%CPU (0avgtext+0avgdata 31528maxresident)k
+0inputs+88outputs (1major+6092minor)pagefaults 0swaps
+    ./fast/enabled_cdot/ExpandOnlyENABLED_test.tla
+0.08user 0.02system 0:00.11elapsed 97%CPU (0avgtext+0avgdata 31612maxresident)k
+0inputs+88outputs (0major+6007minor)pagefaults 0swaps
+    ./fast/enabled_cdot/Fairness_INSTANCE_test.tla
+0.18user 0.08system 0:00.21elapsed 123%CPU (0avgtext+0avgdata 33332maxresident)k
+0inputs+456outputs (0major+17044minor)pagefaults 0swaps
+    ./fast/enabled_cdot/LevelComparisonCONSTANT_Module_Scope_test.tla
+0.07user 0.04system 0:00.13elapsed 89%CPU (0avgtext+0avgdata 31332maxresident)k
+0inputs+96outputs (0major+6058minor)pagefaults 0swaps
+    ./fast/enabled_cdot/LevelComparisonCONSTANT_THEOREM_Scope_test.tla
+0.08user 0.03system 0:00.12elapsed 96%CPU (0avgtext+0avgdata 31732maxresident)k
+0inputs+80outputs (0major+6033minor)pagefaults 0swaps
+    ./fast/enabled_cdot/LevelComparisonSTATE_Scope_test.tla
+0.08user 0.02system 0:00.11elapsed 98%CPU (0avgtext+0avgdata 31480maxresident)k
+0inputs+88outputs (0major+6063minor)pagefaults 0swaps
+    ./fast/enabled_cdot/LevelComparison_test.tla
+0.14user 0.13system 0:00.17elapsed 156%CPU (0avgtext+0avgdata 32828maxresident)k
+0inputs+272outputs (0major+20855minor)pagefaults 0swaps
+    ./fast/enabled_cdot/Level_of_parametric_INSTANCE_test.tla
+0.11user 0.03system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 27252maxresident)k
+0inputs+168outputs (0major+8232minor)pagefaults 0swaps
+    ./fast/enabled_cdot/Level_test.tla
+0.33user 0.15system 0:00.31elapsed 155%CPU (0avgtext+0avgdata 63284maxresident)k
+0inputs+168outputs (0major+13204minor)pagefaults 0swaps
+    ./fast/enabled_cdot/NestedCdot_test.tla
+0.15user 0.08system 0:00.16elapsed 150%CPU (0avgtext+0avgdata 32364maxresident)k
+0inputs+200outputs (1major+12576minor)pagefaults 0swaps
+    ./fast/enabled_cdot/NestedENABLED_from_AutoUSE_test.tla
+0.24user 0.15system 0:00.25elapsed 158%CPU (0avgtext+0avgdata 61224maxresident)k
+0inputs+120outputs (0major+10540minor)pagefaults 0swaps
+    ./fast/enabled_cdot/NestedENABLED_test.tla
+0.15user 0.07system 0:00.15elapsed 147%CPU (0avgtext+0avgdata 32356maxresident)k
+0inputs+160outputs (0major+10842minor)pagefaults 0swaps
+    ./fast/enabled_cdot/UnsoundCoalescingThmDecl_test.tla
+69.80user 78.97system 2:30.17elapsed 99%CPU (0avgtext+0avgdata 32436maxresident)k
+0inputs+312outputs (1major+14826minor)pagefaults 0swaps
+    ./fast/fingerprint/FingerprintVariablesParameters_test.tla
+0.14user 0.06system 0:00.21elapsed 97%CPU (0avgtext+0avgdata 21768maxresident)k
+0inputs+224outputs (0major+9228minor)pagefaults 0swaps
+    ./fast/language/EXCEPTMultipleBrackets_test.tla
+0.12user 0.06system 0:00.16elapsed 118%CPU (0avgtext+0avgdata 31796maxresident)k
+0inputs+272outputs (0major+11323minor)pagefaults 0swaps
+    ./fast/language/EXTENDS_in_submodule_test.tla
+0.09user 0.03system 0:00.13elapsed 93%CPU (0avgtext+0avgdata 31980maxresident)k
+0inputs+216outputs (0major+6733minor)pagefaults 0swaps
+    ./fast/language/INSTANCE_inside_LET_fingerprint_test.tla
+0.10user 0.05system 0:00.15elapsed 104%CPU (0avgtext+0avgdata 32032maxresident)k
+0inputs+184outputs (0major+8805minor)pagefaults 0swaps
+    ./fast/language/INSTANCE_inside_LET_test.tla
+0.13user 0.04system 0:00.16elapsed 105%CPU (0avgtext+0avgdata 31952maxresident)k
+0inputs+192outputs (0major+8838minor)pagefaults 0swaps
+    ./fast/language/INSTANCE_shift_due_to_omitted_modunits_test.tla
+0.10user 0.02system 0:00.15elapsed 84%CPU (0avgtext+0avgdata 31728maxresident)k
+0inputs+168outputs (0major+6699minor)pagefaults 0swaps
+    ./fast/language/Operators_test.tla
+0.11user 0.05system 0:00.16elapsed 106%CPU (0avgtext+0avgdata 32448maxresident)k
+0inputs+160outputs (1major+9611minor)pagefaults 0swaps
+    ./fast/language/SubrefLL_test.tla
+14.10user 11.83system 0:25.48elapsed 101%CPU (0avgtext+0avgdata 36032maxresident)k
+0inputs+1344outputs (0major+73429minor)pagefaults 0swaps
+    ./fast/language/Subref_test.tla
+0.27user 0.22system 0:00.26elapsed 191%CPU (0avgtext+0avgdata 34044maxresident)k
+0inputs+888outputs (0major+44612minor)pagefaults 0swaps
+    ./fast/language/WFTRUE_test.tla
+0.28user 0.09system 0:00.25elapsed 149%CPU (0avgtext+0avgdata 63348maxresident)k
+0inputs+136outputs (0major+10761minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_exists_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.11elapsed 104%CPU (0avgtext+0avgdata 31736maxresident)k
+0inputs+128outputs (0major+6696minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_forall_conjunct_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.12elapsed 96%CPU (0avgtext+0avgdata 31544maxresident)k
+0inputs+120outputs (0major+6654minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_forall_double_neg_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.07user 0.05system 0:00.13elapsed 96%CPU (0avgtext+0avgdata 31668maxresident)k
+0inputs+128outputs (0major+6714minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_forall_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.12elapsed 99%CPU (0avgtext+0avgdata 31692maxresident)k
+0inputs+144outputs (0major+6709minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_if_both_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.03system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31968maxresident)k
+0inputs+128outputs (0major+6720minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_if_else_false_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.11elapsed 102%CPU (0avgtext+0avgdata 31752maxresident)k
+0inputs+128outputs (0major+6730minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_if_else_neg_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.03system 0:00.12elapsed 100%CPU (0avgtext+0avgdata 31644maxresident)k
+0inputs+128outputs (0major+6709minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_if_else_true_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.03system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31536maxresident)k
+0inputs+120outputs (0major+6699minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_if_then_true_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.02system 0:00.12elapsed 100%CPU (0avgtext+0avgdata 31892maxresident)k
+0inputs+128outputs (0major+6566minor)pagefaults 0swaps
+    ./fast/language/box_closure_operator_test.tla
+0.13user 0.08system 0:00.17elapsed 123%CPU (0avgtext+0avgdata 32436maxresident)k
+0inputs+256outputs (0major+11238minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_context_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.03system 0:00.12elapsed 103%CPU (0avgtext+0avgdata 31904maxresident)k
+0inputs+120outputs (0major+6722minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_diamond_conclusion_test.tla
+0.09user 0.03system 0:00.12elapsed 100%CPU (0avgtext+0avgdata 31596maxresident)k
+0inputs+104outputs (0major+6778minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_diamond_test.tla
+0.07user 0.04system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31892maxresident)k
+0inputs+112outputs (0major+6773minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_mixed_context_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.02system 0:00.11elapsed 104%CPU (0avgtext+0avgdata 31772maxresident)k
+0inputs+104outputs (0major+6731minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_nested_test.tla
+0.09user 0.03system 0:00.12elapsed 103%CPU (0avgtext+0avgdata 31892maxresident)k
+0inputs+96outputs (0major+6800minor)pagefaults 0swaps
+    ./fast/language/box_closure_sequent_test.tla
+0.11user 0.03system 0:00.15elapsed 92%CPU (0avgtext+0avgdata 32112maxresident)k
+0inputs+128outputs (0major+7981minor)pagefaults 0swaps
+    ./fast/language/nary_fcnapp_test.tla
+0.13user 0.04system 0:00.15elapsed 116%CPU (0avgtext+0avgdata 32232maxresident)k
+0inputs+184outputs (0major+9737minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_constant_assume_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.13user 0.03system 0:00.14elapsed 115%CPU (0avgtext+0avgdata 32220maxresident)k
+0inputs+136outputs (0major+10159minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_constant_multi_step_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.04system 0:00.13elapsed 110%CPU (0avgtext+0avgdata 32116maxresident)k
+0inputs+128outputs (0major+8637minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_constant_step_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.04system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31704maxresident)k
+0inputs+136outputs (0major+8625minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_constant_suffices_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.11user 0.05system 0:00.14elapsed 118%CPU (0avgtext+0avgdata 32204maxresident)k
+0inputs+136outputs (0major+10218minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_constant_take_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.11user 0.05system 0:00.13elapsed 120%CPU (0avgtext+0avgdata 32196maxresident)k
+0inputs+128outputs (0major+10211minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_mixed_step_test.tla
+0.12user 0.03system 0:00.14elapsed 110%CPU (0avgtext+0avgdata 32092maxresident)k
+0inputs+136outputs (0major+8727minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_mixed_test.tla
+0.09user 0.03system 0:00.12elapsed 99%CPU (0avgtext+0avgdata 31732maxresident)k
+160inputs+112outputs (0major+6682minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_multi_test.tla
+0.09user 0.03system 0:00.12elapsed 101%CPU (0avgtext+0avgdata 31808maxresident)k
+0inputs+96outputs (0major+6724minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_state_boxed_test.tla
+0.10user 0.05system 0:00.13elapsed 115%CPU (0avgtext+0avgdata 31984maxresident)k
+0inputs+136outputs (0major+9204minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_state_now_test.tla
+0.11user 0.04system 0:00.13elapsed 113%CPU (0avgtext+0avgdata 31768maxresident)k
+0inputs+144outputs (0major+9521minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_test.tla
+0.09user 0.03system 0:00.12elapsed 101%CPU (0avgtext+0avgdata 31672maxresident)k
+0inputs+104outputs (0major+6673minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_unbounded_step_test.tla
+0.12user 0.03system 0:00.14elapsed 109%CPU (0avgtext+0avgdata 31928maxresident)k
+0inputs+224outputs (0major+8580minor)pagefaults 0swaps
+    ./fast/language/new_bound_time_unbounded_use_test.tla
+0.10user 0.03system 0:00.15elapsed 97%CPU (0avgtext+0avgdata 31860maxresident)k
+0inputs+144outputs (0major+8566minor)pagefaults 0swaps
+    ./fast/language/unary_fcnapp_test.tla
+0.09user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31996maxresident)k
+0inputs+144outputs (0major+8038minor)pagefaults 0swaps
+    ./fast/regression/MiniProducerConsumer_test.tla
+0.34user 0.08system 0:00.23elapsed 184%CPU (0avgtext+0avgdata 33732maxresident)k
+0inputs+296outputs (0major+13117minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_control_test.tla
+0.10user 0.01system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31828maxresident)k
+0inputs+120outputs (0major+6762minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_diamond_body_control_test.tla
+0.09user 0.02system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31476maxresident)k
+0inputs+136outputs (0major+6758minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_exists_bounded_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.12elapsed 102%CPU (0avgtext+0avgdata 31748maxresident)k
+0inputs+136outputs (0major+6717minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_forall_bounded_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.04system 0:00.12elapsed 101%CPU (0avgtext+0avgdata 31820maxresident)k
+0inputs+120outputs (1major+6707minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_forall_implies_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.02system 0:00.12elapsed 97%CPU (0avgtext+0avgdata 31648maxresident)k
+0inputs+144outputs (0major+6666minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_if_conjunct_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.15elapsed 79%CPU (0avgtext+0avgdata 31644maxresident)k
+0inputs+104outputs (0major+6751minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_if_double_neg_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.01system 0:00.12elapsed 102%CPU (0avgtext+0avgdata 31420maxresident)k
+0inputs+112outputs (0major+6769minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_if_same_branch_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.10user 0.02system 0:00.14elapsed 90%CPU (0avgtext+0avgdata 31652maxresident)k
+0inputs+96outputs (0major+6709minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_if_true_neg_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.11elapsed 103%CPU (0avgtext+0avgdata 31648maxresident)k
+0inputs+104outputs (0major+6703minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_recursive_test.tla
+0.04user 0.02system 0:00.09elapsed 75%CPU (0avgtext+0avgdata 31704maxresident)k
+0inputs+16outputs (0major+3430minor)pagefaults 0swaps
+    ./fast/regression/box_closure_operator_state_body_control_test.tla
+0.10user 0.01system 0:00.11elapsed 101%CPU (0avgtext+0avgdata 31480maxresident)k
+0inputs+104outputs (0major+6740minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_context_control_test.tla
+0.08user 0.04system 0:00.13elapsed 94%CPU (0avgtext+0avgdata 32056maxresident)k
+0inputs+104outputs (0major+6788minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_control_test.tla
+0.09user 0.03system 0:00.13elapsed 94%CPU (0avgtext+0avgdata 31804maxresident)k
+0inputs+104outputs (0major+6704minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_diamond_conclusion_control_test.tla
+0.09user 0.02system 0:00.12elapsed 103%CPU (0avgtext+0avgdata 31772maxresident)k
+0inputs+120outputs (1major+6761minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_diamond_control_test.tla
+0.09user 0.02system 0:00.11elapsed 100%CPU (0avgtext+0avgdata 32100maxresident)k
+0inputs+96outputs (0major+6643minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_eventuality_conclusion_control_test.tla
+0.10user 0.02system 0:00.12elapsed 99%CPU (0avgtext+0avgdata 31820maxresident)k
+0inputs+104outputs (0major+6723minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_nested_control_test.tla
+0.08user 0.03system 0:00.11elapsed 104%CPU (0avgtext+0avgdata 31944maxresident)k
+0inputs+96outputs (0major+6775minor)pagefaults 0swaps
+    ./fast/regression/box_closure_sequent_state_conclusion_control_test.tla
+0.08user 0.04system 0:00.12elapsed 98%CPU (0avgtext+0avgdata 31432maxresident)k
+0inputs+104outputs (0major+6678minor)pagefaults 0swaps
+    ./fast/regression/case_name_collision_test.tla
+0.09user 0.05system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31896maxresident)k
+0inputs+112outputs (0major+8049minor)pagefaults 0swaps
+    ./fast/regression/case_proved_test.tla
+1.76user 0.55system 0:00.76elapsed 305%CPU (0avgtext+0avgdata 65416maxresident)k
+0inputs+496outputs (0major+60558minor)pagefaults 0swaps
+    ./fast/regression/case_recursive_name_test.tla
+0.06user 0.02system 0:00.11elapsed 76%CPU (0avgtext+0avgdata 31700maxresident)k
+0inputs+88outputs (0major+4348minor)pagefaults 0swaps
+    ./fast/regression/case_sharing_test.tla
+0.14user 0.06system 0:00.16elapsed 130%CPU (0avgtext+0avgdata 33048maxresident)k
+0inputs+208outputs (0major+14603minor)pagefaults 0swaps
+    ./fast/regression/case_unproved_test.tla
+11.91user 9.90system 0:25.15elapsed 86%CPU (0avgtext+0avgdata 32844maxresident)k
+0inputs+440outputs (0major+13288minor)pagefaults 0swaps
+    ./fast/regression/case_unsound_test.tla
+52.77user 32.80system 1:40.48elapsed 85%CPU (0avgtext+0avgdata 68556maxresident)k
+0inputs+1768outputs (0major+73295minor)pagefaults 0swaps
+    ./fast/regression/coalesce_argument_order_test.tla
+0.09user 0.04system 0:00.13elapsed 103%CPU (0avgtext+0avgdata 32060maxresident)k
+0inputs+152outputs (0major+8020minor)pagefaults 0swaps
+    ./fast/regression/consensus/consensus_test.tla
+0.22user 0.04system 0:00.24elapsed 109%CPU (0avgtext+0avgdata 39376maxresident)k
+0inputs+192outputs (0major+11440minor)pagefaults 0swaps
+    ./fast/regression/cooper_instantiation_test.tla
+0.08user 0.02system 0:00.11elapsed 87%CPU (0avgtext+0avgdata 21772maxresident)k
+0inputs+112outputs (0major+4971minor)pagefaults 0swaps
+    ./fast/regression/fresh_op_modality_test.tla
+0.67user 0.22system 0:00.35elapsed 251%CPU (0avgtext+0avgdata 60620maxresident)k
+0inputs+192outputs (0major+24941minor)pagefaults 0swaps
+    ./fast/regression/higher_order_statement_test.tla
+12.47user 12.87system 0:25.16elapsed 100%CPU (0avgtext+0avgdata 62180maxresident)k
+0inputs+304outputs (0major+16472minor)pagefaults 0swaps
+    ./fast/regression/issue309_context_constant_test.tla
+0.29user 0.15system 0:00.28elapsed 157%CPU (0avgtext+0avgdata 62124maxresident)k
+0inputs+200outputs (1major+13928minor)pagefaults 0swaps
+    ./fast/regression/issue309_instantiate_test.tla
+0.27user 0.24system 0:00.35elapsed 149%CPU (0avgtext+0avgdata 60724maxresident)k
+0inputs+128outputs (0major+13925minor)pagefaults 0swaps
+    ./fast/regression/issue309_same_term_test.tla
+0.09user 0.05system 0:00.14elapsed 103%CPU (0avgtext+0avgdata 27400maxresident)k
+0inputs+104outputs (0major+7370minor)pagefaults 0swaps
+    ./fast/regression/issue310_bound_var_capture_control_test.tla
+0.10user 0.03system 0:00.13elapsed 107%CPU (0avgtext+0avgdata 31756maxresident)k
+0inputs+112outputs (0major+8047minor)pagefaults 0swaps
+    ./fast/regression/issue310_hash_collision_control_test.tla
+0.11user 0.03system 0:00.13elapsed 107%CPU (0avgtext+0avgdata 31496maxresident)k
+0inputs+96outputs (0major+7987minor)pagefaults 0swaps
+    ./fast/regression/issue310_hash_collision_ptl_control_test.tla
+0.09user 0.03system 0:00.12elapsed 97%CPU (0avgtext+0avgdata 31684maxresident)k
+0inputs+120outputs (0major+6729minor)pagefaults 0swaps
+    ./fast/regression/issue310_unused_context_test.tla
+0.10user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31780maxresident)k
+0inputs+112outputs (0major+7834minor)pagefaults 0swaps
+    ./fast/regression/issue342_isa_bounded_choose_test.tla
+0.40user 0.16system 0:00.29elapsed 194%CPU (0avgtext+0avgdata 63780maxresident)k
+0inputs+120outputs (0major+15050minor)pagefaults 0swaps
+    ./fast/regression/issue342_zenon_check_bounded_choose_test.tla
+0.23user 0.09system 0:00.29elapsed 111%CPU (0avgtext+0avgdata 61192maxresident)k
+0inputs+184outputs (0major+12298minor)pagefaults 0swaps
+    ./fast/regression/issue345_zenon_test.tla
+1.18user 0.08system 0:01.28elapsed 98%CPU (0avgtext+0avgdata 69052maxresident)k
+0inputs+408outputs (0major+17191minor)pagefaults 0swaps
+    ./fast/regression/issue355_primed_state_operator_test.tla
+0.08user 0.05system 0:00.16elapsed 91%CPU (0avgtext+0avgdata 31524maxresident)k
+0inputs+112outputs (0major+8019minor)pagefaults 0swaps
+    ./fast/regression/issue355_substitutivity_argument_order_test.tla
+0.12user 0.02system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 32112maxresident)k
+0inputs+104outputs (0major+8102minor)pagefaults 0swaps
+    ./fast/regression/issue355_substitutivity_declared_action_test.tla
+0.10user 0.04system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31960maxresident)k
+0inputs+96outputs (0major+8066minor)pagefaults 0swaps
+    ./fast/regression/issue355_substitutivity_declared_constant_test.tla
+0.09user 0.05system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 32128maxresident)k
+0inputs+120outputs (0major+8056minor)pagefaults 0swaps
+    ./fast/regression/issue355_substitutivity_declared_state_test.tla
+0.10user 0.03system 0:00.13elapsed 104%CPU (0avgtext+0avgdata 31808maxresident)k
+0inputs+112outputs (1major+8020minor)pagefaults 0swaps
+    ./fast/regression/issue355_substitutivity_declared_temporal_test.tla
+0.10user 0.03system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31632maxresident)k
+0inputs+104outputs (0major+8005minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_both_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.01system 0:00.12elapsed 95%CPU (0avgtext+0avgdata 31908maxresident)k
+0inputs+96outputs (0major+6074minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_constant_test.tla
+0.09user 0.03system 0:00.12elapsed 100%CPU (0avgtext+0avgdata 31768maxresident)k
+0inputs+88outputs (0major+6020minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_defn_test.tla
+0.09user 0.03system 0:00.13elapsed 97%CPU (0avgtext+0avgdata 31536maxresident)k
+0inputs+80outputs (0major+6070minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_discharge_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.07user 0.04system 0:00.12elapsed 96%CPU (0avgtext+0avgdata 31564maxresident)k
+8inputs+112outputs (0major+6082minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_domain_alternate_witness_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.11elapsed 98%CPU (0avgtext+0avgdata 31732maxresident)k
+0inputs+80outputs (0major+6019minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_domain_bound_discharges_fact_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.11elapsed 97%CPU (0avgtext+0avgdata 31640maxresident)k
+0inputs+96outputs (0major+6113minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_domain_declaration_bound_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.02system 0:00.14elapsed 77%CPU (0avgtext+0avgdata 31840maxresident)k
+0inputs+120outputs (0major+6044minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_domain_dependent_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.12elapsed 98%CPU (0avgtext+0avgdata 31448maxresident)k
+0inputs+80outputs (0major+5978minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_domain_explicit_membership_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.12elapsed 94%CPU (0avgtext+0avgdata 31996maxresident)k
+0inputs+96outputs (1major+6019minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_exfalso_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.03system 0:00.12elapsed 97%CPU (0avgtext+0avgdata 31488maxresident)k
+0inputs+88outputs (0major+6106minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_greedy_failure_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.02system 0:00.11elapsed 98%CPU (0avgtext+0avgdata 31620maxresident)k
+0inputs+88outputs (0major+6059minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_greedy_success_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.02system 0:00.11elapsed 97%CPU (0avgtext+0avgdata 31896maxresident)k
+0inputs+80outputs (0major+6066minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_implication_test.tla
+0.10user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31900maxresident)k
+0inputs+112outputs (0major+7917minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_increase_test.tla
+0.07user 0.03system 0:00.12elapsed 92%CPU (0avgtext+0avgdata 31816maxresident)k
+0inputs+104outputs (0major+6053minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_level_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.08user 0.02system 0:00.13elapsed 87%CPU (0avgtext+0avgdata 31300maxresident)k
+0inputs+88outputs (0major+6056minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_mismatch_test.tla
+0.07user 0.03system 0:00.11elapsed 94%CPU (0avgtext+0avgdata 31628maxresident)k
+0inputs+80outputs (0major+6027minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_quantifier_test.tla
+0.08user 0.06system 0:00.17elapsed 82%CPU (0avgtext+0avgdata 31908maxresident)k
+0inputs+88outputs (0major+6023minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_rename_test.tla
+forbidden output is present
+known bug, checks fail as expected
+0.09user 0.04system 0:00.13elapsed 97%CPU (0avgtext+0avgdata 31940maxresident)k
+0inputs+80outputs (0major+6026minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_shape_test.tla
+0.08user 0.02system 0:00.11elapsed 97%CPU (0avgtext+0avgdata 31652maxresident)k
+0inputs+80outputs (0major+6086minor)pagefaults 0swaps
+    ./fast/regression/levelcomparison_assumptions_split_test.tla
+0.08user 0.03system 0:00.11elapsed 98%CPU (0avgtext+0avgdata 31932maxresident)k
+0inputs+88outputs (0major+6055minor)pagefaults 0swaps
+    ./fast/regression/modal_commuter_constant_level_domain_test.tla
+0.18user 0.10system 0:00.17elapsed 165%CPU (0avgtext+0avgdata 33060maxresident)k
+0inputs+368outputs (0major+24770minor)pagefaults 0swaps
+    ./fast/regression/operator_valued_expr_smt_test.tla
+0.07user 0.04system 0:00.12elapsed 95%CPU (0avgtext+0avgdata 31544maxresident)k
+0inputs+136outputs (0major+6357minor)pagefaults 0swaps
+    ./fast/regression/parameterized_instance_test.tla
+0.14user 0.05system 0:00.18elapsed 102%CPU (0avgtext+0avgdata 31904maxresident)k
+0inputs+440outputs (0major+12001minor)pagefaults 0swaps
+    ./fast/regression/parameterized_instantiation_test.tla
+0.12user 0.02system 0:00.15elapsed 94%CPU (0avgtext+0avgdata 32000maxresident)k
+0inputs+176outputs (0major+7986minor)pagefaults 0swaps
+    ./fast/regression/prime_commuter_test.tla
+1.70user 0.55system 0:00.72elapsed 312%CPU (0avgtext+0avgdata 62232maxresident)k
+0inputs+296outputs (0major+53412minor)pagefaults 0swaps
+    ./fast/regression/prime_lambda_commute_smt_test.tla
+0.09user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31812maxresident)k
+0inputs+104outputs (0major+7856minor)pagefaults 0swaps
+    ./fast/regression/prime_lambda_smt_test.tla
+12.56user 12.47system 0:25.16elapsed 99%CPU (0avgtext+0avgdata 31872maxresident)k
+0inputs+176outputs (0major+6892minor)pagefaults 0swaps
+    ./fast/regression/prime_nested_inner_test.tla
+0.31user 0.12system 0:00.28elapsed 152%CPU (0avgtext+0avgdata 59704maxresident)k
+0inputs+144outputs (0major+10313minor)pagefaults 0swaps
+    ./fast/regression/prime_nested_outer_test.tla
+0.29user 0.12system 0:00.27elapsed 154%CPU (0avgtext+0avgdata 60944maxresident)k
+0inputs+192outputs (0major+10441minor)pagefaults 0swaps
+    ./fast/regression/prime_two_param_outer_test.tla
+0.29user 0.15system 0:00.29elapsed 153%CPU (0avgtext+0avgdata 58940maxresident)k
+0inputs+144outputs (0major+10606minor)pagefaults 0swaps
+    ./fast/regression/setEuclid_test.tla
+1.66user 0.85system 0:01.28elapsed 196%CPU (0avgtext+0avgdata 63316maxresident)k
+0inputs+1160outputs (0major+63771minor)pagefaults 0swaps
+    ./fast/regression/smt_domain_check_test.tla
+0.10user 0.05system 0:00.15elapsed 100%CPU (0avgtext+0avgdata 32388maxresident)k
+0inputs+128outputs (0major+8134minor)pagefaults 0swaps
+    ./fast/regression/z3_fingerprint_test.tla
+0.15user 0.07system 0:00.23elapsed 97%CPU (0avgtext+0avgdata 31776maxresident)k
+0inputs+136outputs (0major+11861minor)pagefaults 0swaps
+    ./medium/regression/select_bug_test.tla
+36.52user 38.96system 1:15.35elapsed 100%CPU (0avgtext+0avgdata 66648maxresident)k
+0inputs+344outputs (0major+13452minor)pagefaults 0swaps
+    ./medium/regression/snapshot/GFX_test.tla
+20.39user 15.00system 0:29.63elapsed 119%CPU (0avgtext+0avgdata 70256maxresident)k
+0inputs+15648outputs (0major+509620minor)pagefaults 0swaps
+    ./medium/regression/snapshot/SnapShot_test.tla
+68.27user 14.99system 0:41.10elapsed 202%CPU (0avgtext+0avgdata 87064maxresident)k
+40inputs+36344outputs (0major+1177752minor)pagefaults 0swaps
+    ./regression_tests/function_except_tuple_soundness_gh201_test.tla
+47.09user 23.10system 0:47.79elapsed 146%CPU (0avgtext+0avgdata 1241096maxresident)k
+0inputs+496outputs (0major+316787minor)pagefaults 0swaps
+    ./regression_tests/nat_comparison_soundness_gh200_test.tla
+12.66user 12.86system 0:25.32elapsed 100%CPU (0avgtext+0avgdata 61776maxresident)k
+0inputs+336outputs (0major+17469minor)pagefaults 0swaps
+    ./regression_tests/record_except_explosion_test.tla
+0.12user 0.04system 0:00.18elapsed 95%CPU (0avgtext+0avgdata 33228maxresident)k
+0inputs+112outputs (0major+8347minor)pagefaults 0swaps
+    ./soundness_tests/ambiguous_precedence_test.tla
+0.05user 0.01system 0:00.08elapsed 70%CPU (0avgtext+0avgdata 16692maxresident)k
+0inputs+16outputs (0major+2348minor)pagefaults 0swaps
+    ./soundness_tests/assume_level_test.tla
+0.05user 0.01system 0:00.09elapsed 71%CPU (0avgtext+0avgdata 31872maxresident)k
+0inputs+16outputs (0major+3394minor)pagefaults 0swaps
+    ./soundness_tests/instance_constant_primed_definition_test.tla
+0.09user 0.01system 0:00.12elapsed 93%CPU (0avgtext+0avgdata 21704maxresident)k
+0inputs+248outputs (0major+5594minor)pagefaults 0swaps
+    ./soundness_tests/instance_constant_state_substitution_test.tla
+0.13user 0.10system 0:00.18elapsed 125%CPU (0avgtext+0avgdata 31356maxresident)k
+0inputs+312outputs (0major+17092minor)pagefaults 0swaps
+    ./soundness_tests/issue320_instantiated_actplus_enclosing_outer_test.tla
+0.05user 0.02system 0:00.12elapsed 57%CPU (0avgtext+0avgdata 31452maxresident)k
+0inputs+16outputs (0major+3461minor)pagefaults 0swaps
+    ./soundness_tests/issue320_instantiated_actplus_enclosing_test.tla
+0.05user 0.02system 0:00.09elapsed 73%CPU (0avgtext+0avgdata 31644maxresident)k
+0inputs+16outputs (0major+3424minor)pagefaults 0swaps
+    ./soundness_tests/issue320_instantiated_actplus_oparg_test.tla
+0.08user 0.01system 0:00.11elapsed 96%CPU (0avgtext+0avgdata 31552maxresident)k
+0inputs+120outputs (0major+5831minor)pagefaults 0swaps
+    ./soundness_tests/issue320_instantiated_actplus_test.tla
+0.09user 0.01system 0:00.12elapsed 90%CPU (0avgtext+0avgdata 31864maxresident)k
+0inputs+48outputs (0major+5844minor)pagefaults 0swaps
+    ./soundness_tests/issue320_instantiated_actplus_unused_test.tla
+0.30user 0.17system 0:00.32elapsed 150%CPU (0avgtext+0avgdata 62608maxresident)k
+0inputs+264outputs (0major+15696minor)pagefaults 0swaps
+    ./soundness_tests/modulo_associativity_test.tla
+0.05user 0.00system 0:00.09elapsed 68%CPU (0avgtext+0avgdata 16576maxresident)k
+0inputs+16outputs (0major+2323minor)pagefaults 0swaps
+    ./soundness_tests/record_duplicate_field_test.tla
+0.04user 0.01system 0:00.08elapsed 72%CPU (0avgtext+0avgdata 16664maxresident)k
+0inputs+16outputs (0major+2292minor)pagefaults 0swaps
+    ./soundness_tests/record_set_duplicate_field_test.tla
+0.05user 0.01system 0:00.12elapsed 53%CPU (0avgtext+0avgdata 16592maxresident)k
+0inputs+16outputs (0major+2342minor)pagefaults 0swaps
+    ./unit/a_lang/binary_test.tla
+0.11user 0.04system 0:00.15elapsed 107%CPU (0avgtext+0avgdata 32000maxresident)k
+0inputs+144outputs (0major+7866minor)pagefaults 0swaps
+    ./unit/a_lang/bounded_test.tla
+0.10user 0.04system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 31472maxresident)k
+0inputs+96outputs (0major+7949minor)pagefaults 0swaps
+    ./unit/a_lang/constant_test.tla
+0.09user 0.05system 0:00.14elapsed 99%CPU (0avgtext+0avgdata 31520maxresident)k
+0inputs+120outputs (0major+7952minor)pagefaults 0swaps
+    ./unit/a_lang/ditto_test.tla
+0.11user 0.02system 0:00.14elapsed 99%CPU (0avgtext+0avgdata 31940maxresident)k
+0inputs+96outputs (0major+7912minor)pagefaults 0swaps
+    ./unit/a_lang/extends_test.tla
+0.08user 0.05system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31808maxresident)k
+0inputs+104outputs (0major+7924minor)pagefaults 0swaps
+    ./unit/a_lang/hidedef_test.tla
+0.12user 0.03system 0:00.13elapsed 116%CPU (0avgtext+0avgdata 31968maxresident)k
+0inputs+112outputs (0major+9389minor)pagefaults 0swaps
+    ./unit/a_lang/letchain_test.tla
+0.09user 0.03system 0:00.12elapsed 100%CPU (0avgtext+0avgdata 31756maxresident)k
+0inputs+112outputs (0major+7874minor)pagefaults 0swaps
+    ./unit/a_lang/letconstant_test.tla
+0.09user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31576maxresident)k
+0inputs+112outputs (0major+7924minor)pagefaults 0swaps
+    ./unit/a_lang/letfunction_test.tla
+0.09user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 32008maxresident)k
+0inputs+104outputs (0major+7929minor)pagefaults 0swaps
+    ./unit/a_lang/letsndord_test.tla
+0.08user 0.04system 0:00.15elapsed 89%CPU (0avgtext+0avgdata 31904maxresident)k
+0inputs+96outputs (0major+7925minor)pagefaults 0swaps
+    ./unit/a_lang/nothing_test.tla
+0.07user 0.02system 0:00.11elapsed 87%CPU (0avgtext+0avgdata 21676maxresident)k
+0inputs+96outputs (0major+4703minor)pagefaults 0swaps
+    ./unit/a_lang/nusedef_test.tla
+0.09user 0.05system 0:00.14elapsed 101%CPU (0avgtext+0avgdata 31552maxresident)k
+0inputs+96outputs (0major+7916minor)pagefaults 0swaps
+    ./unit/a_lang/nusefact_test.tla
+0.10user 0.05system 0:00.18elapsed 84%CPU (0avgtext+0avgdata 31760maxresident)k
+0inputs+136outputs (0major+7906minor)pagefaults 0swaps
+    ./unit/a_lang/nusesndord_test.tla
+0.09user 0.04system 0:00.15elapsed 91%CPU (0avgtext+0avgdata 31804maxresident)k
+0inputs+208outputs (0major+7828minor)pagefaults 0swaps
+    ./unit/a_lang/predarg_test.tla
+12.51user 12.92system 0:25.28elapsed 100%CPU (0avgtext+0avgdata 61804maxresident)k
+0inputs+216outputs (0major+12632minor)pagefaults 0swaps
+    ./unit/a_lang/prime_test.tla
+0.10user 0.03system 0:00.13elapsed 103%CPU (0avgtext+0avgdata 31852maxresident)k
+0inputs+152outputs (0major+7927minor)pagefaults 0swaps
+    ./unit/a_lang/secondord_test.tla
+0.10user 0.03system 0:00.13elapsed 99%CPU (0avgtext+0avgdata 31736maxresident)k
+0inputs+96outputs (0major+7923minor)pagefaults 0swaps
+    ./unit/a_lang/sndordthm_test.tla
+0.28user 0.19system 0:00.30elapsed 155%CPU (0avgtext+0avgdata 61760maxresident)k
+0inputs+216outputs (0major+14017minor)pagefaults 0swaps
+    ./unit/a_lang/tempop_test.tla
+0.09user 0.04system 0:00.14elapsed 93%CPU (0avgtext+0avgdata 31744maxresident)k
+0inputs+144outputs (0major+7970minor)pagefaults 0swaps
+    ./unit/a_lang/unary_test.tla
+0.10user 0.03system 0:00.14elapsed 101%CPU (0avgtext+0avgdata 31728maxresident)k
+0inputs+136outputs (0major+7941minor)pagefaults 0swaps
+    ./unit/a_lang/usedef_test.tla
+0.10user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31600maxresident)k
+0inputs+96outputs (0major+7971minor)pagefaults 0swaps
+    ./unit/a_lang/usefact_test.tla
+0.10user 0.03system 0:00.12elapsed 105%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+104outputs (0major+7852minor)pagefaults 0swaps
+    ./unit/a_lang/userops_test.tla
+0.12user 0.04system 0:00.16elapsed 103%CPU (0avgtext+0avgdata 33536maxresident)k
+0inputs+128outputs (0major+8248minor)pagefaults 0swaps
+    ./unit/a_lang/usethm_test.tla
+0.08user 0.05system 0:00.12elapsed 105%CPU (0avgtext+0avgdata 31816maxresident)k
+0inputs+112outputs (0major+7862minor)pagefaults 0swaps
+    ./unit/a_lang/variable_test.tla
+0.09user 0.04system 0:00.13elapsed 104%CPU (0avgtext+0avgdata 31732maxresident)k
+0inputs+104outputs (0major+7895minor)pagefaults 0swaps
+    ./unit/a_lang/witness_bounded_test.tla
+0.10user 0.04system 0:00.13elapsed 111%CPU (0avgtext+0avgdata 31992maxresident)k
+0inputs+128outputs (0major+9570minor)pagefaults 0swaps
+    ./unit/a_lang/witness_test.tla
+0.11user 0.06system 0:00.17elapsed 103%CPU (0avgtext+0avgdata 31856maxresident)k
+0inputs+104outputs (0major+8001minor)pagefaults 0swaps
+    ./unit/b_logic/critical_bounded_test.tla
+0.10user 0.05system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+104outputs (0major+7993minor)pagefaults 0swaps
+    ./unit/b_logic/critical_test.tla
+0.10user 0.03system 0:00.14elapsed 97%CPU (0avgtext+0avgdata 32020maxresident)k
+0inputs+96outputs (0major+8041minor)pagefaults 0swaps
+    ./unit/b_logic/existential_bounded_test.tla
+0.09user 0.05system 0:00.14elapsed 102%CPU (0avgtext+0avgdata 32152maxresident)k
+0inputs+112outputs (0major+7982minor)pagefaults 0swaps
+    ./unit/b_logic/existential_test.tla
+0.10user 0.04system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 32052maxresident)k
+0inputs+104outputs (1major+8016minor)pagefaults 0swaps
+    ./unit/b_logic/notfalse_test.tla
+0.09user 0.04system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 31800maxresident)k
+0inputs+112outputs (0major+7875minor)pagefaults 0swaps
+    ./unit/b_logic/predicate_test.tla
+0.10user 0.04system 0:00.14elapsed 105%CPU (0avgtext+0avgdata 31960maxresident)k
+0inputs+144outputs (0major+7895minor)pagefaults 0swaps
+    ./unit/b_logic/props_test.tla
+0.09user 0.05system 0:00.15elapsed 96%CPU (0avgtext+0avgdata 31928maxresident)k
+0inputs+120outputs (0major+7915minor)pagefaults 0swaps
+    ./unit/b_logic/true_test.tla
+0.08user 0.05system 0:00.13elapsed 100%CPU (0avgtext+0avgdata 31360maxresident)k
+0inputs+120outputs (0major+7876minor)pagefaults 0swaps
+    ./unit/b_logic/universal_bounded_test.tla
+0.10user 0.04system 0:00.14elapsed 103%CPU (0avgtext+0avgdata 31960maxresident)k
+0inputs+112outputs (0major+7893minor)pagefaults 0swaps
+    ./unit/b_logic/universal_test.tla
+0.09user 0.05system 0:00.16elapsed 93%CPU (0avgtext+0avgdata 31952maxresident)k
+224inputs+112outputs (0major+7902minor)pagefaults 0swaps
+    ./unit/c_sets/cap_test.tla
+0.11user 0.02system 0:00.13elapsed 101%CPU (0avgtext+0avgdata 31932maxresident)k
+0inputs+96outputs (0major+8018minor)pagefaults 0swaps
+    ./unit/c_sets/cup_test.tla
+0.10user 0.04system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 32012maxresident)k
+0inputs+104outputs (0major+8048minor)pagefaults 0swaps
+    ./unit/c_sets/empty_test.tla
+0.10user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+96outputs (0major+8044minor)pagefaults 0swaps
+    ./unit/c_sets/pair_test.tla
+0.10user 0.03system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31596maxresident)k
+0inputs+112outputs (1major+8044minor)pagefaults 0swaps
+    ./unit/c_sets/power_test.tla
+0.11user 0.04system 0:00.14elapsed 106%CPU (0avgtext+0avgdata 31976maxresident)k
+0inputs+96outputs (0major+7982minor)pagefaults 0swaps
+    ./unit/c_sets/setext_test.tla
+0.10user 0.04system 0:00.13elapsed 101%CPU (0avgtext+0avgdata 31872maxresident)k
+0inputs+128outputs (0major+7976minor)pagefaults 0swaps
+    ./unit/c_sets/setminus_test.tla
+0.09user 0.05system 0:00.14elapsed 101%CPU (0avgtext+0avgdata 32036maxresident)k
+0inputs+104outputs (0major+8064minor)pagefaults 0swaps
+    ./unit/c_sets/setof_test.tla
+0.08user 0.06system 0:00.15elapsed 100%CPU (0avgtext+0avgdata 32056maxresident)k
+0inputs+104outputs (0major+8025minor)pagefaults 0swaps
+    ./unit/c_sets/setst_test.tla
+0.09user 0.05system 0:00.14elapsed 100%CPU (0avgtext+0avgdata 31956maxresident)k
+0inputs+112outputs (0major+8026minor)pagefaults 0swaps
+    ./unit/c_sets/singleton_test.tla
+0.11user 0.04system 0:00.15elapsed 94%CPU (0avgtext+0avgdata 31820maxresident)k
+0inputs+104outputs (0major+7972minor)pagefaults 0swaps
+    ./unit/c_sets/subset_test.tla
+0.11user 0.04system 0:00.15elapsed 103%CPU (0avgtext+0avgdata 32012maxresident)k
+0inputs+104outputs (0major+7969minor)pagefaults 0swaps
+    ./unit/c_sets/union_test.tla
+0.09user 0.06system 0:00.14elapsed 107%CPU (0avgtext+0avgdata 32072maxresident)k
+0inputs+104outputs (0major+7999minor)pagefaults 0swaps
+    ./unit/d_funcs/arrow_test.tla
+0.10user 0.04system 0:00.15elapsed 96%CPU (0avgtext+0avgdata 32080maxresident)k
+0inputs+104outputs (0major+8068minor)pagefaults 0swaps
+    ./unit/d_funcs/domain_test.tla
+0.11user 0.06system 0:00.16elapsed 104%CPU (0avgtext+0avgdata 31856maxresident)k
+0inputs+120outputs (0major+8020minor)pagefaults 0swaps
+    ./unit/d_funcs/excapp1_test.tla
+0.11user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31952maxresident)k
+0inputs+112outputs (0major+8066minor)pagefaults 0swaps
+    ./unit/d_funcs/excapp2_test.tla
+0.09user 0.04system 0:00.14elapsed 101%CPU (0avgtext+0avgdata 31968maxresident)k
+0inputs+120outputs (0major+8077minor)pagefaults 0swaps
+    ./unit/d_funcs/excapp3_test.tla
+0.10user 0.04system 0:00.15elapsed 97%CPU (0avgtext+0avgdata 32128maxresident)k
+0inputs+192outputs (0major+8032minor)pagefaults 0swaps
+    ./unit/d_funcs/excapp4_test.tla
+0.09user 0.04system 0:00.14elapsed 101%CPU (0avgtext+0avgdata 32216maxresident)k
+0inputs+120outputs (0major+8004minor)pagefaults 0swaps
+    ./unit/d_funcs/excdom_test.tla
+0.10user 0.05system 0:00.17elapsed 93%CPU (0avgtext+0avgdata 31752maxresident)k
+0inputs+104outputs (0major+8036minor)pagefaults 0swaps
+    ./unit/d_funcs/fcnapp_test.tla
+0.10user 0.05system 0:00.16elapsed 96%CPU (0avgtext+0avgdata 32040maxresident)k
+0inputs+128outputs (0major+7979minor)pagefaults 0swaps
+    ./unit/d_funcs/funext_test.tla
+0.10user 0.03system 0:00.13elapsed 107%CPU (0avgtext+0avgdata 32008maxresident)k
+0inputs+112outputs (0major+8018minor)pagefaults 0swaps
+    ./unit/e_arith/intlit0_test.tla
+0.09user 0.05system 0:00.14elapsed 105%CPU (0avgtext+0avgdata 31928maxresident)k
+0inputs+120outputs (0major+8000minor)pagefaults 0swaps
+    ./unit/e_arith/intlit1_test.tla
+0.09user 0.04system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31844maxresident)k
+0inputs+104outputs (0major+7973minor)pagefaults 0swaps
+    ./unit/e_arith/intlitminus1_test.tla
+0.10user 0.04system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31684maxresident)k
+0inputs+96outputs (0major+8003minor)pagefaults 0swaps
+    ./unit/e_arith/nat_test.tla
+0.10user 0.04system 0:00.13elapsed 108%CPU (0avgtext+0avgdata 31936maxresident)k
+0inputs+112outputs (0major+7956minor)pagefaults 0swaps
+    ./unit/e_arith/range_test.tla
+0.10user 0.04system 0:00.13elapsed 103%CPU (0avgtext+0avgdata 31956maxresident)k
+0inputs+96outputs (0major+8006minor)pagefaults 0swaps
+    ./unit/e_arith/typingexp_test.tla
+0.10user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31984maxresident)k
+0inputs+104outputs (0major+8053minor)pagefaults 0swaps
+    ./unit/e_arith/typingminus_test.tla
+0.09user 0.05system 0:00.14elapsed 103%CPU (0avgtext+0avgdata 32120maxresident)k
+0inputs+96outputs (0major+8037minor)pagefaults 0swaps
+    ./unit/e_arith/typingplus_test.tla
+0.11user 0.03system 0:00.13elapsed 108%CPU (0avgtext+0avgdata 31784maxresident)k
+0inputs+120outputs (0major+8062minor)pagefaults 0swaps
+    ./unit/e_arith/typingquotient_test.tla
+0.12user 0.03system 0:00.15elapsed 103%CPU (0avgtext+0avgdata 32148maxresident)k
+0inputs+104outputs (0major+8035minor)pagefaults 0swaps
+    ./unit/e_arith/typingremainder_test.tla
+0.09user 0.05system 0:00.14elapsed 104%CPU (0avgtext+0avgdata 31876maxresident)k
+0inputs+120outputs (0major+8088minor)pagefaults 0swaps
+    ./unit/e_arith/typingtimes_test.tla
+0.09user 0.04system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 32108maxresident)k
+0inputs+96outputs (0major+8095minor)pagefaults 0swaps
+    ./unit/e_arith/typinguminus_test.tla
+0.10user 0.04system 0:00.14elapsed 107%CPU (0avgtext+0avgdata 32012maxresident)k
+0inputs+104outputs (0major+7987minor)pagefaults 0swaps
+    ./unit/f_data/boolcar_test.tla
+0.10user 0.03system 0:00.15elapsed 93%CPU (0avgtext+0avgdata 31776maxresident)k
+0inputs+96outputs (0major+8000minor)pagefaults 0swaps
+    ./unit/f_data/booldistinct_test.tla
+0.09user 0.04system 0:00.14elapsed 98%CPU (0avgtext+0avgdata 32028maxresident)k
+0inputs+104outputs (0major+8043minor)pagefaults 0swaps
+    ./unit/f_data/boolean_test.tla
+0.10user 0.04system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 32000maxresident)k
+0inputs+112outputs (0major+7969minor)pagefaults 0swaps
+    ./unit/f_data/string_test.tla
+0.08user 0.07system 0:00.16elapsed 98%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+112outputs (0major+7907minor)pagefaults 0swaps
+    ./unit/f_data/stringdistinct_test.tla
+0.10user 0.03system 0:00.13elapsed 106%CPU (0avgtext+0avgdata 31756maxresident)k
+0inputs+104outputs (0major+7965minor)pagefaults 0swaps
+    ./unit/g_tuples/productset_test.tla
+0.11user 0.05system 0:00.16elapsed 101%CPU (0avgtext+0avgdata 31964maxresident)k
+0inputs+120outputs (0major+8045minor)pagefaults 0swaps
+    ./unit/g_tuples/tupleapp_test.tla
+0.11user 0.04system 0:00.14elapsed 106%CPU (0avgtext+0avgdata 32068maxresident)k
+0inputs+120outputs (0major+8003minor)pagefaults 0swaps
+    ./unit/g_tuples/tupledom_test.tla
+0.11user 0.04system 0:00.14elapsed 105%CPU (0avgtext+0avgdata 32060maxresident)k
+0inputs+120outputs (0major+8070minor)pagefaults 0swaps
+    ./unit/g_tuples/tupleext_test.tla
+0.10user 0.05system 0:00.15elapsed 101%CPU (0avgtext+0avgdata 31956maxresident)k
+0inputs+112outputs (0major+8050minor)pagefaults 0swaps
+    ./unit/h_records/recorddom_test.tla
+0.11user 0.03system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31960maxresident)k
+0inputs+112outputs (0major+7988minor)pagefaults 0swaps
+    ./unit/h_records/recorddot_test.tla
+0.10user 0.04system 0:00.14elapsed 106%CPU (0avgtext+0avgdata 31824maxresident)k
+0inputs+112outputs (1major+8008minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_difffields_smt_test.tla
+0.08user 0.06system 0:00.15elapsed 96%CPU (0avgtext+0avgdata 31912maxresident)k
+0inputs+120outputs (0major+8053minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_fieldorder_smt_test.tla
+0.09user 0.04system 0:00.15elapsed 87%CPU (0avgtext+0avgdata 32012maxresident)k
+0inputs+104outputs (0major+7861minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_hyp_smt_test.tla
+0.09user 0.03system 0:00.12elapsed 105%CPU (0avgtext+0avgdata 31728maxresident)k
+0inputs+120outputs (0major+7913minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_if_smt_test.tla
+0.09user 0.03system 0:00.12elapsed 104%CPU (0avgtext+0avgdata 31772maxresident)k
+0inputs+96outputs (0major+7883minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_neq_smt_test.tla
+0.07user 0.06system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 32124maxresident)k
+0inputs+120outputs (0major+7969minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_nested_smt_test.tla
+0.10user 0.03system 0:00.13elapsed 100%CPU (0avgtext+0avgdata 31696maxresident)k
+0inputs+136outputs (0major+7915minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_single_smt_test.tla
+0.09user 0.03system 0:00.12elapsed 105%CPU (0avgtext+0avgdata 31608maxresident)k
+0inputs+112outputs (0major+7871minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_smt_test.tla
+0.10user 0.03system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 31560maxresident)k
+0inputs+216outputs (0major+7903minor)pagefaults 0swaps
+    ./unit/h_records/recordeq_three_smt_test.tla
+0.11user 0.02system 0:00.13elapsed 105%CPU (0avgtext+0avgdata 31920maxresident)k
+0inputs+128outputs (0major+7909minor)pagefaults 0swaps
+    ./unit/h_records/recordext_test.tla
+0.10user 0.03system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 32076maxresident)k
+0inputs+136outputs (0major+7888minor)pagefaults 0swaps
+    ./unit/h_records/rectset_test.tla
+0.09user 0.05system 0:00.16elapsed 98%CPU (0avgtext+0avgdata 31992maxresident)k
+0inputs+120outputs (0major+7999minor)pagefaults 0swaps
+    ./unit/i_sequences/sequences_test.tla
+0.10user 0.06system 0:00.16elapsed 101%CPU (0avgtext+0avgdata 32372maxresident)k
+0inputs+168outputs (0major+8063minor)pagefaults 0swaps
