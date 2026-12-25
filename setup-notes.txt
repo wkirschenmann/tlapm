@@ -1,0 +1,11 @@
+Setup notes (test runner)
+- OCaml 5.5.2 opam switch; deps via `opam install ./ --deps-only --with-test`.
+- z3 4.8.12 and cvc5 1.1.2 from apt (symlinked in backends/bin).
+- zenon, ls4 (source zip from github, built), ptl_to_trp (translate/main.exe) built with dune from deps/ and translate/.
+  deps/z3 (prebuilt download) and deps/tla2tools.jar were NOT used.
+- Isabelle: `dune build deps/isabelle` (Isabelle2025_linux.tar.gz downloaded from isabelle.in.tum.de, SHA-256 check OK, TLA+ heap built).
+  On these commits tlapm (src/params.ml) looks for backends/Isabelle-install (not backends/Isabelle, and there is no
+  Isabelle.exec-files / deps/Makefile.post-install), so _build/default/deps/isabelle/Isabelle-install was copied to
+  $HOME/backends/Isabelle-install (cp -a keeps exec bits); the full Isabelle dir was also copied to $HOME/backends/Isabelle as asked.
+- Smoke test fast/basic/isa_true_test.tla: "All 2 obligations proved"; --toolbox output shows `prover:isabelle`, status proved.
+- Per commit: exact command block of the task; <sha>.tests.log is test/tests.log copied after the run.
