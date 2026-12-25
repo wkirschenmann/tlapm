@@ -4,3 +4,4 @@ e865b21b7e5e12674236b90f4d9e35e6ec8b7438 build=0 tests=298/298/0 rc=0 soundness=
   rerun e865b21b7e5e12674236b90f4d9e35e6ec8b7438 (two failing cases alone, idle machine): both again known=0, fail code=1 (false theorem proved, no failed obligation), rc=1 -> reproducible; see e865b21b7e5e12674236b90f4d9e35e6ec8b7438.stests-rerun.txt
 8a0ca64473983ed89b88b77f0122867bac856b9b build=0 tests=298/298/0 rc=0 soundness=cases=154 failing=0 (every case: +++ known: 0, fail code: 0) rc=0
 76f4391aa21a9cf6354d0cc135c51d40d19d6197 build=0 tests=298/298/0 rc=0 soundness=cases=154 failing=0 (every case: +++ known: 0, fail code: 0) rc=0
+4b35449ba10b994b439ee8dc29ef3fabd5ab5d87 build=0 tests=298/298/0 rc=0 soundness=cases=154 failing=0 (every case: +++ known: 0, fail code: 0) rc=0
