@@ -1,0 +1,10 @@
+Setup (session 2026-12-25):
+- apt: z3 4.8.12, cvc5 1.1.2 (backends/bin/z3,cvc5 symlink to /usr/bin)
+- opam switch 5.5.2; opam install ./ --deps-only --with-test
+- zenon, ls4 built from deps/ by dune; ptl_to_trp = translate/main.exe (built by dune)
+- Isabelle: dune build deps/isabelle (Isabelle2025_linux.tar.gz downloaded from isabelle.in.tum.de, SHA-256 check OK).
+  On these commits the rule produces Isabelle-install (no Isabelle.exec-files), and src/params.ml looks for
+  lib/tlapm/backends/Isabelle-install, so it was copied to $HOME/backends/Isabelle-install (permissions kept by cp -a).
+- Smoke test fast/basic/isa_true_test.tla (on 012ef72): All 2 obligations proved; --toolbox output shows prover:isabelle, meth:auto.
+- Note: _build/default/library does not exist on these commits, so the stdlib symlink of the per-commit block dangles (created as instructed).
+- Machine: 4 CPUs.
