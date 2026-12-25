@@ -1,0 +1,30 @@
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: issue355_substitutivity_forwarded_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-25 08:19:03 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/issue355_substitutivity_forwarded_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_congruence_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-25 08:19:03 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/issue355_substitutivity_congruence_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+rc=1
