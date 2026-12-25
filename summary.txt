@@ -1,0 +1,1 @@
+f0c494a2f402b15d5c42286224d5eb17d0a52ab3 build=0 tests=299/280/19 rc=3 soundness=+++ known: 0, fail code: 0 rc=1 | failed tests: ISABELLE-MISSING:19 | failed stests: issue310_bound_var_capture_arity_isa_stest.tla | rerun: tests pass=0 fail=19, stests pass=0 fail=1 (see f0c494a2f402b15d5c42286224d5eb17d0a52ab3.rerun.txt)

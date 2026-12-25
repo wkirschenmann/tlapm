@@ -1,0 +1,13 @@
+Environment for these runs
+- OCaml 5.5.2 (opam switch built from source), deps via `opam install ./ --deps-only --with-test`.
+- Backends in $HOME/backends/bin: zenon (deps/zenon, built from source), ls4 (deps/ls4, built from
+  the upstream source zip + ls4.patch), ptl_to_trp (translate/main.exe), z3 -> /usr/bin/z3 (Ubuntu apt,
+  4.8.12), cvc5 -> /usr/bin/cvc5 (Ubuntu apt, 1.1.2).
+- Isabelle NOT installed (per instructions). Every test that calls the Isabelle backend therefore fails
+  with `Executable ".../backends/Isabelle-install/poly/poly" not found.` The summary classifies each
+  failing do_tests case as ISABELLE-MISSING (log contains that message) or OTHER.
+  The soundness case issue310_bound_var_capture_arity_isa_stest.tla is a `known:` case whose false
+  theorem is expected to be proved by Isabelle; without Isabelle it reports `fail code: 1`.
+- `time` (GNU time) had to be installed via apt (`/usr/bin/time` is used by do_tests); a first run
+  without it failed every test and was discarded.
+- 4 CPUs; one commit at a time.
