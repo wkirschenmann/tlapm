@@ -1,0 +1,10 @@
+Setup notes (Fri Dec 25 06:49:40 UTC 2026)
+- apt: Z3 version 4.8.12 - 64 bit, This is cvc5 version 1.1.2, opam 2.1.5; OCaml switch 5.5.2
+- Built from source with 'dune build' (rc=1 only because the optional lsp/ part needs eio_main/lsp, not installed; tlapm, zenon, ls4, translate built fine).
+- Isabelle2025_linux.tar.gz downloaded by the repository rule (deps/isabelle/dune.mk), shasum check OK, TLA+ heap built.
+- Deviation from the instructions: at all tested commits deps/isabelle/dune.mk produces 'Isabelle-install' (no 'Isabelle.exec-files', no deps/Makefile.post-install),
+  and src/params.ml looks for <backends>/Isabelle-install. So it was installed as $HOME/backends/Isabelle-install (cp -a, exec bits preserved).
+- The default dune rules also downloaded deps/tla2tools.jar and a prebuilt z3 zip (deps/z3); neither was used (z3 zip deleted unexecuted). Backends:
+  $HOME/backends/bin: zenon (deps/zenon), ls4 (deps/ls4, built from source zip), ptl_to_trp (translate/main.exe), z3 -> /usr/bin/z3, cvc5 -> /usr/bin/cvc5.
+- Sanity check: test/fast/basic/isa_true_test.tla with --toolbox 0 0 --nofp: '@!!prover:isabelle' '@!!status:proved'.
+- Machine: 4 CPUs.
