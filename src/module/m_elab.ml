@@ -305,7 +305,10 @@ let lambdify_enabled_cdot cx mus =
     mus
 
 
-let rec apply_subst body body_len subst = function
+(* The substitutions of the parameters seen so far are composed into
+   [pend] and applied once to each later unit, instead of each one being
+   applied to all the units that follow its parameter. *)
+let rec apply_subst ?pend body body_len subst = function
     (* Perform the substitution. *)
     | [] -> List.rev body
     | mu :: mus -> begin match mu.core with
@@ -313,20 +316,27 @@ let rec apply_subst body body_len subst = function
         | Variables [nm] ->
             let e = HintMap.find nm subst in
             let e = app_expr (shift body_len) e in
-            let (_, mus) = M_subst.app_modunits (scons e (shift 0)) mus in
-            apply_subst body body_len subst mus
+            let s = scons e (shift 0) in
+            let pend = match pend with
+              | None -> s
+              | Some p -> compose s (bump p) in
+            apply_subst ~pend body body_len subst mus
         | Constants (c :: cs) ->
-            apply_subst body body_len subst (
+            apply_subst ?pend body body_len subst (
                 (Constants [c] @@ mu)
                     :: (Constants cs @@ mu)
                     :: mus)
         | Variables (v :: vs) ->
-            apply_subst body body_len subst (
+            apply_subst ?pend body body_len subst (
                 (Variables [v] @@ mu)
                     :: (Variables vs @@ mu)
                     :: mus)
         | _ ->
-            apply_subst (mu :: body) (body_len + hyp_size mu) subst mus
+            let (pend, mu) = match pend with
+              | None -> (None, mu)
+              | Some p ->
+                  let (p, mu) = M_subst.app_modunit p mu in (Some p, mu) in
+            apply_subst ?pend (mu :: body) (body_len + hyp_size mu) subst mus
         end
 
 
