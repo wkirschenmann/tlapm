@@ -7,3 +7,20 @@ a683dc82a8727bb7939f420ea1ac6c4d7cdd12f9 build=0 tests=299/280/19 rc=3 soundness
 5df59811729fa4d5027f60b61668a9f62585743c build=0 tests=299/280/19 rc=3 soundness="known: 0, fail code: 0" rc=1 | rerun: 0 passed, 20 failed again; 19/19 failing do_tests have 'Isabelle poly not found' in .err; soundness failing: issue310_bound_var_capture_arity_isa_stest.tla 
 f98a1f16fba0ff160034837a9b5c2524eb5208f9 build=0 tests=299/280/19 rc=3 soundness="known: 0, fail code: 0" rc=1 | rerun: 0 passed, 20 failed again; 19/19 failing do_tests have 'Isabelle poly not found' in .err; soundness failing: issue310_bound_var_capture_arity_isa_stest.tla 
 012ef72786060b01ea17fdda1399de8450d449c9 build=0 tests=299/280/19 rc=3 soundness="known: 0, fail code: 0" rc=1 | rerun: 0 passed, 20 failed again; 19/19 failing do_tests have 'Isabelle poly not found' in .err; soundness failing: issue310_bound_var_capture_arity_isa_stest.tla 
+
+NOTES
+- Environment: OCaml 5.5.2 (opam), z3 4.8.12 and cvc5 1.1.2 from apt, Zenon 0.8.4 built from deps/zenon (zenon/ sources, with system OCaml 4.14),
+  LS4 1.0 built from source (deps/ls4 Makefile: source zip + ls4.patch), ptl_to_trp built from translate/. Isabelle NOT installed (per instructions).
+- Every commit: build rc=0; do_tests 299 total / 280 ok / 19 failed; do_soundness_tests 154 cases, rc=1. The "known/fail" field above is the last
+  "+++ known:" line printed by the script, which is not the failing case.
+- All 19 failing do_tests (same set on every commit) report in their .err that the Isabelle executable
+  (_build/default/lib/tlapm/backends/Isabelle-install/poly/poly) was not found. The one failing soundness case,
+  issue310_bound_var_capture_arity_isa_stest.tla, is marked "known:" and fails because Isabelle cannot run ("known: 1, fail code: 1").
+- Each failing test was rerun alone once on its commit (<sha>.rerun.txt): all failed again with the same cause.
+- Failing do_tests: fast/basic/isa_true_test, fast/enabled_cdot/{ENABLED_INSTANCE_nullary_op_two_vars,ENABLED_INSTANCE_op_with_args,NestedENABLED_from_AutoUSE}_test,
+  fast/fingerprint/FingerprintVariablesParameters_test, fast/language/WFTRUE_test, fast/regression/{case_proved,fresh_op_modality,higher_order_statement,
+  issue342_isa_bounded_choose,issue342_zenon_check_bounded_choose,prime_commuter,prime_nested_inner,prime_nested_outer,prime_two_param_outer,setEuclid}_test,
+  medium/regression/snapshot/SnapShot_test, unit/a_lang/{predarg,sndordthm}_test.
+- Compared with the reference (299/299, soundness rc=0), the difference is consistent with the missing Isabelle backend; no failure points to a code change.
+- An earlier attempt on ca67bc4 failed on every test because /usr/bin/time was missing (package `time` then installed); those logs were discarded.
+  The first a683dc8 run was cut by a container restart during soundness tests; that commit was rerun from scratch.
