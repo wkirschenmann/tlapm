@@ -1,0 +1,2 @@
+0186eca764651095b5a962b953a33c6d51f349ab build=0 tests=299/280/19 rc=3 soundness=+++ known: 0, fail code: 0 rc=1
+ | rerun: do_tests failing=19 rerun_ok=0 rerun_fail=19; soundness failing=1 (issue310_bound_var_capture_arity_isa_stest.tla ) rerun_ok=0; isabelle-missing msgs in rerun=72
