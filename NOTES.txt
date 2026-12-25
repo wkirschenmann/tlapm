@@ -4,3 +4,4 @@ Setup notes:
 - Backends built from source on branch claude/rev6-tests (012ef72): `dune build deps/zenon/zenon deps/ls4/ls4 translate/main.exe` (ls4 from its upstream source zip, patched); no prebuilt z3, no Isabelle, no tla2tools.jar.
 - $HOME/backends/bin: zenon, ls4, ptl_to_trp (copies), z3 -> /usr/bin/z3, cvc5 -> /usr/bin/cvc5.
 - Machine: 4 CPUs, 15 GiB RAM. One commit at a time.
+- Isabelle is not installed (as instructed), so tests that call the Isabelle backend fail with 'Executable .../Isabelle-install/poly/poly not found' (marked isabelle-missing in the rerun lines). This explains the gap to the 299/299 reference.
