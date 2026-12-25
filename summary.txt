@@ -7,3 +7,7 @@ a683dc82a8727bb7939f420ea1ac6c4d7cdd12f9 build=0 tests=299/299/0 rc=0 soundness=
 5df59811729fa4d5027f60b61668a9f62585743c build=0 tests=299/299/0 rc=0 soundness="known: 0, fail code: 0" (last case; 154 cases, known-marked=9, fail-code=1: 0, nonzero exit: 0) rc=0
 f98a1f16fba0ff160034837a9b5c2524eb5208f9 build=0 tests=299/299/0 rc=0 soundness="known: 0, fail code: 0" (last case; 154 cases, known-marked=9, fail-code=1: 0, nonzero exit: 0) rc=0
 012ef72786060b01ea17fdda1399de8450d449c9 build=0 tests=299/299/0 rc=0 soundness="known: 0, fail code: 0" (last case; 154 cases, known-marked=9, fail-code=1: 0, nonzero exit: 0) rc=0
+
+Final: all 9 commits build=0, do_tests 299/299/0 rc=0, do_soundness_tests rc=0 (no case with fail code 1 or nonzero exit), with Isabelle (Isabelle2025 built by `dune build deps/isabelle`, installed as $HOME/backends/Isabelle-install; see setup.txt).
+No rerun was needed. issue310_bound_var_capture_arity_isa_stest.tla: "known: 1, fail code: 0" on every commit. The file carries a known: marker, so it passes because it still proves its false theorem.
+Note: "soundness=" quotes the last case's line. The script prints that line once per case; the counts in parentheses cover the whole run.
