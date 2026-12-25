@@ -1,0 +1,18 @@
+Setup (machine: 4 CPUs, 15 GiB RAM, Linux 6.18.44-fc-v5705)
+- OCaml switch 5.5.2 (opam 2.1.5); deps: opam install ./ --deps-only --with-test
+- z3: Z3 version 4.8.12 - 64 bit (apt, /usr/bin/z3)
+- cvc5: This is cvc5 version 1.1.2 (apt, /usr/bin/cvc5)
+- zenon: zenon version 0.8.4 [a268] 2017-11-14 (built from deps/zenon)
+- ls4: built from deps/ls4 (LS4 1.0 source zip + ls4.patch); ptl_to_trp = translate/main.exe
+- Isabelle: dune build deps/isabelle (commit a26a219d; Isabelle rule and isabelle/ theory are identical on all 9 commits).
+  Archive Isabelle2025_linux.tar.gz downloaded from isabelle.in.tum.de, SHA-256 check OK
+  (3d1d66de371823fe31aa8ae66638f73575bac244f00b31aee1dcb62f38147c56).
+  Note: on these commits the rule produces Isabelle-install/ (poly + Pure/TLA+/Options heaps), not Isabelle/
+  + Isabelle.exec-files, and src/params.ml looks for lib/tlapm/backends/Isabelle-install. So it was installed as
+  $HOME/backends/Isabelle-install (cp -a of _build/default/deps/isabelle/Isabelle-install); executables
+  (poly etc.) already carry the exec bit.
+- Check: test/fast/basic/isa_true_test.tla -> "All 2 obligations proved", toolbox output shows
+  @!!prover:isabelle @!!status:proved.
+- Per commit: the block from the instructions, plus removal of stale test/**/.tlacache dirs before running
+  (generated fingerprint caches, untracked) so no fingerprint carries over between commits.
+  test/tests.log is copied as <sha>.tests.log; <sha>.times has start/end (UTC).
