@@ -1,0 +1,14 @@
+Setup (2026-12-25T06:39:42Z)
+ocaml: The OCaml toplevel, version 5.5.2
+dune: 3.25.0
+z3 (apt): Z3 version 4.8.12 - 64 bit
+cvc5 (apt): This is cvc5 version 1.1.2
+zenon: built from deps/zenon (zenon version 0.8.4 [a268] 2017-11-14)
+ls4: built from deps/ls4 (ls4 1.0 source + ls4.patch)
+ptl_to_trp: built from translate/ (dune build translate/main.exe)
+Isabelle: dune build deps/isabelle; Isabelle2025_linux.tar.gz downloaded from isabelle.in.tum.de, SHA-256 3d1d66de...c56 checked OK; TLA+ heap built.
+  Installed $HOME/backends/Isabelle (full build dir, as instructed) and $HOME/backends/Isabelle-install (minimal runtime subset that src/params.ml actually loads: lib/tlapm/backends/Isabelle-install). No Isabelle.exec-files exists in this build layout; permissions kept by cp -a.
+  Isabelle/deps unchanged between the tested commits and branch head, so one Isabelle build serves all commits.
+Isabelle check: fast/basic/isa_true_test.tla -> All 2 obligations proved, toolbox output 'prover:isabelle'; with Isabelle-install hidden, tlapm fails.
+Prebuilt z3 (deps/z3) and deps/tla2tools.jar not used.
+Machine: 4 CPUs, 15 GB RAM
