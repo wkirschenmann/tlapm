@@ -21,4 +21,3 @@ BY L
 stderr: status:proved
 nostderr: status:failed
 nostderr: ending abnormally
-known: https://github.com/tlaplus/tlapm/issues/376

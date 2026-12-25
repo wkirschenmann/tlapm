@@ -30,4 +30,3 @@ NEXT Next
 PROPERTY Check
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/376
