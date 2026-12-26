@@ -1,0 +1,12 @@
+Setup notes (test runner):
+- apt: z3 4.8.12, cvc5 1.1.2 (reference versions); OCaml switch 5.5.2.
+- Zenon, LS4, ptl_to_trp built from source in deps/ and translate/ (initial `dune build`); copied to $HOME/backends/bin; z3/cvc5 symlinked to /usr/bin.
+- Isabelle2025 obtained only via `dune build` deps/isabelle rule (isabelle.in.tum.de); SHA-256 verified
+  3d1d66de371823fe31aa8ae66638f73575bac244f00b31aee1dcb62f38147c56. TLA+ heap built.
+  At these commits the repo layout is `Isabelle-install` (no Isabelle.exec-files), as resolved by src/params.ml,
+  so $HOME/backends/Isabelle-install is a copy of _build/default/deps/isabelle/Isabelle-install.
+  Check: fast/basic/isa_true_test.tla -> "All 2 obligations proved."
+- NOTE: the initial plain `dune build` (all targets) also downloaded the prebuilt z3 5.4.1 zip and tla2tools.jar
+  via the deps/z3 and deps/tla2tools.jar rules. They were deleted from _build before any test, never executed;
+  `tlapm --config` confirms Z3 == /usr/bin z3 4.8.12. <sha>.prebuilt-check.txt confirms they were not recreated.
+- The initial `dune build` also failed on lsp/bin (optional library eio_main missing); not part of the per-commit build.
