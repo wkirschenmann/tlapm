@@ -128,6 +128,23 @@ let expand_domains =
     fun (_, cx) e ->
       visitor#expr (None, cx) e
 
+(* LS4 prints only the name of a hidden definition, and nothing of a hidden
+   fact: replace them by TRUE before coalescing.  The nodes keep their
+   annotations, and an operator its parameters. *)
+let blank_hidden e = match e.core with
+  | Sequent sq ->
+      let tt = noprops (Internal B.TRUE) in
+      let blank h = match h.core with
+        | Defn ({ core = Operator (nm, b) } as df, wd, Hidden, ex) ->
+            let b = match b.core with
+              | Lambda (xs, _) -> Lambda (xs, tt) @@ b
+              | _ -> Internal B.TRUE @@ b in
+            Defn (Operator (nm, b) @@ df, wd, Hidden, ex) @@ h
+        | Fact (_, Hidden, tm) -> Fact (tt, Hidden, tm) @@ h
+        | _ -> h in
+      Sequent { sq with context = Deque.map (fun _ h -> blank h) sq.context } @@ e
+  | _ -> e
+
 let process_eob ob =
   let cx = Deque.empty in
   let scx = ((), cx) in
@@ -139,6 +156,7 @@ let process_eob ob =
   let ob = box_assumptions scx ob in
   let ob = Expr.Levels.compute_level cx ob in
   let ob = Expr.SubstOp.compute_subst cx ob in
+  let ob = blank_hidden ob in
   let ob = coalesce_fol scx ob in
   ob
 
