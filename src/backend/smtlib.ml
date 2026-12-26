@@ -59,10 +59,18 @@ let repls =
   ]
 
 let escaped =
-  List.fold_right begin fun (c, repl) ->
+  let slow = List.fold_right begin fun (c, repl) ->
     let rgx = Str.regexp (Str.quote (String.make 1 c)) in
     Str.global_replace rgx repl
-  end repls
+  end repls in
+  (* [slow] escapes each character independently (the replacements only
+     contain letters and '_'): look the escapes up in a table instead of
+     running the 22 regex passes on every identifier. *)
+  let tbl = Array.init 256 (fun i -> slow (String.make 1 (Char.chr i))) in
+  fun s ->
+    let b = Buffer.create 64 in
+    String.iter (fun c -> Buffer.add_string b tbl.(Char.code c)) s;
+    Buffer.contents b
 
 let format_smt s =
   "smt__" ^ escaped s
