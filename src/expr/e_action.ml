@@ -774,7 +774,7 @@ let normalize_lambda_signature signature_ used_identifiers =
         let (name, depth) = match (String.split_on_char '#' p.core) with
             | [name; depth] -> (name, depth)
             | _ -> assert false in
-        let f i = List.mem (mk_id name i) used_identifiers in
+        let f i = StringSet.mem (mk_id name i) used_identifiers in
         let i = ref (int_of_string depth) in
         while (f !i) do
             i := !i + 1
@@ -805,10 +805,10 @@ class normalize_lambda_param_names =
     object (self: 'self)
     inherit [unit] Visit.map_visible_hyp as super
 
-    val mutable _used_identifiers: string list = []
+    val mutable _used_identifiers = StringSet.empty
 
     method config used_identifiers =
-        _used_identifiers <- used_identifiers
+        _used_identifiers <- StringSet.of_list used_identifiers
 
     method expr
             (((), (cx: T.ctx)) as scx)
