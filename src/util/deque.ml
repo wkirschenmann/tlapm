@@ -153,38 +153,22 @@ let first_n q n =
           rear = drop (size q - n) q.rear ; rlen = n - q.flen }
 
 
+let to_list q = match q.rear with
+  | [] -> q.front
+  | r -> q.front @ List.rev r
+
 let map f q =
-  let rec go n q r = match front q with
-    | None -> r
-    | Some (x, q) ->
-        go (n + 1) q (snoc r (f n x))
-  in
-  go 0 q empty
+  { front = [] ; flen = 0 ;
+    rear = List.rev (List.mapi f (to_list q)) ; rlen = size q }
 
-let iter f q =
-  let rec go n q = match front q with
-    | None -> ()
-    | Some (x, q) ->
-        f n x ;
-        go (n + 1) q
-  in
-  go 0 q
+let iter f q = List.iteri f (to_list q)
 
-let rec fold_left fn acc q = match front q with
-  | None -> acc
-  | Some (f, q) -> fold_left fn (fn acc f) q
+let fold_left fn acc q =
+  List.fold_left fn (List.fold_left fn acc q.front) (List.rev q.rear)
 
 let rec fold_right fn q acc = match rear q with
   | None -> acc
   | Some (q, r) -> fold_right fn q (fn r acc)
-
-let to_list q =
-  let rec go l q = match rear q with
-    | None -> l
-    | Some (q, x) ->
-        go (x :: l) q
-  in
-  go [] q
 
 let find ?(backwards=false) q test =
   let rec spin k f r = match f with
