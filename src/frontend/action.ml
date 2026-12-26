@@ -258,7 +258,11 @@ let process_obligation ob =
   let raw = Array.of_list (Deque.to_list ob.obl.core.context) in
   let (k, best) = Util.best_prefix last raw in
   let outs = Option.default (List.map (fun _ -> [||]) passes) best in
-  let rest = dq (Array.sub raw k (Array.length raw - k)) in
+  (* No backend reads the body of a hidden fact: replace it by TRUE. *)
+  let blank h = match h.core with
+    | Fact (_, Hidden, tm) -> Fact (noprops (Internal Builtin.TRUE), Hidden, tm) @@ h
+    | _ -> h in
+  let rest = dq (Array.map blank (Array.sub raw k (Array.length raw - k))) in
   let step (e, outs) pass out =
     let pre = Array.sub out 0 k in
     match pass (dq pre) e with
