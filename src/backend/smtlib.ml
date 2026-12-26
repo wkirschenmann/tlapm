@@ -98,12 +98,12 @@ let pp_box fmt ff x =
 let pp_print_sexpr fmt ff v =
   fprintf ff "@[<hov 2>(%a@])" fmt v
 
-let rec pp_print_sort ff ty =
-  begin match ty with
-  | TAtm TABol -> pp_print_string ff "Bool"
-  | TAtm TAInt -> pp_print_string ff "Int"
-  | _ -> pp_print_string ff (ty_to_string ty)
-  end
+let sort_to_string = function
+  | TAtm TABol -> "Bool"
+  | TAtm TAInt -> "Int"
+  | ty -> ty_to_string ty
+
+let pp_print_sort ff ty = pp_print_string ff (sort_to_string ty)
 
 let pp_print_binding ff (nm, ty) =
   fprintf ff "(%s %a)" nm pp_print_sort ty
@@ -560,6 +560,12 @@ let pp_print_declaresort ff nm ar =
   pp_print_newline ff ()
 
 let pp_print_declarefun ff nm ins out =
+  match ins with
+  | [] ->
+      (* no break hint: skip the boxes *)
+      pp_print_string ff ("(declare-fun " ^ nm ^ " () " ^ sort_to_string out ^ ")");
+      pp_print_newline ff ()
+  | _ ->
   pp_print_sexpr begin fun ff () ->
     fprintf ff "declare-fun %s (%a) %a" nm
     (pp_print_delimited ~sep:pp_print_space pp_print_sort) ins
