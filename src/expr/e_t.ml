@@ -1604,15 +1604,23 @@ let get_val_from_id cx n =
 (* = [get_val_from_id]: deep lookups in large contexts read an array index
    of a recent context that this one extends (see [Deque.make_index]). *)
 let ix_cache : hyp Deque.index list ref = ref []
+let ix_last = ref None
 let get_hyp_from_id (cx : hyp Deque.dq) n =
   if n <= 32 || Deque.size cx < 256 then get_val_from_id cx n
-  else match Stdlib.List.find_map (fun ix ->
-      Option.map (fun l -> (ix, l)) (Deque.index_locate ix cx 32)) !ix_cache with
-    | Some (ix, l) -> Option.get (Deque.nth_back_ix ix l cx (n - 1))
-    | None ->
-        let ix = Deque.make_index cx in
-        ix_cache := ix :: (match !ix_cache with a :: b :: c :: _ -> [a; b; c] | l -> l);
-        Option.get (Deque.nth_back_ix ix (0, 0) cx (n - 1))
+  else begin
+    let (ix, l) = match !ix_last with
+      | Some (c, ix, l) when c == cx -> (ix, l)
+      | _ ->
+          let (ix, l) = match Stdlib.List.find_map (fun ix ->
+              Option.map (fun l -> (ix, l)) (Deque.index_locate ix cx 256)) !ix_cache with
+            | Some r -> r
+            | None ->
+                let ix = Deque.make_index cx in
+                ix_cache := ix :: (match !ix_cache with a :: b :: c :: _ -> [a; b; c] | l -> l);
+                (ix, (0, 0)) in
+          ix_last := Some (cx, ix, l); (ix, l) in
+    Option.get (Deque.nth_back_ix ix l cx (n - 1))
+  end
 
 let name_of_ix
         (index: int)
