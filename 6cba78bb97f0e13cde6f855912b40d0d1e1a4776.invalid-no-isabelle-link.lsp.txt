@@ -1,0 +1,19 @@
+File "lsp/bin/dune", line 7, characters 26-34:
+7 |  (libraries tlapm_lsp_lib eio_main cmdliner))
+                              ^^^^^^^^
+Error: Library "eio_main" not found.
+-> required by
+   _build/default/lsp/bin/.tlapm_lsp.eobjs/native/dune__exe__Tlapm_lsp.cmx
+-> required by _build/default/lsp/bin/tlapm_lsp.exe
+-> required by alias lsp/test/runtest-tlapm_lsp_test in lsp/test/dune:2
+-> required by alias lsp/test/runtest
+File "lsp/test/dune", line 5, characters 36-39:
+5 |  (libraries tlapm_lsp_lib tlapm_lib lsp alcotest ocolor patdiff)
+                                        ^^^
+Error: Library "lsp" not found.
+-> required by
+   _build/default/lsp/test/.tlapm_lsp_test.eobjs/native/dune__exe__Test_decompose.cmx
+-> required by _build/default/lsp/test/tlapm_lsp_test.exe
+-> required by alias lsp/test/runtest-tlapm_lsp_test in lsp/test/dune:2
+-> required by alias lsp/test/runtest
+rc=1
