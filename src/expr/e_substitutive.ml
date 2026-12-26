@@ -245,7 +245,8 @@ class substitutive_op_visitor = object (self: 'self)
         else begin
         match h.core with
         | Defn ({core=Operator (name, expr)} as op, wd, visibility, e) ->
-            let expr = self#expr scx expr in
+            (* the body of a hidden definition is read only by [make_array] *)
+            let expr = if visibility = Hidden then expr else self#expr scx expr in
             let ar = make_array (snd scx) expr in
             let op = Operator (name, expr) @@ op in
             let op = assign op substitutive_arg ar in
