@@ -1,0 +1,162 @@
+Output {Theorem TestA {Proof{Step{[step=(P_t.Named (1, "1", false)), 3:5-22],
+                                  Expr{Internal/TRUE|},
+                                  Proof{}},
+                             Step{[step=(P_t.Named (1, "2", false)), 4:5-14],
+                                  Expr{Internal/TRUE|},
+                                  Proof{}},
+                             Proof{Step{[step=(P_t.Named (2, "_a1", true)), 5:18-21],
+                                        Expr{Ix 4|}},
+                                   Step{[step=(P_t.Named (2, "_a2", true)), 5:24-27],
+                                        Expr{Ix 5|}},
+                                   Step{[step=(P_t.Named (2, "_a3", true)), 5:30-33],
+                                        Expr{Ix 4|}},
+                                   Proof{}}}}}
+Obl.Role.Unexpected
+Step[0]: |obs|=0, full_range=2:7:17:10, head_range=2:7:2:7
+Step[1]: |obs|=0, full_range=4:7:8:39, head_range=4:7:4:19
+Step[2]: |obs|=1, full_range=5:11:5:28, head_range=5:11:5:20
+Step[3]: |obs|=1, full_range=6:11:6:20, head_range=6:11:6:20
+Step[4]: |obs|=1, full_range=7:11:7:20, head_range=7:11:7:20
+Step[5]: |obs|=4, full_range=8:11:8:39, head_range=8:11:8:19
+Step[6]: |obs|=0, full_range=9:7:12:31, head_range=9:7:9:19
+Step[7]: |obs|=0, full_range=10:11:12:31, head_range=10:11:10:19
+Step[8]: |obs|=1, full_range=11:15:11:24, head_range=11:15:11:24
+Step[9]: |obs|=2, full_range=12:15:12:31, head_range=12:15:12:23
+Step[10]: |obs|=1, full_range=13:9:16:31, head_range=13:9:13:9
+Step[11]: |obs|=0, full_range=15:9:15:19, head_range=15:9:15:19
+Step[0]: |obs|=0, full_range=2:7:14:10, head_range=2:7:2:7
+Step[1]: |obs|=1, full_range=6:7:6:14, head_range=6:7:6:14
+Step[2]: |obs|=1, full_range=7:7:7:15, head_range=7:7:7:15
+Step[3]: |obs|=0, full_range=9:7:13:17, head_range=9:7:9:18
+Step[4]: |obs|=1, full_range=10:11:10:22, head_range=10:11:10:17
+Step[5]: |obs|=1, full_range=11:11:11:23, head_range=11:11:11:17
+Step[6]: |obs|=1, full_range=13:11:13:17, head_range=13:11:13:17
++[TLAPM][I]
++any
++content
++[TLAPM] cwd=/, command: /home/user/tlapm/_build/.sandbox/3d2b378b0d4bd390ecfdad24175f0272/default/lsp/lib/../test/tlapm_mock.sh --toolbox 3 7 --toolbox-vsn 2 --printallobs --prefer-stdlib --stdin CancelTiming.tla
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:warning
++[TLAPM][O] @!!msg:message before delay
++[TLAPM][O] @!!END
++[TLAPM][O] Interrupted.
++[TLAPM] process completed.
++[TLAPM] read fiber completed.
++[TLAPM] main fiber completed
++[TLAPM] Process exited 1
++[TLAPM] Fiber exited
++[TLAPM][I]
++any
++content
++[TLAPM] cwd=/, command: /home/user/tlapm/_build/.sandbox/3d2b378b0d4bd390ecfdad24175f0272/default/lsp/lib/../test/tlapm_mock.sh --toolbox 3 7 --toolbox-vsn 2 --printallobs --prefer-stdlib --stdin AbnormalExit.tla
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:warning
++[TLAPM][O] @!!msg:this run is going to fail
++[TLAPM][O] @!!END
++[TLAPM] process completed.
++[TLAPM] read fiber completed.
++[TLAPM] main fiber completed
++[TLAPM][I]
++any
++content
++[TLAPM] cwd=/, command: /home/user/tlapm/_build/.sandbox/3d2b378b0d4bd390ecfdad24175f0272/default/lsp/lib/../test/tlapm_mock.sh --toolbox 3 7 --toolbox-vsn 2 --printallobs --prefer-stdlib --stdin Empty.tla
++[TLAPM][O] \* TLAPM version 1.5.0
++[TLAPM][O] \* launched at 2023-09-30 23:39:35 with command line:
++[TLAPM][O] \* tlapm --toolbox 0 0 Empty.tla
++[TLAPM][O] 
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:obligationsnumber
++[TLAPM][O] @!!count:0
++[TLAPM][O] @!!END
++[TLAPM][O] 
++[TLAPM][O] (* created new ".tlacache/Empty.tlaps/Some.thy" *)
++[TLAPM][O] (* fingerprints written in ".tlacache/Empty.tlaps/fingerprints" *)
++[TLAPM][O] File "./Empty.tla", line 1, character 1 to line 5, character 4:
++[TLAPM][O] [INFO]: All 0 obligation proved.
++[TLAPM] process completed.
++[TLAPM] read fiber completed.
++[TLAPM] main fiber completed
++[TLAPM][I]
++any
++content
++[TLAPM] cwd=/, command: /home/user/tlapm/_build/.sandbox/3d2b378b0d4bd390ecfdad24175f0272/default/lsp/lib/../test/tlapm_mock.sh --toolbox 3 7 --toolbox-vsn 2 --printallobs --prefer-stdlib --stdin Some.tla
++[TLAPM][O] \* TLAPM version 1.5.0
++[TLAPM][O] \* launched at 2023-09-30 23:43:15 with command line:
++[TLAPM][O] \* tlapm --toolbox 0 0 Some.tla
++[TLAPM][O] 
++[TLAPM][O] (* loading fingerprints in ".tlacache/Some.tlaps/fingerprints" *)
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:obligation
++[TLAPM][O] @!!id:1
++[TLAPM][O] @!!loc:5:3:5:10
++[TLAPM][O] @!!status:to be proved
++[TLAPM][O] @!!END
++[TLAPM][O] 
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:obligationsnumber
++[TLAPM][O] @!!count:1
++[TLAPM][O] @!!END
++[TLAPM][O] 
++[TLAPM][O] ** Unexpanded symbols: ---
++[TLAPM][O] 
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:obligation
++[TLAPM][O] @!!id:1
++[TLAPM][O] @!!loc:5:3:5:10
++[TLAPM][O] @!!status:proved
++[TLAPM][O] @!!prover:smt
++[TLAPM][O] @!!meth:time-limit: 5; time-used: 0.0 (0%)
++[TLAPM][O] @!!already:false
++[TLAPM][O] @!!END
++[TLAPM][O] 
++[TLAPM][O] (* created new ".tlacache/Some.tlaps/Some.thy" *)
++[TLAPM][O] (* fingerprints written in ".tlacache/Some.tlaps/fingerprints" *)
++[TLAPM][O] File "./Some.tla", line 1, character 1 to line 6, character 4:
++[TLAPM][O] [INFO]: All 1 obligation proved.
++[TLAPM] process completed.
++[TLAPM] read fiber completed.
++[TLAPM] main fiber completed
++[TLAPM][I]
++any
++content
++[TLAPM] cwd=/, command: /home/user/tlapm/_build/.sandbox/3d2b378b0d4bd390ecfdad24175f0272/default/lsp/lib/../test/tlapm_mock.sh --toolbox 3 7 --toolbox-vsn 2 --printallobs --prefer-stdlib --stdin Echo.tla
++[TLAPM][O] @!!BEGIN
++[TLAPM][O] @!!type:warning
++[TLAPM][O] @!!msg:
++[TLAPM][O] any
++[TLAPM][O] content
++[TLAPM][O] @!!END
++[TLAPM] process completed.
++[TLAPM] read fiber completed.
++[TLAPM] main fiber completed
+Testing `tlapm_lsp'.
+This run has ID `XITSGV7B'.
+
+  [OK]          meta               0   Init.
+  [OK]          decompose          0   Fixture parses.
+  [OK]          decompose          1   To sub-steps.
+  [OK]          decompose          2   Expand DEF.
+  [OK]          decompose          3   Goal ∀, bounded.
+  [OK]          decompose          4   Goal ∀, unbounded.
+  [OK]          decompose          5   Goal ∀, name clash.
+  [OK]          decompose          6   Goal ∃, basic.
+  [OK]          decompose          7   Goal ∃, under def.
+  [OK]          decompose          8   Goal ∃, under op.
+  [OK]          decompose          9   Goal ∃, name clash.
+  [OK]          decompose         10   Goal ⇒, basic.
+  [OK]          decompose         11   Goal ∧, basic.
+  [OK]          decompose         12   Goal ∧, list.
+  [OK]          decompose         13   Goal ∨, basic, case 2.
+  [OK]          decompose         14   Goal ∨, list, case 3.
+  [OK]          decompose         15   Goal ∨, contra.
+  [OK]          decompose         16   Goal ≡, basic.
+  [OK]          decompose         17   Goal ≡, circular.
+  [OK]          decompose         18   Assm ∧, basic.
+  [OK]          decompose         19   Assm ∨, basic.
+  [OK]          decompose         20   Assm ⇒, basic.
+  [OK]          decompose         21   Assm ∀, basic.
+  [OK]          decompose         22   Assm ∃, basic.
+
+Full test results in `/home/user/tlapm/_build/_tests/run/tlapm_lsp/20261226-133816-XITSGV7B'.
+Test Successful in 2.459s. 24 tests run.
+rc=0
