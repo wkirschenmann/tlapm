@@ -240,9 +240,32 @@ let mymap =
 (* END of aux functions section *)
 
 
+(* Of a hidden definition, the later passes read only the level at the top
+   of its body, which [expand_prime_defs] and [symbol_commute] keep unless
+   they rewrite that top node itself, and the backends do not read its body
+   (except the SMT encoding with smarter_types): replace the rest of a
+   leveled body by TRUE. *)
+let blank_hidden_defns _ e = match e.core with
+  | Sequent sq when not (Params.debugging "smarter_types") ->
+      let blank h = match h.core with
+        | Defn ({ core = Operator (nm, b) } as df, wd, Hidden, ex)
+          when Expr.Levels.has_level b && (match b.core with
+            | Sub _ | Tsub _ | Apply ({ core = Internal
+                (B.UNCHANGED | B.Prime | B.Box _ | B.Diamond) }, _) -> false
+            | _ -> true) ->
+            let tt = noprops (Internal B.TRUE) in
+            let b = match b.core with
+              | Lambda (xs, _) -> Lambda (xs, tt) @@ b
+              | _ -> Internal B.TRUE @@ b in
+            Defn (Operator (nm, b) @@ df, wd, Hidden, ex) @@ h
+        | _ -> h in
+      Sequent { sq with context = Deque.map (fun _ h -> blank h) sq.context } @@ e
+  | _ -> e
+
 let passes = [
   Expr.Levels.compute_level;
   Expr.SubstOp.compute_subst;
+  blank_hidden_defns;
   (fun cx -> expand_prime_defs ((), cx));
   (fun cx -> symbol_commute mymap ~cx);
   coalesce_modal ]
