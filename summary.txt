@@ -3,3 +3,4 @@ ec36ac43779b730eaf9ead36c1fe383d53d54dbc build=0 tests=299/299/0 rc=0 soundness=
 e4c3b7cf4b74f92fa7741102fd21466a6fb7f656 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
 6b40c41a1dff929e588bba415b1f391ff45aa85b build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
 79b8408826ea24e930754c4586da308a41ccabd1 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0 (no rerun needed; Isabelle2025 built via dune build deps/isabelle, SHA-256 OK, installed as backends/Isabelle-install since this commit's params.ml looks there)
+628f9c87f3aade83838e19f6ef295a2e900569c2 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0 (Isabelle2025 built via dune build deps/isabelle, sha256 OK; z3 4.8.12 + cvc5 1.1.2 from apt; zenon/ls4/ptl_to_trp built from source; no rerun needed)
