@@ -448,7 +448,7 @@ and fmt_apply (hx, vx as cx) op args = match op.core, args with
               else if n <= Ctx.length vx then
                 Ctx.string_of_ident (fst (Ctx.index vx n))
               else if n - Ctx.length vx <= Deque.size hx then
-                hyp_name (Option.get (Deque.nth ~backwards:true hx (n - Ctx.length vx - 1)))
+                hyp_name (get_hyp_from_id hx (n - Ctx.length vx))
               else "#$" ^ string_of_int n
             in
             let top = Optable.lookup id in

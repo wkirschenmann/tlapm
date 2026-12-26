@@ -439,6 +439,7 @@ module From_hint:
 
 val get_val_from_id:
     'hyp Deque.dq -> int -> 'hyp
+val get_hyp_from_id : hyp Deque.dq -> int -> hyp
 val name_of_ix:
     int -> ctx -> hint
 
