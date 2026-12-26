@@ -88,17 +88,88 @@ let expand_defs ?(what = fun _ -> true) ob =
    footprint is one array of pairs per module. *)
 let expand_cache
     : (hyp array * ((Expr.Subst.sub option * hyp Deque.dq) array
-                    * Expr.Subst.table)) list ref
+                    * Expr.Subst.table
+                    * (hyp * int list Lazy.t * bool) array)) list ref
   = ref []
+
+(* The indices that hypothesis [h], at position [i], refers to. *)
+let hyp_refs i h = match h.core with
+  | Defn ({core = Operator (_, e) | Bpragma (_, e, _)}, _, _, _)
+  | Fact (e, _, _) | Fresh (_, _, _, Bounded (e, _)) ->
+      Util.Coll.Is.elements (Expr.Collect.fvs e)
+  | Fresh _ | Flex _ | Defn ({core = Recursive _}, _, _, _) -> []
+  | _ -> List.init i succ
+
+let is_hidden_op h = match h.core with
+  | Defn ({core = Operator _}, _, Hidden, _) -> true
+  | _ -> false
+
+let blank_op h = match h.core with
+  | Defn ({core = Operator (nm, e)} as df, wd, vis, ex) ->
+      let tt = Internal Builtin.TRUE in
+      let e = match e.core with
+        | Lambda (vs, b) -> Lambda (vs, tt @@ b) @@ e
+        | _ -> tt @@ e in
+      Defn (Operator (nm, e) @@ df, wd, vis, ex) @@ h
+  | _ -> h
+
+(* [Action] may rewrite the top of such a body, which can change the level
+   that the printed name of the definition shows. *)
+let rewritten_top raw i h =
+  let inlined n = match raw.(i - n).core with
+    | Defn ({core = Operator _}, _, Hidden, _) -> false
+    | Defn _ -> true
+    | _ -> false in
+  match h.core with
+  | Defn ({core = Operator (_, b)}, _, _, _) ->
+      not (Expr.Levels.has_level b) || begin match b.core with
+      | Sub _ | Tsub _ | Apply ({core = Lambda _}, _)
+      | Apply ({core = Internal Builtin.(UNCHANGED | Prime | Box _ | Diamond)}, _) -> true
+      | Ix n | Apply ({core = Ix n}, _) -> inlined n
+      | _ -> false
+      end
+  | _ -> false
+
+(* [needed raw goal old] tells, for each hypothesis, whether the goal or a
+   hypothesis other than a hidden fact or an unused definition refers to it,
+   directly or not.  The body of a hidden definition that is not needed is
+   never read: [expand_defs_cached] blanks it.  What an earlier obligation
+   with the same hypothesis ([old]) needed stays needed, so that the prefix
+   that obligations share does not depend on their goals. *)
+let needed raw goal old =
+  let n = Array.length raw in
+  let seen = Array.make n false in
+  let same i = i < Array.length old && (let (h, _, _) = old.(i) in h == raw.(i)) in
+  let refs = Array.mapi (fun i h ->
+    if same i then (let (_, r, _) = old.(i) in r) else lazy (hyp_refs i h)) raw in
+  let rec mark i =
+    if i >= 0 && not seen.(i) then begin
+      seen.(i) <- true;
+      List.iter (fun k -> mark (i - k)) (Lazy.force refs.(i))
+    end in
+  List.iter (fun k -> mark (n - k)) (Util.Coll.Is.elements (Expr.Collect.fvs goal));
+  Array.iteri (fun i h -> match h.core with
+    | Defn ({core = Operator _}, _, Hidden, _) when rewritten_top raw i h -> mark i
+    | Defn ({core = Operator _ | Bpragma _}, _, _, _) | Fact (_, Hidden, _) -> ()
+    | _ -> mark i) raw;
+  Array.mapi (fun i h ->
+    (h, refs.(i), seen.(i) || (same i && let (_, _, b) = old.(i) in b))) raw
 
 let expand_defs_cached ob =
   let sq = ob.obl.core in
   let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
   let (l, best) = Util.best_prefix expand_cache raw in
-  let (cstates, tbl) = match best with
-    | Some (cstates, tbl) -> (cstates, Expr.Subst.table_copy tbl)
-    | None -> ([||], Expr.Subst.table_create ()) in
+  let (cstates, tbl, old) = match best with
+    | Some (cstates, tbl, old) -> (cstates, Expr.Subst.table_copy tbl, old)
+    | None -> ([||], Expr.Subst.table_create (), [||]) in
+  let need = needed raw sq.active old in
+  let need_at a i = let (_, _, b) = a.(i) in b in
+  (* resume before the first body blanked so far and needed now *)
+  let rec resume i =
+    if i = l || is_hidden_op raw.(i) && need_at need i && not (need_at old i)
+    then i else resume (i + 1) in
+  let l = resume 0 in
   let states = Array.make (n + 1) (None, Deque.empty) in
   Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
   (* The substitution after [i] hypotheses is [table_sub expand_table i]
@@ -113,7 +184,9 @@ let expand_defs_cached ob =
   let rec fold i ((s, kept) as st) =
     if i = n then st
     else begin
-      let h = app_sub app_hyp s raw.(i) in
+      let h = raw.(i) in
+      let h = if is_hidden_op h && not (need_at need i) then blank_op h
+        else app_sub app_hyp s h in
       let inline e =
         Expr.Subst.table_set tbl i (Some e);
         (Some (Expr.Subst.table_sub tbl (i + 1)), kept) in
@@ -131,7 +204,7 @@ let expand_defs_cached ob =
   in
   let (s, context) = fold l states.(l) in
   let active = app_sub app_expr s sq.active in
-  Util.remember expand_cache (raw, (states, tbl));
+  Util.remember expand_cache (raw, (states, tbl, need));
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 (*
