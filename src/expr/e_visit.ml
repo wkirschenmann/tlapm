@@ -555,12 +555,16 @@ class virtual ['s] map = object (self : 'self)
         let h = if e' == e then h else Fact (e', vis, tm) @@ h in
         (self#adj scx h, h)
 
-  method hyps scx hs = match Dq.front hs with
-    | None -> (scx, hs)  (* [hs] itself: [Dq.front] builds each tail anew *)
-    | Some (h0, hs0) ->
-        let (scx, h) = self#hyp scx h0 in
-        let (scx, rest) = self#hyps scx hs0 in
-        if h == h0 && rest == hs0 then (scx, hs) else (scx, Dq.cons h rest)
+  method hyps scx hs =
+    let rec go scx l = match l with
+      | [] -> (scx, l)
+      | h0 :: l0 ->
+          let (scx, h) = self#hyp scx h0 in
+          let (scx, rest) = go scx l0 in
+          if h == h0 && rest == l0 then (scx, l) else (scx, h :: rest) in
+    let l0 = Dq.to_list hs in
+    let (scx, l) = go scx l0 in
+    (scx, if l == l0 then hs else Dq.of_list l)
 
   method adj (s, cx) h =
     (s, Dq.snoc cx h)
