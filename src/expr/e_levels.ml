@@ -326,11 +326,15 @@ let ix_check = Sys.getenv_opt "TLAPM_CHECK_DEQUEIX" <> None
 let ix_small = 32          (* [Ix n] with [n <= ix_small]: plain walk *)
 let ix_min_size = 256      (* do not index smaller contexts *)
 
-let ix_locate cx =
+let ix_last = ref None
+let rec ix_locate cx = match !ix_last with
+  | Some (c, r) when c == cx -> r
+  | _ -> let r = ix_locate_ cx in ix_last := Some (cx, r); r
+and ix_locate_ cx =
   let rec find = function
     | [] -> None
     | ix :: rest ->
-        begin match Deque.index_locate ix cx ix_small with
+        begin match Deque.index_locate ix cx 256 with
         | Some loc -> Some (ix, loc)
         | None -> find rest
         end
