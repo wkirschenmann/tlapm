@@ -30,24 +30,31 @@ let dot = { linrep = [] ;
 let length cx = cx.length
 
 let maybe_adj cx v a =
-  let (id, salts) = match M.find_opt v cx.salts with
-    | None -> ({ salt = 0 ; rep = v }, cx.salts)
+  let last = ref None in
+  let salts =
+    M.update v (function None -> Some 0 | s -> last := s; s) cx.salts in
+  let (id, salts) = match !last with
+    | None -> ({ salt = 0 ; rep = v }, salts)
     | Some salt ->
         let rec find_id salt =
           let id = { salt ; rep = v } in
           if M.mem (string_of_ident id) cx.salts then find_id (salt + 1)
           else id in
         let id = find_id (salt + 1) in
-        (id, M.add v id.salt cx.salts)
+        (id, M.add (string_of_ident id) 0 (M.add v id.salt cx.salts))
   in
   { cx with
     linrep = (id, a) :: cx.linrep ;
-    salts  = M.add (string_of_ident id) 0 salts ;
+    salts ;
     length = cx.length + 1}
 
 let adj cx v a = maybe_adj cx v (Some a)
 
-let bump cx = maybe_adj cx "" None
+(* an entry without a name, that nothing prints *)
+let bump cx =
+  { cx with
+    linrep = ({ rep = "" ; salt = 0 }, None) :: cx.linrep ;
+    length = cx.length + 1}
 
 let push cx v = adj cx v (length cx)
 
