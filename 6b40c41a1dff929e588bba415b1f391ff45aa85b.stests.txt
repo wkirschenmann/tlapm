@@ -1,0 +1,2251 @@
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: trailing_identifier_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp trailing_identifier_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp trailing_identifier_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/trailing_identifier_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/trailing_identifier_stest.tlaps/trailing_identifier_stest.thy" *)
+(* fingerprints written in ".tlacache/trailing_identifier_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: issue355_substitutivity_declared_temporal_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_temporal_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_temporal_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_declared_temporal_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_declared_temporal_stest.tlaps/issue355_substitutivity_declared_temporal_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_declared_temporal_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_second_parameter_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_second_parameter_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_second_parameter_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_second_parameter_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_second_parameter_stest.tlaps/issue355_substitutivity_second_parameter_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_second_parameter_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: parameterized_instance_named_theorem_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp parameterized_instance_named_theorem_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp parameterized_instance_named_theorem_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/M.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/M.tlaps/M.thy" *)
+(* fingerprints written in ".tlacache/M.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/parameterized_instance_named_theorem_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/parameterized_instance_named_theorem_stest.tlaps/parameterized_instance_named_theorem_stest.thy" *)
+(* fingerprints written in ".tlacache/parameterized_instance_named_theorem_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_forall_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_forall_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_forall_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_forall_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_forall_stest.tlaps/box_closure_operator_forall_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_forall_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: step_time_new_bound_dependent_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_dependent_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_dependent_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_dependent_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_dependent_stest.tlaps/step_time_new_bound_dependent_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_dependent_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: have_time_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp have_time_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp have_time_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/have_time_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/have_time_stest.tlaps/have_time_stest.thy" *)
+(* fingerprints written in ".tlacache/have_time_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_mixed_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_mixed_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_mixed_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_mixed_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_mixed_bound_stest.tlaps/issue356_coalesce_diamond_mixed_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_mixed_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_implication_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_implication_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_implication_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_implication_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_implication_stest.tlaps/box_closure_operator_implication_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_implication_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_declared_state_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_state_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_state_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_declared_state_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_declared_state_direct_stest.tlaps/issue355_substitutivity_declared_state_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_declared_state_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_hash_collision_isa_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_isa_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_isa_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_hash_collision_isa_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_hash_collision_isa_stest.tlaps/issue310_hash_collision_isa_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_hash_collision_isa_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue304_case_first_arm_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_first_arm_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_first_arm_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue304_case_first_arm_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue304_case_first_arm_smt_stest.tlaps/issue304_case_first_arm_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/issue304_case_first_arm_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_leadsto_subst_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_leadsto_subst_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:27 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_leadsto_subst_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_leadsto_subst_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/flex_var_leadsto_subst_stest.tlaps/flex_var_leadsto_subst_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_leadsto_subst_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_operator_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_operator_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:27 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_operator_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_operator_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_operator_bound_stest.tlaps/issue356_coalesce_diamond_operator_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_operator_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_bound_var_capture_arity_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:32 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_zenon_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_bound_var_capture_arity_zenon_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_bound_var_capture_arity_zenon_stest.tlaps/issue310_bound_var_capture_arity_zenon_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_bound_var_capture_arity_zenon_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: issue355_substitutivity_outer_parameter_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_outer_parameter_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:32 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_outer_parameter_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_outer_parameter_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_outer_parameter_stest.tlaps/issue355_substitutivity_outer_parameter_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_outer_parameter_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_state_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_state_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:33 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_state_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_state_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_state_bound_stest.tlaps/issue356_coalesce_diamond_state_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_state_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: fresh_op_diamond_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_diamond_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:38 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_diamond_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/fresh_op_diamond_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/fresh_op_diamond_stest.tlaps/fresh_op_diamond_stest.thy" *)
+(* fingerprints written in ".tlacache/fresh_op_diamond_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue51_len_domain_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue51_len_domain_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:38 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue51_len_domain_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue51_len_domain_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue51_len_domain_stest.tlaps/issue51_len_domain_stest.thy" *)
+(* fingerprints written in ".tlacache/issue51_len_domain_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: recordeq_swap_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp recordeq_swap_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp recordeq_swap_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/recordeq_swap_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/recordeq_swap_stest.tlaps/recordeq_swap_stest.thy" *)
+(* fingerprints written in ".tlacache/recordeq_swap_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_cdot_subst_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_cdot_subst_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_cdot_subst_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_cdot_subst_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/flex_var_cdot_subst_stest.tlaps/flex_var_cdot_subst_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_cdot_subst_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: new_bound_time_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp new_bound_time_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp new_bound_time_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/new_bound_time_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/new_bound_time_stest.tlaps/new_bound_time_stest.thy" *)
+(* fingerprints written in ".tlacache/new_bound_time_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_nested_scope_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_nested_scope_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_nested_scope_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_nested_scope_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_nested_scope_stest.tlaps/issue355_substitutivity_nested_scope_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_nested_scope_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_domain_other_binder_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_other_binder_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_other_binder_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_domain_other_binder_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_domain_other_binder_stest.tlaps/levelcomparison_assumptions_domain_other_binder_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_domain_other_binder_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_lambda_param_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_lambda_param_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_lambda_param_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_lambda_param_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_lambda_param_stest.tlaps/prime_lambda_param_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_lambda_param_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_mixed_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_mixed_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_mixed_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_mixed_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_mixed_bound_stest.tlaps/issue356_coalesce_box_mixed_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_mixed_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:54 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_stest.tlaps/box_closure_operator_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_samename_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_samename_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:54 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_samename_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_samename_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_samename_stest.tlaps/levelcomparison_assumptions_samename_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_samename_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue235_set_enum_names_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_names_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:16:54 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_names_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue235_set_enum_names_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue235_set_enum_names_stest.tlaps/issue235_set_enum_names_stest.thy" *)
+(* fingerprints written in ".tlacache/issue235_set_enum_names_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_box_subst_isa_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_isa_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:00 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_isa_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_box_subst_isa_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/flex_var_box_subst_isa_stest.tlaps/flex_var_box_subst_isa_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_box_subst_isa_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_angle_subscript_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_angle_subscript_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:00 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_angle_subscript_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_angle_subscript_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_angle_subscript_direct_stest.tlaps/issue355_substitutivity_angle_subscript_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_angle_subscript_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_declared_action_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_action_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_action_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_declared_action_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_declared_action_direct_stest.tlaps/issue355_substitutivity_declared_action_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_declared_action_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_substituted_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_substituted_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:10 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_substituted_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_substituted_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_substituted_bound_stest.tlaps/issue356_coalesce_diamond_substituted_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_substituted_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_domain_unused_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_unused_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_unused_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_domain_unused_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_domain_unused_stest.tlaps/levelcomparison_assumptions_domain_unused_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_domain_unused_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_domain_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_domain_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_domain_stest.tlaps/levelcomparison_assumptions_domain_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_domain_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue309_eventually_binder_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_eventually_binder_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_eventually_binder_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue309_eventually_binder_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue309_eventually_binder_stest.tlaps/issue309_eventually_binder_stest.thy" *)
+(* fingerprints written in ".tlacache/issue309_eventually_binder_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: step_time_new_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_stest.tlaps/step_time_new_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_applied_lambda_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_applied_lambda_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_applied_lambda_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_applied_lambda_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_applied_lambda_stest.tlaps/issue355_substitutivity_applied_lambda_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_applied_lambda_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: step_time_new_bound_later_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_later_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_later_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_later_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_later_stest.tlaps/step_time_new_bound_later_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_later_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: instance_subexpression_definition_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_subexpression_definition_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_subexpression_definition_stest.tla
+
+(* created new ".tlacache/M.tlaps/M.thy" *)
+(* fingerprints written in ".tlacache/M.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/instance_subexpression_definition_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/instance_subexpression_definition_stest.tlaps/instance_subexpression_definition_stest.thy" *)
+(* fingerprints written in ".tlacache/instance_subexpression_definition_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_case_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_case_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_case_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_case_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_case_stest.tlaps/box_closure_operator_case_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_case_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_rename_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_rename_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_rename_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_rename_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_rename_stest.tlaps/levelcomparison_assumptions_rename_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_rename_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_hash_collision_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_zenon_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_hash_collision_zenon_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue310_hash_collision_zenon_stest.tlaps/issue310_hash_collision_zenon_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_hash_collision_zenon_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue235_set_enum_membership_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_membership_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_membership_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue235_set_enum_membership_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue235_set_enum_membership_stest.tlaps/issue235_set_enum_membership_stest.thy" *)
+(* fingerprints written in ".tlacache/issue235_set_enum_membership_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: step_time_new_bound_suffices_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_suffices_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:27 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_suffices_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_suffices_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_suffices_stest.tlaps/step_time_new_bound_suffices_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_suffices_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_square_subscript_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_square_subscript_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:28 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_square_subscript_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_square_subscript_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_square_subscript_direct_stest.tlaps/issue355_substitutivity_square_subscript_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_square_subscript_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_box_subst_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:33 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_zenon_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_box_subst_zenon_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/flex_var_box_subst_zenon_stest.tlaps/flex_var_box_subst_zenon_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_box_subst_zenon_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue304_case_swap_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_swap_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:33 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_swap_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue304_case_swap_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue304_case_swap_smt_stest.tlaps/issue304_case_swap_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/issue304_case_swap_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_bound_var_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:38 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_bound_var_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue310_bound_var_capture_stest.tlaps/issue310_bound_var_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_bound_var_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_nested_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_nested_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:38 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_nested_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_nested_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_nested_stest.tlaps/box_closure_operator_nested_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_nested_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_weak_fairness_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_weak_fairness_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:38 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_weak_fairness_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_weak_fairness_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_weak_fairness_direct_stest.tlaps/issue355_substitutivity_weak_fairness_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_weak_fairness_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_conjunction_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_conjunction_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:44 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_conjunction_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_conjunction_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_conjunction_stest.tlaps/box_closure_operator_conjunction_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_conjunction_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: quotient_remainder_3_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_3_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:44 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_3_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/quotient_remainder_3_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/quotient_remainder_3_stest.tlaps/quotient_remainder_3_stest.thy" *)
+(* fingerprints written in ".tlacache/quotient_remainder_3_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_case_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_case_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_case_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_case_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_case_stest.tlaps/levelcomparison_case_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_case_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_hash_collision_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_ptl_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_hash_collision_ptl_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_hash_collision_ptl_stest.tlaps/issue310_hash_collision_ptl_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_hash_collision_ptl_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: enabledaxioms_definition_level_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_definition_level_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_definition_level_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/enabledaxioms_definition_level_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/enabledaxioms_definition_level_stest.tlaps/enabledaxioms_definition_level_stest.thy" *)
+(* fingerprints written in ".tlacache/enabledaxioms_definition_level_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: quotient_remainder_1_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_1_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:54 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_1_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/quotient_remainder_1_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/quotient_remainder_1_stest.tlaps/quotient_remainder_1_stest.thy" *)
+(* fingerprints written in ".tlacache/quotient_remainder_1_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_declared_temporal_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_temporal_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:17:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_temporal_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_declared_temporal_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_declared_temporal_direct_stest.tlaps/issue355_substitutivity_declared_temporal_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_declared_temporal_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: parameterized_instance_nested_theorem_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp parameterized_instance_nested_theorem_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp parameterized_instance_nested_theorem_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/Inner.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/Inner.tlaps/Inner.thy" *)
+(* fingerprints written in ".tlacache/Inner.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/Middle.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/Middle.tlaps/Middle.thy" *)
+(* fingerprints written in ".tlacache/Middle.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/parameterized_instance_nested_theorem_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/parameterized_instance_nested_theorem_stest.tlaps/parameterized_instance_nested_theorem_stest.thy" *)
+(* fingerprints written in ".tlacache/parameterized_instance_nested_theorem_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: coalesce_argument_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp coalesce_argument_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:10 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp coalesce_argument_order_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/coalesce_argument_order_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/coalesce_argument_order_stest.tlaps/coalesce_argument_order_stest.thy" *)
+(* fingerprints written in ".tlacache/coalesce_argument_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_nested_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_nested_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:15 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_nested_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_nested_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_nested_bound_stest.tlaps/issue356_coalesce_box_nested_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_nested_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_weak_fairness_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_weak_fairness_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_weak_fairness_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_weak_fairness_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_weak_fairness_stest.tlaps/issue355_substitutivity_weak_fairness_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_weak_fairness_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_forwarded_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/issue355_substitutivity_forwarded_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: fresh_op_enabled_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_enabled_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_enabled_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/fresh_op_enabled_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/fresh_op_enabled_smt_stest.tlaps/fresh_op_enabled_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/fresh_op_enabled_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue51_recursive_function_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue51_recursive_function_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue51_recursive_function_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue51_recursive_function_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue51_recursive_function_stest.tlaps/issue51_recursive_function_stest.thy" *)
+(* fingerprints written in ".tlacache/issue51_recursive_function_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_enabled_binder_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_enabled_binder_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:31 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_enabled_binder_order_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_enabled_binder_order_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_enabled_binder_order_stest.tlaps/issue310_enabled_binder_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_enabled_binder_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_strong_fairness_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_strong_fairness_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:32 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_strong_fairness_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_strong_fairness_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_strong_fairness_stest.tlaps/issue355_substitutivity_strong_fairness_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_strong_fairness_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_wrongdomain_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_wrongdomain_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:37 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_wrongdomain_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_wrongdomain_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_wrongdomain_stest.tlaps/levelcomparison_assumptions_wrongdomain_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_wrongdomain_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_nested_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_nested_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:37 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_nested_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_nested_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_nested_bound_stest.tlaps/issue356_coalesce_diamond_nested_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_nested_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_bound_var_capture_arity_isa_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_isa_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:42 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_isa_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_bound_var_capture_arity_isa_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_bound_var_capture_arity_isa_stest.tlaps/issue310_bound_var_capture_arity_isa_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_bound_var_capture_arity_isa_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: levelcomparison_assumptions_wrongfact_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_wrongfact_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:42 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_wrongfact_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_wrongfact_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_wrongfact_stest.tlaps/levelcomparison_assumptions_wrongfact_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_wrongfact_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue309_cdot_binder_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_cdot_binder_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:42 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_cdot_binder_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue309_cdot_binder_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue309_cdot_binder_stest.tlaps/issue309_cdot_binder_stest.thy" *)
+(* fingerprints written in ".tlacache/issue309_cdot_binder_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_lambda_passed_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_passed_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_passed_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_lambda_passed_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_passed_stest.tlaps/issue355_substitutivity_lambda_passed_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_passed_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_setof_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_setof_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_setof_capture_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_setof_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_setof_capture_stest.tlaps/issue310_setof_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_setof_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: box_closure_sequent_false_conclusion_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_false_conclusion_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_false_conclusion_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_false_conclusion_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_false_conclusion_stest.tlaps/box_closure_sequent_false_conclusion_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_false_conclusion_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_declared_action_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_action_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_declared_action_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_declared_action_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_declared_action_stest.tlaps/issue355_substitutivity_declared_action_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_declared_action_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_stest.tlaps/levelcomparison_assumptions_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_congruence_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/issue355_substitutivity_congruence_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: fresh_operator_args_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_operator_args_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:44 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_operator_args_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/fresh_operator_args_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/fresh_operator_args_stest.tlaps/fresh_operator_args_stest.thy" *)
+(* fingerprints written in ".tlacache/fresh_operator_args_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_operator_negation_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_operator_negation_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_operator_negation_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_operator_negation_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_operator_negation_stest.tlaps/box_closure_sequent_operator_negation_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_operator_negation_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue188_isfiniteset_level_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue188_isfiniteset_level_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:49 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue188_isfiniteset_level_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue188_isfiniteset_level_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue188_isfiniteset_level_stest.tlaps/issue188_isfiniteset_level_stest.thy" *)
+(* fingerprints written in ".tlacache/issue188_isfiniteset_level_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_angle_subscript_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_angle_subscript_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:50 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_angle_subscript_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_angle_subscript_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_angle_subscript_stest.tlaps/issue355_substitutivity_angle_subscript_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_angle_subscript_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_multiple_assumptions_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_multiple_assumptions_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:55 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_multiple_assumptions_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_multiple_assumptions_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_multiple_assumptions_stest.tlaps/box_closure_sequent_multiple_assumptions_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_multiple_assumptions_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: enabled_prime_not_state_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabled_prime_not_state_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:55 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabled_prime_not_state_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/enabled_prime_not_state_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/enabled_prime_not_state_stest.tlaps/enabled_prime_not_state_stest.thy" *)
+(* fingerprints written in ".tlacache/enabled_prime_not_state_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue304_case_symbolic_guards_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_symbolic_guards_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:18:55 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue304_case_symbolic_guards_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue304_case_symbolic_guards_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue304_case_symbolic_guards_smt_stest.tlaps/issue304_case_symbolic_guards_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/issue304_case_symbolic_guards_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_domain_dependent_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_dependent_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:00 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_domain_dependent_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_domain_dependent_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_domain_dependent_stest.tlaps/levelcomparison_assumptions_domain_dependent_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_domain_dependent_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: variable_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp variable_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:00 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp variable_capture_stest.tla
+
+(* created new ".tlacache/bar.tlaps/bar.thy" *)
+(* fingerprints written in ".tlacache/bar.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/variable_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/variable_capture_stest.tlaps/variable_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/variable_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_setst_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_setst_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_setst_capture_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_setst_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_setst_capture_stest.tlaps/issue310_setst_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_setst_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: step_time_new_bound_use_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_use_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:06 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_use_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_use_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_use_stest.tlaps/step_time_new_bound_use_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_use_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue71_quantifier_bound_level_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue71_quantifier_bound_level_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:06 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue71_quantifier_bound_level_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue71_quantifier_bound_level_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue71_quantifier_bound_level_stest.tlaps/issue71_quantifier_bound_level_stest.thy" *)
+(* fingerprints written in ".tlacache/issue71_quantifier_bound_level_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_square_subscript_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_square_subscript_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:06 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_square_subscript_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_square_subscript_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_square_subscript_stest.tlaps/issue355_substitutivity_square_subscript_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_square_subscript_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: use_time_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp use_time_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp use_time_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/use_time_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/use_time_stest.tlaps/use_time_stest.thy" *)
+(* fingerprints written in ".tlacache/use_time_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_strong_fairness_direct_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_strong_fairness_direct_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:11 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_strong_fairness_direct_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_strong_fairness_direct_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_strong_fairness_direct_stest.tlaps/issue355_substitutivity_strong_fairness_direct_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_strong_fairness_direct_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: printer_nested_product_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp printer_nested_product_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp printer_nested_product_ptl_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/printer_nested_product_ptl_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/printer_nested_product_ptl_stest.tlaps/printer_nested_product_ptl_stest.thy" *)
+(* fingerprints written in ".tlacache/printer_nested_product_ptl_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_operators_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_operators_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_operators_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_operators_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_operators_stest.tlaps/levelcomparison_assumptions_operators_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_operators_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_inner_parameter_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_inner_parameter_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_inner_parameter_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_inner_parameter_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_inner_parameter_stest.tlaps/issue355_substitutivity_inner_parameter_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_inner_parameter_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue309_enabled_binder_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue309_enabled_binder_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue309_enabled_binder_smt_stest.tlaps/issue309_enabled_binder_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/issue309_enabled_binder_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue235_set_enum_two_elements_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_two_elements_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_two_elements_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue235_set_enum_two_elements_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue235_set_enum_two_elements_stest.tlaps/issue235_set_enum_two_elements_stest.thy" *)
+(* fingerprints written in ".tlacache/issue235_set_enum_two_elements_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue309_enabled_binder_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_zenon_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue309_enabled_binder_zenon_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue309_enabled_binder_zenon_stest.tlaps/issue309_enabled_binder_zenon_stest.thy" *)
+(* fingerprints written in ".tlacache/issue309_enabled_binder_zenon_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_fresh_constant_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_fresh_constant_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:22 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_fresh_constant_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_fresh_constant_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_fresh_constant_stest.tlaps/box_closure_sequent_fresh_constant_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_fresh_constant_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: case_time_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp case_time_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp case_time_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/case_time_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/case_time_stest.tlaps/case_time_stest.thy" *)
+(* fingerprints written in ".tlacache/case_time_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_hash_collision_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_hash_collision_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_hash_collision_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_hash_collision_smt_stest.tlaps/issue310_hash_collision_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_hash_collision_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue69_instantiated_strong_fairness_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue69_instantiated_strong_fairness_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue69_instantiated_strong_fairness_stest.tla
+
+(* created new ".tlacache/Inner.tlaps/Inner.thy" *)
+(* fingerprints written in ".tlacache/Inner.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue69_instantiated_strong_fairness_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue69_instantiated_strong_fairness_stest.tlaps/issue69_instantiated_strong_fairness_stest.thy" *)
+(* fingerprints written in ".tlacache/issue69_instantiated_strong_fairness_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_bound_var_capture_arity_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_bound_var_capture_arity_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_bound_var_capture_arity_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_bound_var_capture_arity_stest.tlaps/issue310_bound_var_capture_arity_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_bound_var_capture_arity_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: printer_nested_product_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp printer_nested_product_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp printer_nested_product_zenon_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/printer_nested_product_zenon_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/printer_nested_product_zenon_stest.tlaps/printer_nested_product_zenon_stest.thy" *)
+(* fingerprints written in ".tlacache/printer_nested_product_zenon_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_let_forwarded_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_forwarded_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_forwarded_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_let_forwarded_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_let_forwarded_stest.tlaps/issue355_substitutivity_let_forwarded_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_let_forwarded_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_argument_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_argument_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:24 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_argument_order_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_argument_order_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_argument_order_stest.tlaps/issue355_substitutivity_argument_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_argument_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_higher_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_higher_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:29 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_higher_order_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_higher_order_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_higher_order_stest.tlaps/issue355_substitutivity_higher_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_higher_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_operator_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_operator_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:29 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_operator_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_operator_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_operator_bound_stest.tlaps/issue356_coalesce_box_operator_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_operator_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_stale_depth_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_stale_depth_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:34 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_stale_depth_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_stale_depth_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_stale_depth_stest.tlaps/prime_stale_depth_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_stale_depth_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_diamond_shared_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_shared_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:35 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_diamond_shared_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_diamond_shared_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_diamond_shared_bound_stest.tlaps/issue356_coalesce_diamond_shared_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_diamond_shared_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: enabledaxioms_defined_actions_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_defined_actions_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:40 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_defined_actions_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/enabledaxioms_defined_actions_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/enabledaxioms_defined_actions_stest.tlaps/enabledaxioms_defined_actions_stest.thy" *)
+(* fingerprints written in ".tlacache/enabledaxioms_defined_actions_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: let_instance_substitution_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp let_instance_substitution_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:45 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp let_instance_substitution_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/M.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/M.tlaps/M.thy" *)
+(* fingerprints written in ".tlacache/M.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/let_instance_substitution_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/let_instance_substitution_stest.tlaps/let_instance_substitution_stest.thy" *)
+(* fingerprints written in ".tlacache/let_instance_substitution_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_rename_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_rename_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:50 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_rename_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_rename_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_rename_stest.tlaps/levelcomparison_rename_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_rename_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_box_subst_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:50 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_box_subst_smt_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_box_subst_smt_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/flex_var_box_subst_smt_stest.tlaps/flex_var_box_subst_smt_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_box_subst_smt_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:50 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_stest.tlaps/box_closure_sequent_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:51 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_bound_stest.tlaps/levelcomparison_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_shared_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_shared_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:51 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_shared_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_shared_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_shared_bound_stest.tlaps/issue356_coalesce_box_shared_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_shared_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_let_body_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_body_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:56 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_body_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_let_body_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_let_body_stest.tlaps/issue355_substitutivity_let_body_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_let_body_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: constant_operator_temporal_lambda_one_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp constant_operator_temporal_lambda_one_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:19:56 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp constant_operator_temporal_lambda_one_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/constant_operator_temporal_lambda_one_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/constant_operator_temporal_lambda_one_stest.tlaps/constant_operator_temporal_lambda_one_stest.thy" *)
+(* fingerprints written in ".tlacache/constant_operator_temporal_lambda_one_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: fresh_op_cdot_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_cdot_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_cdot_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/fresh_op_cdot_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/fresh_op_cdot_stest.tlaps/fresh_op_cdot_stest.thy" *)
+(* fingerprints written in ".tlacache/fresh_op_cdot_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue139_negated_boolean_eq_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue139_negated_boolean_eq_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue139_negated_boolean_eq_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue139_negated_boolean_eq_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue139_negated_boolean_eq_stest.tlaps/issue139_negated_boolean_eq_stest.thy" *)
+(* fingerprints written in ".tlacache/issue139_negated_boolean_eq_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: quotient_remainder_2_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_2_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:32 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --debug disable_arithmetic quotient_remainder_2_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/quotient_remainder_2_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/quotient_remainder_2_stest.tlaps/quotient_remainder_2_stest.thy" *)
+(* fingerprints written in ".tlacache/quotient_remainder_2_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_exists_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_exists_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:37 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_exists_flex_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_exists_flex_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_exists_flex_stest.tlaps/issue355_substitutivity_exists_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_exists_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: step_time_new_bound_nested_assume_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_nested_assume_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:37 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_nested_assume_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_nested_assume_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_nested_assume_stest.tlaps/step_time_new_bound_nested_assume_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_nested_assume_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_state_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_state_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:37 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_state_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_state_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_state_bound_stest.tlaps/issue356_coalesce_box_state_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_state_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_boxed_assumption_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_boxed_assumption_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:42 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_boxed_assumption_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_boxed_assumption_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_boxed_assumption_stest.tlaps/box_closure_sequent_boxed_assumption_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_boxed_assumption_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_tuple_inner_vs_free_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_tuple_inner_vs_free_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:42 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_tuple_inner_vs_free_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_tuple_inner_vs_free_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_tuple_inner_vs_free_stest.tlaps/prime_tuple_inner_vs_free_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_tuple_inner_vs_free_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_let_passed_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_passed_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_let_passed_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_let_passed_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_let_passed_stest.tlaps/issue355_substitutivity_let_passed_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_let_passed_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: constant_operator_temporal_lambda_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp constant_operator_temporal_lambda_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:20:43 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp constant_operator_temporal_lambda_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/constant_operator_temporal_lambda_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/constant_operator_temporal_lambda_stest.tlaps/constant_operator_temporal_lambda_stest.thy" *)
+(* fingerprints written in ".tlacache/constant_operator_temporal_lambda_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_dist_bound_var_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_dist_bound_var_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:13 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_dist_bound_var_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_dist_bound_var_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/prime_dist_bound_var_stest.tlaps/prime_dist_bound_var_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_dist_bound_var_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: flex_var_diamond_subst_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_diamond_subst_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:48 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp flex_var_diamond_subst_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/flex_var_diamond_subst_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/flex_var_diamond_subst_stest.tlaps/flex_var_diamond_subst_stest.thy" *)
+(* fingerprints written in ".tlacache/flex_var_diamond_subst_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue300_negative_exponent_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue300_negative_exponent_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:48 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue300_negative_exponent_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue300_negative_exponent_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue300_negative_exponent_stest.tlaps/issue300_negative_exponent_stest.thy" *)
+(* fingerprints written in ".tlacache/issue300_negative_exponent_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue355_substitutivity_direct_modal_lambda_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_direct_modal_lambda_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:53 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_direct_modal_lambda_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_direct_modal_lambda_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_direct_modal_lambda_stest.tlaps/issue355_substitutivity_direct_modal_lambda_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_direct_modal_lambda_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: instance_constant_level_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_constant_level_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_constant_level_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/M.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/M.tlaps/M.thy" *)
+(* fingerprints written in ".tlacache/M.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/instance_constant_level_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/instance_constant_level_stest.tlaps/instance_constant_level_stest.thy" *)
+(* fingerprints written in ".tlacache/instance_constant_level_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: box_closure_sequent_fresh_boxed_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_fresh_boxed_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_fresh_boxed_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_fresh_boxed_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_fresh_boxed_stest.tlaps/box_closure_sequent_fresh_boxed_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_fresh_boxed_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: levelcomparison_assumptions_partial_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_partial_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp levelcomparison_assumptions_partial_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/levelcomparison_assumptions_partial_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/levelcomparison_assumptions_partial_stest.tlaps/levelcomparison_assumptions_partial_stest.thy" *)
+(* fingerprints written in ".tlacache/levelcomparison_assumptions_partial_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_sequent_new_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_new_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_sequent_new_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_sequent_new_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_sequent_new_bound_stest.tlaps/box_closure_sequent_new_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_sequent_new_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue309_enabled_binder_isa_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_isa_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue309_enabled_binder_isa_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue309_enabled_binder_isa_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue309_enabled_binder_isa_stest.tlaps/issue309_enabled_binder_isa_stest.thy" *)
+(* fingerprints written in ".tlacache/issue309_enabled_binder_isa_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: instance_subexpression_substitution_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_subexpression_substitution_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:21:59 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp instance_subexpression_substitution_stest.tla
+
+(* created new ".tlacache/M.tlaps/M.thy" *)
+(* fingerprints written in ".tlacache/M.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/instance_subexpression_substitution_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/instance_subexpression_substitution_stest.tlaps/instance_subexpression_substitution_stest.thy" *)
+(* fingerprints written in ".tlacache/instance_subexpression_substitution_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue69_instantiated_fairness_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue69_instantiated_fairness_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue69_instantiated_fairness_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/XY.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/XY.tlaps/XY.thy" *)
+(* fingerprints written in ".tlacache/XY.tlaps/fingerprints" *)
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue69_instantiated_fairness_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue69_instantiated_fairness_stest.tlaps/issue69_instantiated_fairness_stest.thy" *)
+(* fingerprints written in ".tlacache/issue69_instantiated_fairness_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue235_set_enum_tuple_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_tuple_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:05 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue235_set_enum_tuple_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue235_set_enum_tuple_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue235_set_enum_tuple_stest.tlaps/issue235_set_enum_tuple_stest.thy" *)
+(* fingerprints written in ".tlacache/issue235_set_enum_tuple_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: enabledaxioms_pragma_name_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_pragma_name_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:10 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp enabledaxioms_pragma_name_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/enabledaxioms_pragma_name_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/enabledaxioms_pragma_name_stest.tlaps/enabledaxioms_pragma_name_stest.thy" *)
+(* fingerprints written in ".tlacache/enabledaxioms_pragma_name_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_if_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_if_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_if_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_if_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_if_stest.tlaps/box_closure_operator_if_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_if_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_fcn_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_fcn_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_fcn_capture_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_fcn_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_fcn_capture_stest.tlaps/issue310_fcn_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_fcn_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: step_time_new_bound_take_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_take_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp step_time_new_bound_take_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/step_time_new_bound_take_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/step_time_new_bound_take_stest.tlaps/step_time_new_bound_take_stest.thy" *)
+(* fingerprints written in ".tlacache/step_time_new_bound_take_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_tuple_inside_lambda_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_tuple_inside_lambda_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_tuple_inside_lambda_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_tuple_inside_lambda_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_tuple_inside_lambda_stest.tlaps/prime_tuple_inside_lambda_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_tuple_inside_lambda_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue310_choose_capture_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_choose_capture_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_choose_capture_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue310_choose_capture_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/issue310_choose_capture_stest.tlaps/issue310_choose_capture_stest.thy" *)
+(* fingerprints written in ".tlacache/issue310_choose_capture_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 0
+
++++ Running case: prime_inside_lambda_param_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_inside_lambda_param_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:16 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_inside_lambda_param_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_inside_lambda_param_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_inside_lambda_param_stest.tlaps/prime_inside_lambda_param_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_inside_lambda_param_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: box_closure_operator_exists_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_exists_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp box_closure_operator_exists_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/box_closure_operator_exists_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/box_closure_operator_exists_stest.tlaps/box_closure_operator_exists_stest.thy" *)
+(* fingerprints written in ".tlacache/box_closure_operator_exists_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: pick_temporal_goal_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp pick_temporal_goal_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp pick_temporal_goal_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/pick_temporal_goal_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/pick_temporal_goal_stest.tlaps/pick_temporal_goal_stest.thy" *)
+(* fingerprints written in ".tlacache/pick_temporal_goal_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: prime_arith_inside_lambda_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_arith_inside_lambda_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp prime_arith_inside_lambda_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/prime_arith_inside_lambda_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/prime_arith_inside_lambda_stest.tlaps/prime_arith_inside_lambda_stest.thy" *)
+(* fingerprints written in ".tlacache/prime_arith_inside_lambda_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: fresh_op_scope_isa_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_scope_isa_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:17 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp fresh_op_scope_isa_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/fresh_op_scope_isa_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+(* created new ".tlacache/fresh_op_scope_isa_stest.tlaps/fresh_op_scope_isa_stest.thy" *)
+(* fingerprints written in ".tlacache/fresh_op_scope_isa_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+
++++ Running case: issue356_coalesce_box_substituted_bound_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_substituted_bound_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-26 02:22:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue356_coalesce_box_substituted_bound_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue356_coalesce_box_substituted_bound_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue356_coalesce_box_substituted_bound_stest.tlaps/issue356_coalesce_box_substituted_bound_stest.thy" *)
+(* fingerprints written in ".tlacache/issue356_coalesce_box_substituted_bound_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 0
+rc=0
