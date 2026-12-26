@@ -111,3 +111,11 @@ val run_with_timeout: float -> ('a -> 'b) -> 'a -> 'b option
     Run [f] with argument [x], with a time limit of [tmo]. Return
     [Some result] if [f] managed to finish before the timeout, or
     [None] if it didn't. *)
+
+val best_prefix : ('a array * 'b) list ref -> 'a array -> int * 'b option
+(** [best_prefix cache raw] is [(l, x)]: [x] is the data of the entry of
+    [cache] whose array has the longest prefix physically equal ([==]) to
+    that of [raw], and [l] the length of that prefix. *)
+
+val remember : ('a array * 'b) list ref -> 'a array * 'b -> unit
+(** Add an entry to a cache, which keeps the last 4. *)

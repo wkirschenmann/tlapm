@@ -247,3 +247,14 @@ let run_with_timeout tmo f x =
     clear_timer ();
     Some result
   with Internal_timeout -> clear_timer (); None
+
+let best_prefix cache raw =
+  let lcp a =
+    let n = min (Array.length a) (Array.length raw) in
+    let rec go i = if i < n && a.(i) == raw.(i) then go (i + 1) else i in
+    go 0 in
+  Stdlib.List.fold_left (fun (l, x) (a, y) ->
+    let k = lcp a in if k > l then (k, Some y) else (l, x)) (0, None) !cache
+
+let remember cache e =
+  cache := e :: Stdlib.List.filteri (fun i _ -> i < 3) !cache

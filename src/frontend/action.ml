@@ -274,15 +274,13 @@ let passes = [
    the context prefix physically equal (==) to the previous obligation's,
    these are the results kept from it, and the passes visit only the rest
    of the context, given the kept results as the context they start in. *)
-let last = ref ([||], List.map (fun _ -> [||]) passes)
+let last = ref []
 
 let process_obligation ob =
   let dq a = Deque.of_list (Array.to_list a) in
   let raw = Array.of_list (Deque.to_list ob.obl.core.context) in
-  let (old, outs) = !last in
-  let n = min (Array.length raw) (Array.length old) in
-  let rec common i = if i < n && raw.(i) == old.(i) then common (i + 1) else i in
-  let k = common 0 in
+  let (k, best) = Util.best_prefix last raw in
+  let outs = Option.default (List.map (fun _ -> [||]) passes) best in
   (* No backend reads the body of a hidden fact: replace it by TRUE. *)
   let blank h = match h.core with
     | Fact (_, Hidden, tm) -> Fact (noprops (Internal Builtin.TRUE), Hidden, tm) @@ h
@@ -296,7 +294,7 @@ let process_obligation ob =
     | _ -> failwith "Proof_prep.normalize" in
   let e = noprops (Sequent { ob.obl.core with context = rest }) in
   let (e, outs) = List.fold_left2 step (e, []) passes outs in
-  last := (raw, List.rev outs);
+  Util.remember last (raw, List.rev outs);
   match e.core, outs with
   | Sequent sq, out :: _ ->
       { ob with obl = { ob.obl with core = { sq with context = dq out } } }

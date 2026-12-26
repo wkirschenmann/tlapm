@@ -35,6 +35,7 @@ and table = {
   mutable inl : expr option array;
 }
 
+let table_copy t = { kept = Array.copy t.kept ; inl = Array.copy t.inl }
 let table_create () = { kept = Array.make 1 0 ; inl = [||] }
 
 let table_set t p e =

@@ -87,20 +87,18 @@ let expand_defs ?(what = fun _ -> true) ob =
    context and fold snapshots; everything is substructure-shared, so the
    footprint is one array of pairs per module. *)
 let expand_cache
-    : (hyp array * (Expr.Subst.sub option * hyp Deque.dq) array) ref
-  = ref ([||], [||])
-
-let expand_table = Expr.Subst.table_create ()
+    : (hyp array * ((Expr.Subst.sub option * hyp Deque.dq) array
+                    * Expr.Subst.table)) list ref
+  = ref []
 
 let expand_defs_cached ob =
   let sq = ob.obl.core in
   let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
-  let (craw, cstates) = !expand_cache in
-  let m = min n (Array.length craw) in
-  let l = ref 0 in
-  while !l < m && raw.(!l) == craw.(!l) do incr l done;
-  let l = !l in
+  let (l, best) = Util.best_prefix expand_cache raw in
+  let (cstates, tbl) = match best with
+    | Some (cstates, tbl) -> (cstates, Expr.Subst.table_copy tbl)
+    | None -> ([||], Expr.Subst.table_create ()) in
   let states = Array.make (n + 1) (None, Deque.empty) in
   Array.blit cstates 0 states 0 (min (l + 1) (Array.length cstates));
   (* The substitution after [i] hypotheses is [table_sub expand_table i]
@@ -112,8 +110,6 @@ let expand_defs_cached ob =
      from [l] on, which the cached checkpoints above [l] read: drop the
      cache until the fold completes, so that an exception raised by the
      fold cannot leave checkpoints that read the new entries. *)
-  expand_cache := ([||], [||]);
-  let tbl = expand_table in
   let rec fold i ((s, kept) as st) =
     if i = n then st
     else begin
@@ -135,7 +131,7 @@ let expand_defs_cached ob =
   in
   let (s, context) = fold l states.(l) in
   let active = app_sub app_expr s sq.active in
-  expand_cache := (raw, states);
+  Util.remember expand_cache (raw, (states, tbl));
   { ob with obl = { ob.obl with core = { context ; active } } }
 
 (*
@@ -1295,9 +1291,9 @@ end
 let elab_cache :
     (Expr.T.hyp array
      * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq
-        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref array
+        * Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) list ref array
   (* index 0: temporal obligations; 1: non-temporal ones *)
-  = [| ref ([||], [||]) ; ref ([||], [||]) |]
+  = [| ref [] ; ref [] |]
 
 let elab_normalize_cached ob =
   let sq = ob.obl.core in
@@ -1305,11 +1301,9 @@ let elab_normalize_cached ob =
   let raw = Array.of_list (Deque.to_list sq.context) in
   let n = Array.length raw in
   let slot = elab_cache.(if nte then 1 else 0) in
-  let (craw, cstates) = !slot in
-  let m = min n (Array.length craw) in
-  let l = ref 0 in
-  while !l < m && raw.(!l) == craw.(!l) do incr l done;
-  let l = !l in
+  let (l, best) = Util.best_prefix slot raw in
+  let cstates = Option.default [||] best in
+  let m = Array.length cstates in
   let empty4 = (Deque.empty, Deque.empty, Deque.empty, Deque.empty) in
   let states = Array.make (n + 1) empty4 in
   (* when [m = 0], [l = 0] and only the empty checkpoint 0 is used *)
@@ -1335,7 +1329,7 @@ let elab_normalize_cached ob =
   let active = if nte then Expr.Elab.except_normalize ((), ecx) active
                else active in
   let active = rm_level_visitor#expr ((), rcx) active in
-  slot := (raw, states);
+  Util.remember slot (raw, states);
   { ob with obl = { ob.obl with core = { context = outs ; active } } }
 
 let normalize_expr ob =
@@ -1981,8 +1975,9 @@ let level_visitor = object
 end
 
 let level_cache :
-    (Expr.T.hyp array * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array) ref
-  = ref ([||], [||])
+    (Expr.T.hyp array * (Expr.T.hyp array
+       * (Expr.T.hyp Deque.dq * Expr.T.hyp Deque.dq) array)) list ref
+  = ref []
 
 let add_expr_level ob =
   if Params.debugging "noprepcache" then add_expr_level_nocache ob
@@ -1990,11 +1985,9 @@ let add_expr_level ob =
     let sq = ob.obl.core in
     let raw = Array.of_list (Deque.to_list sq.context) in
     let n = Array.length raw in
-    let (craw, cstates) = !level_cache in
+    let (l, best) = Util.best_prefix level_cache raw in
+    let (craw, cstates) = Option.default ([||], [||]) best in
     let m = min n (Array.length craw) in
-    let l = ref 0 in
-    while !l < m && raw.(!l) == craw.(!l) do incr l done;
-    let l = !l in
     let states = Array.make (n + 1) (Deque.empty, Deque.empty) in
     if m > 0 then Array.blit cstates 0 states 0 (l + 1);
     (* Past the shared prefix, keep reusing the previous obligation's
@@ -2051,7 +2044,7 @@ let add_expr_level ob =
     let (l, st) = reuse l states.(l) in
     let (cx, context) = fold l st in
     let active = level_visitor#expr ((), cx) sq.active in
-    level_cache := (raw, states);
+    Util.remember level_cache (raw, (raw, states));
     {ob with obl = { context ; active } @@ ob.obl}
   end
 
