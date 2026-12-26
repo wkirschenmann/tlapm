@@ -72,8 +72,7 @@ let adj cx v =
   let cx = Ctx.push cx nm in
   (cx, Ctx.string_of_ident (Ctx.front cx))
 
-let bump cx =
-  fst (adj cx ("" %% []))
+let bump cx = Ctx.bump cx
 
 let lookup_id cx n =
   Ctx.string_of_ident (fst (Ctx.index cx n))
