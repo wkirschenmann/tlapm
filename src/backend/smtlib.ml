@@ -419,6 +419,21 @@ and pp_print_expr cx ff e =
 
 (* This very important function applies several transformations to the sequent
  * to shape it into something translatable to SMT-LIB. *)
+(* The SMT text of a hidden fact is a comment, and that of a hidden
+   definition is the declaration of its name, typed from its arguments
+   only (Type.Synthesize ignores hidden bodies): their bodies do not reach
+   the solver, so they are replaced by TRUE before the encoding passes. *)
+let blank_hidden sq =
+  let tt = Internal B.TRUE %% [] in
+  let blank h = match h.core with
+    | Fact (_, Hidden, tm) -> Fact (tt, Hidden, tm) @@ h
+    | Defn ({ core = Operator (v, ({ core = Lambda (xs, _) } as l)) } as df, wd, Hidden, ex) ->
+        Defn (Operator (v, Lambda (xs, tt) @@ l) @@ df, wd, Hidden, ex) @@ h
+    | Defn ({ core = Operator (v, _) } as df, wd, Hidden, ex) ->
+        Defn (Operator (v, tt) @@ df, wd, Hidden, ex) @@ h
+    | _ -> h in
+  { sq with context = Deque.map (fun _ h -> blank h) sq.context }
+
 let preprocess ~solver sq =
 
   let cx = (Deque.empty, Ctx.dot) in
@@ -453,7 +468,7 @@ let preprocess ~solver sq =
 
   let smt_set_extensionality = not (Params.debugging "no_smt_set_extensionality") in
 
-  let sq = sq
+  let sq = (if typelvl = 2 then sq else blank_hidden sq)
     |> debug "Original Obligation:"
     |> Encode.Rewrite.elim_flex
     (* Decompose equalities of two record constructors with equal domains into
