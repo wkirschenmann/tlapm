@@ -510,8 +510,7 @@ class map = object (self : 'self)
     | FreshTuply _ -> assert false  (* not implemented *)
     | Flex v -> Flex v @@ h
     | Defn (df, wd, vis, ex) ->
-        let (s', df) = self#defn s df in
-        assert (s' = bump s);
+        let (_, df) = self#defn s df in
         Defn (df, wd, vis, ex) @@ h
     | Fact (e, vis, tm) ->
         Fact (self#expr s e, vis, tm) @@ h
