@@ -68,8 +68,9 @@ let escaped =
      running the 22 regex passes on every identifier. *)
   let tbl = Array.init 256 (fun i -> slow (String.make 1 (Char.chr i))) in
   fun s ->
-    if String.for_all (fun c -> String.length tbl.(Char.code c) = 1) s then s
-    else String.concat "" (Stdlib.List.map (fun c -> tbl.(Char.code c)) (Stdlib.List.of_seq (String.to_seq s)))
+    let b = Buffer.create 64 in
+    String.iter (fun c -> Buffer.add_string b tbl.(Char.code c)) s;
+    Buffer.contents b
 
 let format_smt s =
   "smt__" ^ escaped s
