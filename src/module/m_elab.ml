@@ -217,7 +217,25 @@ let remove_pf mu =
     | _ -> mu
 
 
+(* Whether [Expr.Action.lambdify] can change [expr], already anonymized: it
+   rewrites only `ENABLED`, `\cdot` and fairness, and its anonymization step
+   the other cases below. *)
+let needs_lambdify cx expr =
+    let visitor = object
+        inherit [unit] Expr.Visit.iter as super
+        method expr scx e = match e.core with
+            | Internal (ENABLED | Cdot) | Fair _ | Opaque _ | Bang _
+            | Parens (_, {core=Syntax}) -> raise Exit
+            | _ -> super#expr scx e
+        method hyp scx h = match h.core with
+            | Fact (_, _, NotSet) -> raise Exit
+            | _ -> super#hyp scx h
+    end in
+    try visitor#expr ((), cx) expr; false with Exit -> true
+
+
 let lambdify_expr cx expr =
+    if not (needs_lambdify cx expr) then expr else
     (* Both `ENABLED` and `\cdot` need to be lambdified for
     soundly performing module instantiation.
     So pass `true` for those options.
