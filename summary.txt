@@ -19,3 +19,4 @@ bb6dca0d23e7c45e894e164c26865bbad1f0a9dd lsp (dune build --force @lsp/runtest) r
 744da31233bd63166686f001d6d335fc10ade6f5 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 (x145); +++ known: 1, fail code: 0 (x9) rc=0 (same setup as 6cba78b: Isabelle2025, z3 4.8.12, cvc5 1.1.2; no rerun)
 744da31233bd63166686f001d6d335fc10ade6f5 lsp (dune build --force @lsp/runtest) rc=0; Test Successful in 2.544s. 24 tests run. ; run after the two suites, backends link restored afterwards; no rerun
 687f4f793dae8ae1ef5bcb582dbea0addf9661ec build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 (x145); +++ known: 1, fail code: 0 (x9) rc=0 (same setup as 6cba78b: Isabelle2025, z3 4.8.12, cvc5 1.1.2; no rerun)
+a1bfdb9bb60a7eed053561c30f4965d64123d8a4 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 (x145); +++ known: 1, fail code: 0 (x9) rc=0 (same setup as 6cba78b: Isabelle2025, z3 4.8.12, cvc5 1.1.2; no rerun)
