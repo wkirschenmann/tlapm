@@ -165,3 +165,12 @@ f61f30343f271335cb39f201607bc8d67827db27 build=1 tests=324/324/0 rc=0 soundness=
     rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T15:23:10Z) -> rc=1
     rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T15:23:10Z) -> rc=1
     rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T15:23:10Z) -> rc=1
+6135700ad66afdd3950c664cd64ff2e5b53bdfcf build=1 tests=324/324/0 rc=0 soundness=+++ known: 0, fail code: 1 rc=1
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T15:45:00Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T15:45:00Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T15:45:01Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T15:45:01Z) -> rc=1
