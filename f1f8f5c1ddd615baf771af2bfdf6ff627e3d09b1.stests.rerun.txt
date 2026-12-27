@@ -1,0 +1,86 @@
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:45 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1 (./soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:45 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1 (./soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:45 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1 (./soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: issue355_substitutivity_lambda_prime_constant_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_prime_constant_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:45 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_prime_constant_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue355_substitutivity_lambda_prime_constant_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_prime_constant_stest.tlaps/issue355_substitutivity_lambda_prime_constant_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_prime_constant_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 1
+rc=1 (./soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: issue376_arg_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+(* will not use fingerprints (because of option `--nofp`), but will now load fingerprints from the file `.tlacache/issue376_arg_order_stest.tlaps/fingerprints`, in order to overwrite with the new fingerprints, and then save the results at the end. *)
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue376_arg_order_stest.tlaps/issue376_arg_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue376_arg_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 1
+rc=1 (./soundness_tests/issue376_arg_order_stest.tla)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:23:52 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1 (./soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla)
