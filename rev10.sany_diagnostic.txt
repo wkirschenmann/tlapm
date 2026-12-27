@@ -1,0 +1,35 @@
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:40:40 with command line:
+\* ../../_build/default/src/tlapm.exe --threads 4 -I ../../library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
+ tlapm ending abnormally with Failure("Error parsing module using SANY backend: 1\nPicked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=37101 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=\nPicked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock\nError: Could not find or load main class tla2sany.xml.XMLExporter\nCaused by: java.lang.ClassNotFoundException: tla2sany.xml.XMLExporter\n")
+Raised at Stdlib.failwith in file "stdlib.ml", line 29, characters 17-33
+Called from Tlapm_lib.main in file "src/tlapm_lib.ml", line 614, characters 24-84
+Called from Tlapm_lib.init in file "src/tlapm_lib.ml", line 660, characters 8-59
+
+@!!BEGIN
+@!!type:error
+@!!url:http://tla.msr-inria.inria.fr/bugs
+@!!msg:Oops, this seems to be a bug in TLAPM.
+Please give feedback to developers.
+
+
+ Failure("Error parsing module using SANY backend: 1\nPicked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=37101 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=\nPicked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock\nError: Could not find or load main class tla2sany.xml.XMLExporter\nCaused by: java.lang.ClassNotFoundException: tla2sany.xml.XMLExporter\n")
+Raised at Stdlib.failwith in file "stdlib.ml", line 29, characters 17-33
+Called from Tlapm_lib.main in file "src/tlapm_lib.ml", line 614, characters 24-84
+Called from Tlapm_lib.init in file "src/tlapm_lib.ml", line 660, characters 8-59
+
+version == "development"
+built_with == "OCaml 5.5.2"
+tlapm_executable == "/home/user/tlapm/_build/default/src/tlapm.exe"
+max_threads == 4
+library_path == "/home/user/tlapm/_build/default/lib/tlapm/stdlib"
+search_path == << "../../library"
+                , "/home/user/tlapm/_build/default/lib/tlapm/stdlib" >>
+zenon == "PATH='/home/user/tlapm/_build/default/lib/tlapm/backends/bin:/root/backends/bin:/root/.claude/rm-guard/e1a6920ee33e1891c569e2badef855af/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/node22/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'; zenon -p0 -x tla -oisar -max-time 1d \"$file\""
+zenon version == "zenon version 0.8.4 [a268] 2017-11-14"
+flatten_obligations == TRUE
+normalize == TRUE
+@!!END
+
