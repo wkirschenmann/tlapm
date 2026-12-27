@@ -1,0 +1,14 @@
+Notes on the rev11 series (branch claude/rev11-tests). Container replaced before this series; setup redone from source.
+
+a5542b7 (first commit):
+- build: rc=1. tlapm.exe builds; the failing part of @src/runtest is the cram test src/fingerprint_budget.t
+  (added upstream in bfc3a9d "Fingerprints: do not compare a resource budget with a timeout", part of the new base,
+  not of the series). Every `prove` call in it outputs nothing that grep matches ([1] instead of status lines).
+  Reproduced by hand: the same tlapm.exe, run in an empty directory without -I as the cram test does, prints
+    Unknown module "TLAPS"   (and then fails)
+  i.e. tlapm cannot find the TLAPS standard library in the build tree. The stdlib site is the `library/` dune dir
+  (its rule downloads CommunityModules.jar); the prescribed command `dune build --force src/tlapm.exe @src/runtest`
+  does not build it, so _build/default/library does not exist. Same root cause as the stdlib error of the 4
+  `--parser sany` soundness cases. Environment/procedure limitation, not necessarily a regression of the series.
+- do_tests: 324/324/0, rc=0 (the stale `known:` lines are fixed).
+- do_soundness_tests: 4 cases with fail code 1, exactly the expected coalescing_escaped_quotes_* (SANY) cases.
