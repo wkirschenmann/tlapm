@@ -1,0 +1,22 @@
+fingerprint_budget.t commands replayed by hand on 3acc4e6fb185fb459c30bba774aec26181c28201 with 'tlapm' = _build/default/src/tlapm.exe and lib/tlapm/{backends,stdlib} reachable (stdlib -> library/). Lines '$ N' give the run.t line of each command.
+$ 4
+$ 10
+status:failed
+$ 12
+status:failed
+already:true
+$ 15
+status:proved
+$ 18
+status:failed
+$ 20
+status:failed
+already:true
+$ 23
+status:failed
+$ 25
+status:failed
+$ 27
+status:failed
+already:true
+replay output == expected output of run.t
