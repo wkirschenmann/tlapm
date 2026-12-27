@@ -1,0 +1,21 @@
+Notes on the rev10 series (branch claude/rev10-tests), base upstream b02ff33.
+
+d2d9421 (first commit), failures as reported by the suites (no source changed):
+- do_tests: 2 failures, both "known bug no longer reproduces, remove the known: line" (exit 3):
+    fast/regression/issue310_mixed_arity_smt_test.tla
+    fast/regression/issue376_arg_order_test.tla
+  (tlapm proves "All 2 obligations"; the test files still carry `known:` lines.)
+- do_soundness_tests: 6 cases with fail code 1:
+  * "known: 1, fail code: 1" (known bug marker, the unsound proof no longer goes through):
+      issue355_substitutivity_lambda_prime_constant_stest.tla
+      issue376_arg_order_stest.tla
+  * exit code 3, all run with `--parser sany`:
+      coalescing_escaped_quotes_box_ptl_stest.tla, coalescing_escaped_quotes_hidden_zenon_stest.tla,
+      coalescing_escaped_quotes_box_smt_stest.tla, coalescing_escaped_quotes_hidden_smt_stest.tla
+    Cause checked by hand: tlapm stops with
+      Failure("Error parsing module using SANY backend: TLAPS standard library cannot be found")
+    The prescribed per-commit block builds only src/tlapm.exe, so _build/default/library (the stdlib site,
+    whose dune rule downloads CommunityModules.jar) does not exist, and the stdlib symlink is dangling.
+    In addition, SANY needs tla2tools.jar in the backends classpath, which the instructions forbid
+    (deps/tla2tools.jar not used). These 4 cases cannot pass in this environment as specified; that is an
+    environment limitation, not necessarily a regression. The other 4 `--parser sany` cases pass.
