@@ -18,3 +18,11 @@ d2d9421b68296d540ce1018a0308f2827f687a1b build=0 tests=324/322/2 rc=3 soundness=
 fffa59e6c3b340363f451aad8dd3968edd52898e build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
 117919d66046a0836ed44fc623a5841339f3fd44 build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
 9574d066dd4a600e331b44f922d1da99eeff3c36 build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+  d2d9421 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see d2d9421b68296d540ce1018a0308f2827f687a1b.rerun.txt)
+  64adc57 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 64adc57951d37bc0470ef4cd24ceb7e81245dffb.rerun.txt)
+  3647f62 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 3647f62c6fd4eb49fc5458d21372773f4a849d8f.rerun.txt)
+  3931cfd rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 3931cfdc448125446b48f5432d6885adbfc6a7fe.rerun.txt)
+  8b62ed7 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 8b62ed7f436203112719441596f76f46e19413cf.rerun.txt)
+  fffa59e rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see fffa59e6c3b340363f451aad8dd3968edd52898e.rerun.txt)
+  117919d rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 117919d66046a0836ed44fc623a5841339f3fd44.rerun.txt)
+  9574d06 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 9574d066dd4a600e331b44f922d1da99eeff3c36.rerun.txt)

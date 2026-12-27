@@ -19,3 +19,10 @@ d2d9421 (first commit), failures as reported by the suites (no source changed):
     In addition, SANY needs tla2tools.jar in the backends classpath, which the instructions forbid
     (deps/tla2tools.jar not used). These 4 cases cannot pass in this environment as specified; that is an
     environment limitation, not necessarily a regression. The other 4 `--parser sany` cases pass.
+
+All 8 rev10 commits: identical outcome (build rc=0; do_tests 324 total / 322 ok / 2 failed; the same 6 soundness
+cases with fail code 1). The `soundness=` field in summary.txt is the LAST "+++ known" line of the run, which here is
+one of the failing cases; the per-case list is above.
+Rerun of each failing test alone, on each commit, idle machine (<sha>.rerun.txt): all 8 failures reproduce on every commit.
+Not done: no test file or source changed; the 4 `--parser sany` cases were not retried with a built stdlib or
+tla2tools.jar, since the prescribed procedure does not build the stdlib site and the jar is excluded.
