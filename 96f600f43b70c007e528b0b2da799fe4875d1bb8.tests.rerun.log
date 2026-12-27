@@ -1,0 +1,12 @@
+###### 2026-12-27 12:07:09 ./TOOLS/do_tests ./fast/regression/issue310_mixed_arity_smt_test.tla
+    ./fast/regression/issue310_mixed_arity_smt_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.09user 0.03system 0:00.13elapsed 99%CPU (0avgtext+0avgdata 27076maxresident)k
+0inputs+200outputs (0major+14279minor)pagefaults 0swaps
+###### 2026-12-27 12:07:09 ./TOOLS/do_tests ./fast/regression/issue376_arg_order_test.tla
+    ./fast/regression/issue376_arg_order_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.09user 0.04system 0:00.13elapsed 102%CPU (0avgtext+0avgdata 29564maxresident)k
+0inputs+136outputs (0major+14428minor)pagefaults 0swaps
