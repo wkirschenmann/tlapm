@@ -121,3 +121,20 @@ de00cb9ca0bd83b11f0dcfb6650a3aa719035ffa build=0 tests=324/322/2 rc=3 soundness=
     rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:59:20Z) -> rc=1
     rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:59:23Z) -> rc=1
     rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:59:28Z) -> rc=1
+8235dad4bac2170918353d67edccf0d01561093f build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+    do_tests FAIL ./fast/regression/issue310_mixed_arity_smt_test.tla: known bug no longer reproduces, remove the known: line
+    do_tests FAIL ./fast/regression/issue376_arg_order_test.tla: known bug no longer reproduces, remove the known: line
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL issue355_substitutivity_lambda_prime_constant_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL issue376_arg_order_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T12:28:03Z) -> rc=3
+    rerun alone: do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T12:28:03Z) -> rc=3
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T12:28:03Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T12:28:03Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T12:28:03Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T12:28:03Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T12:28:06Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T12:28:11Z) -> rc=1
