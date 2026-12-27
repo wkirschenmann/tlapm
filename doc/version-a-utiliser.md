@@ -2,6 +2,20 @@
 
 La version à utiliser est la branche **`main`** du fork `wkirschenmann/tlapm`.
 
+## Télécharger les binaires
+
+Chaque push sur `main`, dont la mise à jour tous les deux jours quand l'amont ou le fork a changé, reconstruit la pré-version `1.6.0-pre` du fork, avec le même tag et les mêmes noms de fichiers que l'amont. Pour passer de l'amont au fork, il suffit de remplacer `tlaplus` par `wkirschenmann` dans l'URL de téléchargement :
+
+```
+wget https://github.com/wkirschenmann/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz
+tar -xzf tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz
+./tlapm/bin/tlapm --version
+```
+
+Les archives `aarch64-linux-gnu` et `arm64-darwin` sont publiées de la même façon. Si l'amont change la version de sa pré-version, le tag et les noms de fichiers changent aussi dans le fork. L'archive macOS peut manquer, ou être plus ancienne que celles de Linux, quand GitHub n'a pas de machine macOS disponible.
+
+## Compiler depuis les sources
+
 ```
 git fetch origin main
 git checkout FETCH_HEAD

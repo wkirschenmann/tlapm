@@ -11,7 +11,51 @@ env:
 permissions:
   contents: write
 jobs:
+  prepare:
+    # Resolve the tag and the name of the rolling pre-release, and create it if missing.
+    # Without the repository variables, as in a fork, use the tag and the name of
+    # upstream's current rolling pre-release: the download URLs then differ from
+    # upstream's only by the repository owner.
+    environment: release
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      name: ${{ steps.resolve.outputs.name }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+    - name: Resolve the version
+      id: resolve
+      env:
+        VERSION: ${{ vars.ROLLING_PRERELEASE_VERSION }}
+        NAME: ${{ vars.ROLLING_PRERELEASE_GITHUB_NAME }}
+      run: |
+        if [ -z "$VERSION" ] || [ -z "$NAME" ]; then
+          UPSTREAM=$(gh api "repos/tlaplus/tlapm/releases?per_page=100" --jq \
+            '[.[] | select(.prerelease and (.name | test("rolling pre-release")))][0] // empty | [.tag_name, .name] | @tsv')
+          IFS=$'\t' read -r VERSION NAME <<< "$UPSTREAM"
+        fi
+        if [ -z "$VERSION" ] || [ -z "$NAME" ]; then
+          echo "::error::No rolling pre-release found upstream"
+          exit 1
+        fi
+        echo "Rolling pre-release: $VERSION ($NAME)"
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "name=$NAME" >> "$GITHUB_OUTPUT"
+    - name: Create the release if missing
+      env:
+        VERSION: ${{ steps.resolve.outputs.version }}
+        NAME: ${{ steps.resolve.outputs.name }}
+      run: |
+        if ! gh release view "$VERSION" > /dev/null; then
+          gh release create "$VERSION" --prerelease --target "$GITHUB_SHA" --title "$NAME" --notes \
+        "The artifacts attached to this release are built from the latest commit to the main branch.
+
+        Unzip the release and run \`./tlapm/bin/tlapm --version\` to print the short hash of the git commit from which it was built."
+        fi
   publish:
+    needs: prepare
     environment: release
     runs-on: ${{ matrix.os }}
     strategy:
@@ -46,7 +90,7 @@ jobs:
           make clean
           make
           if [ $? -eq 0 ]; then
-            make release RELEASE_VERSION=${{ vars.ROLLING_PRERELEASE_VERSION }}
+            make release RELEASE_VERSION=${{ needs.prepare.outputs.version }}
             exit $?
           fi
         done
@@ -63,13 +107,13 @@ jobs:
           exit 1
         fi
         HOST_CPU=$(uname -m)
-        TLAPM_ZIP="tlapm-${{ vars.ROLLING_PRERELEASE_VERSION }}-$HOST_CPU-$OS_TYPE.tar.gz"
+        TLAPM_ZIP="tlapm-${{ needs.prepare.outputs.version }}-$HOST_CPU-$OS_TYPE.tar.gz"
         echo "Asset name: $TLAPM_ZIP"
         ls -lh ${{ env.DUNE_BUILD_DIR }}
         echo "Release version: $(cat "${{ env.DUNE_BUILD_DIR }}/tlapm-release-version")"
         ## Adapted from https://github.com/tlaplus/tlaplus repository
         echo "Crawling rolling pre-release ID..."
-        DRAFT_RELEASE=$(curl -sS -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${{ github.repository }}/releases" --header "Content-Type: application/json" | jq '.[]| select(.name=="${{ vars.ROLLING_PRERELEASE_GITHUB_NAME }}") | .id')
+        DRAFT_RELEASE=$(curl -sS -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${{ github.repository }}/releases" --header "Content-Type: application/json" | jq '.[]| select(.name=="${{ needs.prepare.outputs.name }}") | .id')
         echo "Found release ID: $DRAFT_RELEASE"
         ## Delete old assets and upload replacement assets (if delete fails we still try to upload the new asset)
         RELEASE_ASSETS_URL="https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE/assets"
@@ -80,7 +124,7 @@ jobs:
         echo "Deleting old release from '$ASSET_ID_URL'..."
         curl -sS -X DELETE -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "$ASSET_ID_URL"
         echo "Uploading new release..."
-        curl -s -X POST -H "Content-Type: application/zip" -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" "https://uploads.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE/assets?name=$TLAPM_ZIP" --upload-file "${{ env.DUNE_BUILD_DIR }}/$TLAPM_ZIP"
+        curl -sS --fail-with-body -X POST -H "Content-Type: application/zip" -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" "https://uploads.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE/assets?name=$TLAPM_ZIP" --upload-file "${{ env.DUNE_BUILD_DIR }}/$TLAPM_ZIP"
         ## Refresh published_at so the releases page shows a current date (https://github.com/tlaplus/tlaplus/issues/1211).
         curl -sS -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE -X PATCH --header "Content-Type: application/json" -d '{"draft": true}'
         curl -sS -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE -X PATCH --header "Content-Type: application/json" -d '{"draft": false, "prerelease": true}'
@@ -88,7 +132,7 @@ jobs:
       if: matrix.os == 'ubuntu-24.04'
       run: |
         echo "Creating local tag..."
-        git tag -f "${{ vars.ROLLING_PRERELEASE_VERSION }}"
+        git tag -f "${{ needs.prepare.outputs.version }}"
         git remote
         echo "Updating remote tag..."
-        git push -f origin "${{ vars.ROLLING_PRERELEASE_VERSION }}"
+        git push -f origin "${{ needs.prepare.outputs.version }}"
