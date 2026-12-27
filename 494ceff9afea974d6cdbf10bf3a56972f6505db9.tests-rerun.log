@@ -1,0 +1,11 @@
+###### 2026-12-27 12:03:59 ./TOOLS/do_tests ./rerun_tmp
+    ./rerun_tmp/issue310_mixed_arity_smt_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.07user 0.03system 0:00.10elapsed 111%CPU (0avgtext+0avgdata 27436maxresident)k
+0inputs+192outputs (0major+14297minor)pagefaults 0swaps
+    ./rerun_tmp/issue376_arg_order_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.09user 0.02system 0:00.10elapsed 111%CPU (0avgtext+0avgdata 29516maxresident)k
+0inputs+184outputs (0major+14426minor)pagefaults 0swaps
