@@ -155,3 +155,13 @@ de00cb9ca0bd83b11f0dcfb6650a3aa719035ffa build=0 tests=324/322/2 rc=3 soundness=
     rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T12:49:51Z) -> rc=1
     rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T12:49:53Z) -> rc=1
     rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T12:49:58Z) -> rc=1
+# series claude/rev11-tests, tested 2026-12-27 in a fresh container (setup redone from source: same versions, Isabelle2025 checksum OK, isa_true_test proved by isabelle). Expected failures: the 4 coalescing_escaped_quotes_* SANY cases only.
+f61f30343f271335cb39f201607bc8d67827db27 build=1 tests=324/324/0 rc=0 soundness=+++ known: 0, fail code: 1 rc=1
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T15:23:10Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T15:23:10Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T15:23:10Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: ./soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T15:23:10Z) -> rc=1
