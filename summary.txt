@@ -34,3 +34,6 @@ dddf789efd852ee39358c5eb8940346c7d537fc0 build=0 tests=323/322/1 rc=3 failed: ./
    - stale "known:" markers (bug no longer reproduces, "remove the known: line"): issue376_arg_order_test + issue376_arg_order_stest from b266967 on; issue355_substitutivity_lambda_prime_constant_stest from dddf789 on; issue310_mixed_arity_smt_test from 42a704f on. Still present on the last commit 12bc5ef (tests 324/322/2, soundness 6 failing).
 
 # Series claude/rev11-tests, run 2026-12-27T14:53:41Z. Container had been replaced: setup redone identically (apt z3 4.8.12 / cvc5 1.1.2, OCaml 5.5.2, zenon/ls4/ptl_to_trp from source, Isabelle2025 via dune build deps/isabelle, SHA-256 OK, isa_true_test proved by prover:isabelle)
+# rev11 series stopped on request (replaced) during its first commit; partial 0288e3a logs discarded, nothing reported for rev11.
+
+# Series claude/main-series-review, run 2026-12-27T15:06:09Z, same setup as above (isabelle/, deps/, translate/, opam files identical)
