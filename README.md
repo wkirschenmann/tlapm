@@ -6,6 +6,22 @@ top of upstream, meant as inspiration for upstream: each commit does one thing.
 The upstream README follows below, unchanged; see also the
 [upstream README](https://github.com/tlaplus/tlapm/blob/main/README.md).
 
+**Download.**  Each push to `main` rebuilds the rolling pre-release of this fork,
+with the same tag and file names as upstream's.  To switch from upstream to this
+fork, replace `tlaplus` with `wkirschenmann` in the download URL:
+
+| Platform | Archive |
+|---|---|
+| Linux x86_64 | [`tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz`](https://github.com/wkirschenmann/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz) |
+| Linux ARM64 | [`tlapm-1.6.0-pre-aarch64-linux-gnu.tar.gz`](https://github.com/wkirschenmann/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-aarch64-linux-gnu.tar.gz) |
+| macOS ARM64 | [`tlapm-1.6.0-pre-arm64-darwin.tar.gz`](https://github.com/wkirschenmann/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-arm64-darwin.tar.gz) |
+
+`main` is updated every two days when upstream or this fork has changed, and
+the release follows.  When upstream changes the version of its rolling pre-release, the tag and
+the file names change here too.  The macOS archive can be missing or older than the
+Linux ones, when GitHub has no macOS runner available.  `tlapm --version` prints the
+commit of the build.
+
 The series, in order (`git log b02ff33..main`): first the bug fixes, then the
 optimizations, roughly by decreasing gain, then the optional pruning.  The
 optimizations were selected on samples of increasing size (`bench/samples`);
@@ -102,6 +118,11 @@ It removes unused declarations from the prover input and renumbers Zenon labels,
 without changing the formulas, but z3 is sensitive to that text and one proof of
 `examples/Bakery.tla` fails with it.  A stored failure is therefore reused only
 under the same option; proofs are reused in both cases.
+
+**Fork only.**  "CI: publish the rolling pre-release from this fork" makes the
+release workflow work without upstream's repository variables, and documents the
+download URLs above.  It changes nothing in tlapm, but the releases of this fork
+depend on it: keep it when the series is rebased on upstream.
 
 Fixes #3, #4 and #5 change the encoding of some obligations after their
 fingerprint is computed.  So that a proof stored by an earlier tlapm is
