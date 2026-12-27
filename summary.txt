@@ -48,3 +48,8 @@ Final (rev10): all 8 commits build=0 (dune build with @src/runtest). Every commi
   - soundness, exit 3: coalescing_escaped_quotes_{box_ptl,box_smt,hidden_zenon,hidden_smt}_stest.tla (flags: --parser sany). tlapm says: Failure("Error parsing module using SANY backend: TLAPS standard library cannot be found"). This comes from the setup: _build/default/library does not exist, and tla2tools.jar is not provided.
   Each failing test was rerun alone on an idle machine, on every commit (*.rerun.txt): all 64 reruns fail the same way.
   No source file was changed and no failure was rerun to make it pass.
+
+=== rev11 series (branch claude/rev11-tests), run started 2026-12-27. The container was replaced, so setup was redone the same way: apt z3 4.8.12 and cvc5 1.1.2, opam 5.5.2, dune build deps/isabelle (SHA-256 OK), zenon/ls4/ptl_to_trp built from source, and isa_true_test proved by Isabelle. ===
+e9827e969961138000cadf0ed76c412b9dc04107 build=1 tests=324/324/0 rc=0 soundness="known: 0, fail code: 1" (last case; 204 cases, known-marked=39, fail-code=1: 4, nonzero exit: 4) rc=1
+  e9827e9 failing do_tests: none; failing soundness cases: coalescing_escaped_quotes_box_ptl_stest.tla(exit=3,known=0) coalescing_escaped_quotes_hidden_zenon_stest.tla(exit=3,known=0) coalescing_escaped_quotes_box_smt_stest.tla(exit=3,known=0) coalescing_escaped_quotes_hidden_smt_stest.tla(exit=3,known=0)
+  e9827e9 rerun alone (e9827e969961138000cadf0ed76c412b9dc04107.rerun.txt): coalescing_escaped_quotes_box_ptl_stest.tla: FAIL; coalescing_escaped_quotes_hidden_zenon_stest.tla: FAIL; coalescing_escaped_quotes_box_smt_stest.tla: FAIL; coalescing_escaped_quotes_hidden_smt_stest.tla: FAIL
