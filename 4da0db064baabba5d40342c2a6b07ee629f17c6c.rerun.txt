@@ -1,0 +1,224 @@
+=== do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T11:59:19Z)
+  ./fast/regression/issue310_mixed_arity_smt_test.tla failed with return code 3
+#### stdout:
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:19 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe -I /home/user/tlapm/library --toolbox 0 0 --nofp issue310_mixed_arity_smt_test.tla --stretch 1 --debug=tempfiles
+
+(* created new ".tlacache/issue310_mixed_arity_smt_test.tlaps/issue310_mixed_arity_smt_test.thy" *)
+(* fingerprints written in ".tlacache/issue310_mixed_arity_smt_test.tlaps/fingerprints" *)
+#### stderr:
+@!!BEGIN
+@!!type:obligation
+@!!id:1
+@!!loc:15:1:15:3
+@!!status:to be proved
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:2
+@!!loc:15:4:15:7
+@!!status:to be proved
+@!!END
+
+@!!BEGIN
+@!!type:obligationsnumber
+@!!count:2
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:2
+@!!loc:15:4:15:7
+@!!status:trivial
+@!!prover:tlapm
+@!!already:false
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:1
+@!!loc:15:1:15:3
+@!!status:proved
+@!!prover:smt
+@!!meth:time-limit: 5; time-used: 0.0 (0%)
+@!!already:false
+@!!END
+
+File "./issue310_mixed_arity_smt_test.tla", line 1, character 1 to line 17, character 64:
+[INFO]: All 2 obligations proved.
+FAILED
+
+total:   1
+success: 0
+failure: 1
+
+**** WARNING: SOME TESTS FAILED ****
+
+rc=3
+--- tests.log:
+###### 2026-12-27 11:59:19 ./TOOLS/do_tests ./fast/regression/issue310_mixed_arity_smt_test.tla
+    ./fast/regression/issue310_mixed_arity_smt_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.12user 0.05system 0:00.16elapsed 108%CPU (0avgtext+0avgdata 27136maxresident)k
+0inputs+80outputs (0major+14284minor)pagefaults 0swaps
+=== do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T11:59:19Z)
+  ./fast/regression/issue376_arg_order_test.tla failed with return code 3
+#### stdout:
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_test.tla --stretch 5 --debug=tempfiles
+
+(* created new ".tlacache/issue376_arg_order_test.tlaps/issue376_arg_order_test.thy" *)
+(* fingerprints written in ".tlacache/issue376_arg_order_test.tlaps/fingerprints" *)
+#### stderr:
+@!!BEGIN
+@!!type:obligation
+@!!id:2
+@!!loc:18:1:18:3
+@!!status:to be proved
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:3
+@!!loc:18:4:18:5
+@!!status:to be proved
+@!!END
+
+@!!BEGIN
+@!!type:obligationsnumber
+@!!count:2
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:3
+@!!loc:18:4:18:5
+@!!status:trivial
+@!!prover:tlapm
+@!!already:false
+@!!END
+
+@!!BEGIN
+@!!type:obligation
+@!!id:2
+@!!loc:18:1:18:3
+@!!status:proved
+@!!prover:smt
+@!!meth:time-limit: 25; time-used: 0.0 (0%)
+@!!already:false
+@!!END
+
+File "./issue376_arg_order_test.tla", line 1, character 1 to line 20, character 59:
+[INFO]: All 2 obligations proved.
+FAILED
+
+total:   1
+success: 0
+failure: 1
+
+**** WARNING: SOME TESTS FAILED ****
+
+rc=3
+--- tests.log:
+###### 2026-12-27 11:59:19 ./TOOLS/do_tests ./fast/regression/issue376_arg_order_test.tla
+    ./fast/regression/issue376_arg_order_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.12user 0.05system 0:00.15elapsed 109%CPU (0avgtext+0avgdata 29544maxresident)k
+0inputs+72outputs (0major+14435minor)pagefaults 0swaps
+=== do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T11:59:20Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T11:59:20Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T11:59:20Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:59:20Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: issue355_substitutivity_lambda_prime_constant_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_prime_constant_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_prime_constant_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_prime_constant_stest.tlaps/issue355_substitutivity_lambda_prime_constant_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_prime_constant_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 1
+rc=1
+=== do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:59:23Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: issue376_arg_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:23 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue376_arg_order_stest.tlaps/issue376_arg_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue376_arg_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 1
+rc=1
+=== do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:59:28Z)
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 11:59:29 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
