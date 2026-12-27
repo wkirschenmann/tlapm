@@ -1,0 +1,149 @@
+--- a/LongPollTimedTheorems_proofs.tla
++++ b/LongPollTimedTheorems_proofs.tla
+@@ -1577 +1577 @@
+-  <2>. QED BY <2>1, ExpandENABLED DEF Phase1Return, PollTimedWheel!ReturnLease, PollTimedWheel!Bump, PollTimedWheel!WheelTowerL2General!Return, vars,
++  <2>. QED BY Isa, <2>1, ExpandENABLED DEF Phase1Return, PollTimedWheel!ReturnLease, PollTimedWheel!Bump, PollTimedWheel!WheelTowerL2General!Return, vars,
+@@ -1606 +1606 @@
+-      BY <2>0, <2>1, ExpandENABLED
++      BY Isa, <2>0, <2>1, ExpandENABLED
+@@ -1614 +1614 @@
+-      BY <2>0, <2>2, ExpandENABLED
++      BY Isa, <2>0, <2>2, ExpandENABLED
+@@ -1637 +1637 @@
+-      BY <2>0, <2>1, ExpandENABLED
++      BY Isa, <2>0, <2>1, ExpandENABLED
+@@ -1645 +1645 @@
+-      BY <2>0, <2>2, ExpandENABLED
++      BY Isa, <2>0, <2>2, ExpandENABLED
+@@ -1688 +1688 @@
+-      BY <3>1, <3>2, <3>3, ExpandENABLED
++      BY Isa, <3>1, <3>2, <3>3, ExpandENABLED
+@@ -1790 +1790 @@
+-  <2>1. ENABLED <<Phase2End>>_vars BY <1>0, <1>a, ExpandENABLED DEF Phase2End, vars
++  <2>1. ENABLED <<Phase2End>>_vars BY Isa, <1>0, <1>a, ExpandENABLED DEF Phase2End, vars
+@@ -1797 +1797 @@
+-  <2>2. ENABLED <<Phase2Skip(k)>>_vars BY <1>0, <2>0, <2>1, ExpandENABLED DEF Phase2Skip, vars
++  <2>2. ENABLED <<Phase2Skip(k)>>_vars BY Isa, <1>0, <2>0, <2>1, ExpandENABLED DEF Phase2Skip, vars
+@@ -1812 +1812 @@
+-    BY <2>0, <2>1, <2>2, <1>0, ExpandENABLED DEF Phase2PickWithFrame, WheelUnchanged, vars
++    BY Isa, <2>0, <2>1, <2>2, <1>0, ExpandENABLED DEF Phase2PickWithFrame, WheelUnchanged, vars
+@@ -1830 +1830 @@
+-    BY <2>0, <2>1, <2>2, <1>0, ExpandENABLED DEF Phase2ObserveRead, WheelUnchanged, vars
++    BY Isa, <2>0, <2>1, <2>2, <1>0, ExpandENABLED DEF Phase2ObserveRead, WheelUnchanged, vars
+@@ -1958 +1958 @@
+-  <2>2. ENABLED <<CancelAllSkip(k)>>_vars BY <1>0, <1>a, <2>1, ExpandENABLED DEF CancelAllSkip, vars, LEASE_STATE_ACTIVE
++  <2>2. ENABLED <<CancelAllSkip(k)>>_vars BY Isa, <1>0, <1>a, <2>1, ExpandENABLED DEF CancelAllSkip, vars, LEASE_STATE_ACTIVE
+@@ -1980 +1980 @@
+-        BY <3>1, <1>0, <2>0, <2>q, <2>r, ExpandENABLED
++        BY Isa, <3>1, <1>0, <2>0, <2>q, <2>r, ExpandENABLED
+@@ -1985 +1985 @@
+-        BY <3>2, <1>0, <2>0, <2>q, <2>r, ExpandENABLED
++        BY Isa, <3>2, <1>0, <2>0, <2>q, <2>r, ExpandENABLED
+@@ -2001 +2001 @@
+-    BY <1>0, <2>0, <2>q, ExpandENABLED DEF CancelAllObserveRead, WheelUnchanged, vars
++    BY Isa, <1>0, <2>0, <2>q, ExpandENABLED DEF CancelAllObserveRead, WheelUnchanged, vars
+@@ -2088 +2088 @@
+-  BY DEF Fairness, ManagerFairness, FairTick, FairPhase1Return, FairPhase1HandFinish, FairHandStep, FairPhase2Step, FairCancelAllStep, FairCancelAllReturn, FairCancelAllEnd, FairReclaimBegin, FairReclaimReturn
++  BY Isa DEF Fairness, ManagerFairness, FairTick, FairPhase1Return, FairPhase1HandFinish, FairHandStep, FairPhase2Step, FairCancelAllStep, FairCancelAllReturn, FairCancelAllEnd, FairReclaimBegin, FairReclaimReturn
+@@ -2533 +2533 @@
+-  <2> QED BY <1>2, TL_AlwaysForall
++  <2> QED BY Zenon, <1>2, TL_AlwaysForall
+@@ -2545 +2545 @@
+-<1>1. Spec => WF_vars(PollWheelStep(PollTimedWheel!Clock)) BY DEF Spec, Fairness, WheelFairness
++<1>1. Spec => WF_vars(PollWheelStep(PollTimedWheel!Clock)) BY Isa DEF Spec, Fairness, WheelFairness
+@@ -2967 +2967 @@
+-  <2> QED BY <1>2, TL_AlwaysForall
++  <2> QED BY Zenon, <1>2, TL_AlwaysForall
+@@ -3869 +3869 @@
+-    BY DEF Fairness, ManagerFairness
++    BY Isa DEF Fairness, ManagerFairness
+@@ -4030 +4030 @@
+-      BY DEF Fairness, ManagerFairness
++      BY Isa DEF Fairness, ManagerFairness
+@@ -4337 +4337 @@
+-<1>. QED BY <1>1, <1>2, <1>3, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!AdvanceLevel0, PollTimedWheel!WheelTowerL2General!Close, PollTimedWheel!CanAdvanceLevel0,
++<1>. QED BY Isa, <1>1, <1>2, <1>3, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!AdvanceLevel0, PollTimedWheel!WheelTowerL2General!Close, PollTimedWheel!CanAdvanceLevel0,
+@@ -4361 +4361 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!ClimbUp,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!ClimbUp,
+@@ -4405 +4405 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, DropBranch, PollTimedWheel!WheelTowerL2General!DropJob, LEASE_STATE_ACTIVE, PollTimedWheel!WheelTowerL2General!LEASE_STATE_ACTIVE,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, DropBranch, PollTimedWheel!WheelTowerL2General!DropJob, LEASE_STATE_ACTIVE, PollTimedWheel!WheelTowerL2General!LEASE_STATE_ACTIVE,
+@@ -4413 +4413 @@
+-<1>. QED BY <1>1, <1>2, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, ExpireBranch, PollTimedWheel!WheelTowerL2General!ExpireJob, PollTimedWheel!Bump,
++<1>. QED BY Isa, <1>1, <1>2, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, ExpireBranch, PollTimedWheel!WheelTowerL2General!ExpireJob, PollTimedWheel!Bump,
+@@ -4426 +4426 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, ChooseBranch, PollTimedWheel!WheelTowerL2General!Choose, LEASE_STATE_ACTIVE, PollTimedWheel!WheelTowerL2General!LEASE_STATE_ACTIVE,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, ChooseBranch, PollTimedWheel!WheelTowerL2General!Choose, LEASE_STATE_ACTIVE, PollTimedWheel!WheelTowerL2General!LEASE_STATE_ACTIVE,
+@@ -4434 +4434 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, SkipBranch, PollTimedWheel!WheelTowerL2General!Skip, PollTimedWheel!ReadIfNew,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, SkipBranch, PollTimedWheel!WheelTowerL2General!Skip, PollTimedWheel!ReadIfNew,
+@@ -4445 +4445 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, WriteBranch, PollTimedWheel!WheelTowerL2General!Write,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, WriteBranch, PollTimedWheel!WheelTowerL2General!Write,
+@@ -4478 +4478 @@
+-    BY ExpandENABLED DEF CheckOpenActive, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
++    BY Isa, ExpandENABLED DEF CheckOpenActive, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
+@@ -4484 +4484 @@
+-    BY ExpandENABLED DEF CheckOpenInactive, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
++    BY Isa, ExpandENABLED DEF CheckOpenInactive, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
+@@ -4492 +4492 @@
+-    BY <2>0, ExpandENABLED DEF CheckBackToNewJob, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
++    BY Isa, <2>0, ExpandENABLED DEF CheckBackToNewJob, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
+@@ -4498 +4498 @@
+-    BY ExpandENABLED DEF CheckGone, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
++    BY Isa, ExpandENABLED DEF CheckGone, CheckFrame, vars, abstractVars, pollWheelVars, managerVars
+@@ -4529 +4529 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!PassEnd,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!PassEnd,
+@@ -4557 +4557 @@
+-<1>. QED BY <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!ClimbPass, PollTimedWheel!WheelTowerL2General!Close, PollTimedWheel!WheelTowerL2General!CanClose,
++<1>. QED BY Isa, <1>1, ExpandENABLED DEF PollWheelStep, ExpireOnlyWhenDue, PollTimedWheel!ClimbPass, PollTimedWheel!WheelTowerL2General!Close, PollTimedWheel!WheelTowerL2General!CanClose,
+@@ -4573 +4573 @@
+-  BY <1>1, ExpandENABLED DEF StartClimbAt, vars, abstractVars, pollWheelVars, managerVars
++  BY Isa, <1>1, ExpandENABLED DEF StartClimbAt, vars, abstractVars, pollWheelVars, managerVars
+@@ -4594 +4594 @@
+-  BY <1>1, <1>3, ExpandENABLED DEF DrainCopyAt, vars, abstractVars, pollWheelVars, managerVars
++  BY Isa, <1>1, <1>3, ExpandENABLED DEF DrainCopyAt, vars, abstractVars, pollWheelVars, managerVars
+@@ -4645 +4645 @@
+-BY DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessGone, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
++BY Isa, DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessGone, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
+@@ -4649 +4649 @@
+-BY DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessJob, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
++BY Isa, DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessJob, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
+@@ -4655 +4655 @@
+-<1>. QED BY <1>1, DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessExpire, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
++<1>. QED BY Isa, <1>1, DrainProcessNotStuttering, ExpandENABLED DEF DrainProcessExpire, DrainProcessCommon, vars, abstractVars, pollWheelVars, managerVars
+@@ -4861 +4861 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4876 +4876 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4888 +4888 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4900 +4900 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4913 +4913 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4926 +4926 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4939 +4939 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4953 +4953 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4967 +4967 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4979 +4979 @@
+-    BY DEF Fairness, WheelFairness
++    BY Isa DEF Fairness, WheelFairness
+@@ -4998 +4998 @@
+-    BY DEF Fairness, ManagerFairness
++    BY Isa DEF Fairness, ManagerFairness
