@@ -1,3 +1,116 @@
+This fork: faster tlapm, and fixes pending upstream
+====================================================
+This is a fork of [tlaplus/tlapm](https://github.com/tlaplus/tlapm), based on
+upstream commit `7f1d135`.  Its `main` branch adds a short series of commits on
+top of upstream, meant as inspiration for upstream: each commit does one thing.
+The upstream README follows below, unchanged; see also the
+[upstream README](https://github.com/tlaplus/tlapm/blob/main/README.md).
+
+The series, in order (`git log 7f1d135..main`): first the bug fixes, then the
+optimizations, roughly by decreasing gain, then the optional pruning.  The
+optimizations were selected on samples of increasing size (`bench/samples`);
+commits that build on one another are kept together.
+
+**Bug fixes.**  The text of each upstream issue is in
+[`doc/issues/`](doc/issues/README.md).  A local fix is dropped as soon as
+upstream fixes the bug.
+
+| # | Change | Bug | Issue |
+|---|---|---|---|
+| 1 | Count a named theorem as two hypotheses when localizing an instance | unsound: proves a false theorem | #385, `comment-385.md` |
+| 2 | Drop no assumption from a parameterized instance's theorem | crash `naxs > #cx` | `issue-param-instance-crash.md` |
+| 3 | Order the arguments of a coalesced formula by occurrence | unsound | #376, #310, `issue-coalesce.md` |
+| 4 | Do not pass temporal LAMBDA arguments to the backends | unsound | `issue-flex-lambda.md` |
+| 5 | Put the arity of a coalesced symbol in its name | Zenon crash | `issue-arity.md` |
+| 6 | Shift the indexed body of a function definition under its own binder | assertion failure | `issue-expandenabled-fcn.md` |
+| 7 | Kill timed-out provers with SIGTERM, not SIGHUP | provers outlive tlapm under `nohup` | #351, `issue-sighup.md` |
+| 8 | Report an operator not found when no selector follows its name | `Expr.Anon: 1EMPTY` | `issue-anon-1empty.md` |
+| 9 | Do not compare a resource budget with a timeout in the fingerprints | stale failure reported | `issue-rlimit-cache.md` |
+
+**Optimizations.**  "Effect of removing it" is the increase observed when the
+commit alone is removed from the series: the larger, the more the commit
+matters.  "real" is a full proof with the real provers; "stub" uses provers that
+record their input and always fail, so that every obligation is translated for
+every prover, which overstates the cost of the translation.  Most figures come
+from one run per version, with the reference measured again every three
+versions; differences below 5 % are within the noise.  "—": later commits build
+on this one, so that it cannot be removed alone.  Effects do not add up.
+
+| # | Change | Group | Effect of removing it | Sample | Provers |
+|---|---|---|---|---|---|
+| 10 | Prep: keep the hypotheses rebuilt by find_meth shared across obligations | A | +184 % CPU | Sample7 | stub |
+| 11 | Prep: reuse the level annotations of the context prefix shared with the previous obligation | A | — |  |  |
+| 12 | Prep: resume expand_defs from the context prefix shared with the previous obligation | A | — |  |  |
+| 13 | Subst: apply the shifts of crossed Bump layers once | A | — |  |  |
+| 14 | Subst: constant-time substitution table for the cached expand_defs | A | — |  |  |
+| 15 | Rewrite: constant-time substitution in elim_flex | A | +5 % CPU | Sample5 | stub |
+| 16 | Prep: blank the hidden definitions that nothing visible reaches | A | +23 % CPU | Sample7 | stub |
+| 17 | Prep: resume the normalization from the context prefix shared with the previous obligation | A | +64 % CPU | Sample7 | stub |
+| 18 | Action: resume the frontend passes from the context prefix shared with the previous obligation | A | — |  |  |
+| 19 | Action: blank the hidden facts first | A | +15 % CPU | Sample7 | real |
+| 20 | Action: blank the hidden definition bodies before the prime passes | A | +17 % CPU | Sample3 | stub |
+| 21 | SubstOp: do not annotate the bodies of hidden definitions | A | +14 % CPU | Sample3 | stub |
+| 22 | Levels: stop the level cache pinning one context per obligation | B | — |  |  |
+| 23 | Schedule: release each proof task once the scheduler pulls it | B | +60 % peak memory | Sample2 | stub |
+| 24 | Levels: release the level cache of each elaborated module | B | — |  |  |
+| 25 | Levels: memoize the result of the level computation per node | B | +50 % CPU | Sample6 | stub |
+| 26 | Elab: key the actplus recursion guard on context positions |  | +5 % CPU | Sample4 | stub |
+| 27 | Visit: return unchanged nodes from map instead of copies | C | — |  |  |
+| 28 | Deque: cheaper nth, first_n and equal on rear-heavy deques | C | +28 % CPU | Sample7 | stub |
+| 29 | Deque: walk the lists directly | C | +2 % CPU | Sample7 | real |
+| 30 | Levels: resolve de Bruijn reference levels without slicing the context | D | — |  |  |
+| 31 | Levels: constant-time de Bruijn lookups on large contexts | D | — |  |  |
+| 32 | Deque: extend positional indexes instead of rebuilding them | D | +8 % CPU | Sample6 | real |
+| 33 | Prep: collect the identifiers of an obligation only when needed | D | +59 % CPU | Sample7 | stub |
+| 34 | Visit: incremental collect_identifiers | D | +17 % CPU | Sample6 | stub |
+| 35 | Flatten: substitute the rest of the context once, not after every fact |  | +7 % CPU | Sample7 | real |
+| 36 | Ctx: keep the printed names in one map |  | +7 % CPU | Sample7 | real |
+| 37 | Smtlib: escape identifiers with a table |  | +55 % CPU | Sample7 | real |
+| 38 | Smtlib: print the declarations of constants directly |  | +6 % CPU | Sample4 | stub |
+| 39 | Elab: share the elaboration of common unit prefixes between modules |  | +77 % CPU | Sample7 | stub |
+| 40 | Anon: look hypotheses up by name in a persistent map |  | +7 % CPU | Sample7 | real |
+| 41 | Elab: skip lambdify when nothing needs it |  | +27 % CPU | Sample7 | real |
+| 42 | Elab: look used identifiers up in a set |  | +10 % CPU | Sample6 | stub |
+| 43 | Start with a 192 MB minor heap |  | +12 % CPU | Sample7 | real |
+| 44 | Pltl: blank the hidden definitions and facts |  | +46 % CPU | Sample7 | real |
+| 45 | Subst: drop an assertion that is quadratic in the context size |  | +28 % CPU | Sample7 | real |
+| 46 | Elab: make ENABLED-axioms detection linear in context size |  | +7 % CPU | Sample7 | real |
+| 47 | Property: monomorphic pid equality, loop-based lookups |  | +6 % CPU | Sample7 | real |
+
+The groups were measured when they were selected, each against the series
+without it at that point (stub provers):
+
+| Group | Commits | Sample | CPU | Peak memory |
+|---|---|---|---|---|
+| A: work shared between consecutive obligations | 10–21 | Sample1 | −83 % | −91 % |
+| B: level cache | 22–25 | Sample2 | −49 % | −73 % |
+| C: visits and deques | 27–29 | Sample2 | −46 % | −20 % |
+| D: context lookups and identifiers | 30–34, without 32 | Sample2 | −36 % | not recorded |
+
+**Pruning.**  #48 drops the hidden definitions and facts that the goal does not
+reach.  It is off by default and `--prune` turns it on.  Full proofs with the
+real provers, every obligation proved (Sample7: mean of two runs; Sample5: one
+run, without `bench/samples/Sample5/provers.patch`):
+
+| Sample | Wall time, default | Wall time, `--prune` | tlapm CPU, default | tlapm CPU, `--prune` |
+|---|---|---|---|---|
+| Sample5 | 220 s | 175 s | 116 s | 71 s |
+| Sample7 | 66 s | 44 s | 61 s | 39 s |
+
+It removes unused declarations from the prover input and renumbers Zenon labels,
+without changing the formulas, but z3 is sensitive to that text and one proof of
+`examples/Bakery.tla` fails with it.  A stored failure is therefore reused only
+under the same option; proofs are reused in both cases.
+
+Fixes #3, #4 and #5 change the encoding of some obligations after their
+fingerprint is computed.  So that a proof stored by an earlier tlapm is
+not reused, they add a version of the encoding to every fingerprint
+(`Fingerprints.encoding_version`): every fingerprint differs from
+upstream's, and the first run after the upgrade proves everything again.
+
+By default, every optimization leaves the obligations, their status, the
+fingerprints and the text sent to the provers as the fixes have them.
+
 The TLA⁺ Proof System
 =====================
 [![Build & Test](https://github.com/tlaplus/tlapm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tlaplus/tlapm/actions/workflows/ci.yml)

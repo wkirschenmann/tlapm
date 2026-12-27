@@ -1,0 +1,1026 @@
+---------------------------- MODULE Graph2Theorems -----------------------------
+(******************************************************************************)
+(* Proofs of all the properties of Graph2.                                    *)
+(******************************************************************************)
+
+EXTENDS Graph2
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                                  BRIDGES                                   *)
+(******************************************************************************)
+
+(**
+ * Under the instance, the graph operators of Graph1 denote those of Graph2.
+ *)
+LEMMA LemG1Bridges ==
+    /\ \A G, n : G1!Predecessor(G, n) = Predecessor(G, n)
+    /\ \A G, n : G1!Successor(G, n) = Successor(G, n)
+    /\ \A G : G1!Source(G) = Source(G)
+    /\ \A G, H : G1!GraphUnion(G, H) = GraphUnion(G, H)
+    /\ \A G, T, O : G1!IsDDGraph(G, T, O) <=> IsDDGraph(G, T, O)
+    /\ \A S : G1!IsFiniteSet(S) <=> IsFiniteSet(S)
+    /\ \A S : G1!DirectedGraphOf(S) = DirectedGraphOf(S)
+    /\ \A G : G1!DirectedSubgraph(G) = DirectedSubgraph(G)
+
+(**
+ * Under the instance, the sets of objects of Object2 denote those of Graph2.
+ *)
+LEMMA LemO2Bridges ==
+    /\ O2!UnknownObject = UnknownObject
+    /\ O2!RegisteredObject = RegisteredObject
+    /\ O2!CompletedObject = CompletedObject
+    /\ O2!AbortedObject = AbortedObject
+    /\ \A S : O2!IsFiniteSet(S) <=> IsFiniteSet(S)
+
+(**
+ * Under the instance, the operators of Task2 denote those of Graph2.
+ *)
+LEMMA LemT2Bridges ==
+    /\ \A S, T : T2!Bijection(S, T) = Bijection(S, T)
+    /\ \A S : T2!Cardinality(S) = Cardinality(S)
+    /\ \A t \in Task : T2!PreviousAttempts(t) = PreviousAttempts(t)
+    /\ \A S : T2!IsFiniteSet(S) <=> IsFiniteSet(S)
+    /\ T2!UnknownTask = UnknownTask
+    /\ T2!RegisteredTask = RegisteredTask
+    /\ T2!StagedTask = StagedTask
+    /\ T2!AssignedTask = AssignedTask
+    /\ T2!SucceededTask = SucceededTask
+    /\ T2!FailedTask = FailedTask
+    /\ T2!DiscardedTask = DiscardedTask
+    /\ T2!CompletedTask = CompletedTask
+    /\ T2!RetriedTask = RetriedTask
+    /\ T2!AbortedTask = AbortedTask
+    /\ T2!LinkedTask = LinkedTask
+
+(**
+ * The assumptions of Graph2 imply those of Graph1.
+ *)
+LEMMA LemG1Assumptions == G1!Assumptions
+
+(**
+ * The assumptions of Graph2 imply those of Object2.
+ *)
+LEMMA LemO2Assumptions == O2!Assumptions
+
+(**
+ * The assumptions of Graph2 imply those of Task2.
+ *)
+LEMMA LemT2Assumptions == T2!Assumptions
+
+(**
+ * The sets of tasks and objects of Graph1 under the refinement mappings.
+ *)
+LEMMA LemG1BarStates ==
+    /\ G1!UnknownTask = UnknownTask
+    /\ G1!RegisteredTask = RegisteredTask
+    /\ G1!StagedTask = StagedTask
+    /\ G1!AssignedTask = AssignedTask
+    /\ G1!UnknownObject = UnknownObject
+    /\ G1!RegisteredObject = RegisteredObject
+    /\ TypeOk
+       => /\ G1!ProcessedTask
+                = UNION {SucceededTask, FailedTask, DiscardedTask}
+          /\ G1!FinalizedTask
+                = UNION {CompletedTask, RetriedTask, AbortedTask}
+          /\ G1!FinalizedObject = CompletedObject \union AbortedObject
+
+(**
+ * The refinement mappings are unchanged when the states are.
+ *)
+LEMMA LemBarStutter ==
+    /\ taskState' = taskState => taskStateBar' = taskStateBar
+    /\ objectState' = objectState => objectStateBar' = objectStateBar
+
+(**
+ * A node is open in Graph2 exactly when it is open in Graph1, so the open
+ * ancestries coincide.
+ *)
+LEMMA LemG1OpenAncestry ==
+    ASSUME TypeOk
+    PROVE  /\ \A n : G1!IsOpenNode(n) <=> IsOpenNode(n)
+           /\ \A o : G1!OA(o) = OA(o)
+
+(**
+ * Under the instance, the invariants of Graph1 about the dependency graph
+ * alone state the same facts in Graph2.
+ *)
+LEMMA LemG1GraphInvariants ==
+    /\ G1!DepsCompliant <=> IsDDGraph(deps, Task, Object)
+    /\ G1!DepsFinite <=> IsFiniteSet(deps.node)
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                               HELPER LEMMAS                                *)
+(******************************************************************************)
+
+(**
+ * Only the registration of a graph changes the dependency graph.
+ *)
+LEMMA LemDepsChangeRegistersGraph ==
+    ASSUME [Next]_vars, deps' /= deps
+    PROVE  \E G \in DirectedGraphOf(Task \union Object) : RegisterGraph(G)
+
+(**
+ * The dependency graph only grows. Not lifted from Graph1: the lift would
+ * assume GraphStateIntegrity, which the step simulation of Graph1 needs.
+ *)
+LEMMA LemDepsMonotone ==
+    [Next]_vars
+    => /\ deps.node \subseteq deps'.node
+       /\ deps.edge \subseteq deps'.edge
+
+(**
+ * The producers of an object are tasks.
+ *)
+LEMMA LemProducersAreTasks ==
+    ASSUME NEW o \in Object
+    PROVE  G1!DepsCompliant => Predecessor(deps, o) \subseteq Task
+
+(**
+ * The open ancestry of an object that eventually stops growing eventually
+ * keeps its nodes.
+ *)
+LEMMA LemUpstreamStabilizationNodeSets ==
+    ASSUME NEW o, o \in Object
+    PROVE  UpstreamStabilization!At(o)
+           => <>[][(OA(o).node)' \subseteq OA(o).node]_vars
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                              TYPE CORRECTNESS                              *)
+(******************************************************************************)
+
+LEMMA LemTypeOk == Init /\ [][Next]_vars => []TypeOk
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                              STEP SIMULATION                               *)
+(******************************************************************************)
+
+LEMMA LemInitSimulateG1Init == Init => G1!Init
+
+LEMMA LemRegisterGraphSimulateG1RegisterGraph ==
+    ASSUME NEW G
+    PROVE  TypeOk /\ RegisterGraph(G) => G1!RegisterGraph(G)
+
+LEMMA LemTargetObjectsSimulateG1TargetObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  TypeOk /\ TargetObjects(O) => G1!TargetObjects(O)
+
+LEMMA LemUntargetObjectsSimulateG1UntargetObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  UntargetObjects(O) => G1!UntargetObjects(O)
+
+(**
+ * Completing an object finalizes it.
+ *)
+LEMMA LemCompleteObjectsSimulateG1FinalizeObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  TypeOk /\ CompleteObjects(O) => G1!FinalizeObjects(O)
+
+(**
+ * Aborting an object finalizes it.
+ *)
+LEMMA LemAbortObjectsSimulateG1FinalizeObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  TypeOk /\ AbortObjects(O) => G1!FinalizeObjects(O)
+
+(**
+ * Linking failed tasks to their next attempts leaves the states unchanged.
+ *)
+LEMMA LemSetTaskRetriesSimulateG1Stuttering ==
+    ASSUME NEW T \in SUBSET Task, NEW U \in SUBSET Task
+    PROVE  SetTaskRetries(T, U) => UNCHANGED G1!vars
+
+LEMMA LemStageTasksSimulateG1StageTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  TypeOk /\ StageTasks(T) => G1!StageTasks(T)
+
+(**
+ * Discarding a task processes it.
+ *)
+LEMMA LemDiscardTasksSimulateG1DiscardTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  DiscardTasks(T) => G1!DiscardTasks(T)
+
+LEMMA LemAssignTasksSimulateG1AssignTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  AssignTasks(T) => G1!AssignTasks(T)
+
+LEMMA LemReleaseTasksSimulateG1ReleaseTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ReleaseTasks(T) => G1!ReleaseTasks(T)
+
+(**
+ * Each outcome of processing is the processed state of Graph1.
+ *)
+LEMMA LemProcessTasksSimulateG1ProcessTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ProcessTasks(T) => G1!ProcessTasks(T)
+
+(**
+ * Completing a task finalizes it.
+ *)
+LEMMA LemCompleteTasksSimulateG1FinalizeTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  TypeOk /\ CompleteTasks(T) => G1!FinalizeTasks(T)
+
+(**
+ * Aborting a task finalizes it.
+ *)
+LEMMA LemAbortTasksSimulateG1FinalizeTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  TypeOk /\ AbortTasks(T) => G1!FinalizeTasks(T)
+
+(**
+ * Retrying a task finalizes it. The guard of the finalization of Graph1
+ * follows from GraphStateIntegrity.
+ *)
+LEMMA LemRetryTasksSimulateG1FinalizeTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  TypeOk /\ GraphStateIntegrity /\ RetryTasks(T)
+           => G1!FinalizeTasks(T)
+
+LEMMA LemNextSimulateG1Next ==
+    TypeOk /\ GraphStateIntegrity /\ [Next]_vars => [G1!Next]_G1!vars
+
+LEMMA LemInitSimulateO2Init == Init => O2!Init
+
+(**
+ * Registering a graph registers its unknown objects.
+ *)
+LEMMA LemRegisterGraphSimulateO2RegisterObjects ==
+    ASSUME NEW G
+    PROVE  RegisterGraph(G)
+           => O2!RegisterObjects(G.node \intersect UnknownObject)
+
+LEMMA LemTargetObjectsSimulateO2TargetObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  TargetObjects(O) => O2!TargetObjects(O)
+
+LEMMA LemUntargetObjectsSimulateO2UntargetObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  UntargetObjects(O) => O2!UntargetObjects(O)
+
+LEMMA LemCompleteObjectsSimulateO2CompleteObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  CompleteObjects(O) => O2!CompleteObjects(O)
+
+LEMMA LemAbortObjectsSimulateO2AbortObjects ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  AbortObjects(O) => O2!AbortObjects(O)
+
+LEMMA LemSetTaskRetriesSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task, NEW U \in SUBSET Task
+    PROVE  SetTaskRetries(T, U) => UNCHANGED O2!vars
+
+LEMMA LemStageTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  StageTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemDiscardTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  DiscardTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemAssignTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  AssignTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemReleaseTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ReleaseTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemProcessTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ProcessTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemCompleteTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  CompleteTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemAbortTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  AbortTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemRetryTasksSimulateO2Stuttering ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  RetryTasks(T) => UNCHANGED O2!vars
+
+LEMMA LemNextSimulateO2Next == [Next]_vars => [O2!Next]_O2!vars
+
+LEMMA LemInitSimulateT2Init == Init => T2!Init
+
+(**
+ * Registering a graph registers its tasks.
+ *)
+LEMMA LemRegisterGraphSimulateT2RegisterTasks ==
+    ASSUME NEW G
+    PROVE  RegisterGraph(G) => T2!RegisterTasks(G.node \intersect Task)
+
+LEMMA LemTargetObjectsSimulateT2Stuttering ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  TargetObjects(O) => UNCHANGED T2!vars
+
+LEMMA LemUntargetObjectsSimulateT2Stuttering ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  UntargetObjects(O) => UNCHANGED T2!vars
+
+LEMMA LemCompleteObjectsSimulateT2Stuttering ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  CompleteObjects(O) => UNCHANGED T2!vars
+
+LEMMA LemAbortObjectsSimulateT2Stuttering ==
+    ASSUME NEW O \in SUBSET Object
+    PROVE  AbortObjects(O) => UNCHANGED T2!vars
+
+LEMMA LemSetTaskRetriesSimulateT2SetTaskRetries ==
+    ASSUME NEW T \in SUBSET Task, NEW U \in SUBSET Task
+    PROVE  SetTaskRetries(T, U) => T2!SetTaskRetries(T, U)
+
+LEMMA LemStageTasksSimulateT2StageTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  StageTasks(T) => T2!StageTasks(T)
+
+LEMMA LemDiscardTasksSimulateT2DiscardTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  DiscardTasks(T) => T2!DiscardTasks(T)
+
+LEMMA LemAssignTasksSimulateT2AssignTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  AssignTasks(T) => T2!AssignTasks(T)
+
+LEMMA LemReleaseTasksSimulateT2ReleaseTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ReleaseTasks(T) => T2!ReleaseTasks(T)
+
+LEMMA LemProcessTasksSimulateT2ProcessTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  ProcessTasks(T) => T2!ProcessTasks(T)
+
+LEMMA LemCompleteTasksSimulateT2CompleteTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  CompleteTasks(T) => T2!CompleteTasks(T)
+
+LEMMA LemAbortTasksSimulateT2AbortTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  AbortTasks(T) => T2!AbortTasks(T)
+
+LEMMA LemRetryTasksSimulateT2RetryTasks ==
+    ASSUME NEW T \in SUBSET Task
+    PROVE  RetryTasks(T) => T2!RetryTasks(T)
+
+LEMMA LemNextSimulateT2Next == [Next]_vars => [T2!Next]_T2!vars
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                               LIFTED SAFETY                                *)
+(******************************************************************************)
+
+LEMMA LemO2Inv == Init /\ [][Next]_vars => []O2!Inv
+
+LEMMA LemT2Inv == Init /\ [][Next]_vars => []T2!Inv
+
+(**
+ * Lifted from Task2: the lifecycle of a task only moves forward.
+ *)
+LEMMA LemT2TaskStateStable ==
+    ASSUME NEW t \in Task, TypeOk, [Next]_vars
+    PROVE  /\ taskState[t] \in {TASK_SUCCEEDED, TASK_COMPLETED}
+              => taskState'[t] \in {TASK_SUCCEEDED, TASK_COMPLETED}
+           /\ taskState[t] \in {TASK_FAILED, TASK_RETRIED}
+              => taskState'[t] \in {TASK_FAILED, TASK_RETRIED}
+           /\ taskState[t] \in {TASK_DISCARDED, TASK_ABORTED}
+              => taskState'[t] \in {TASK_DISCARDED, TASK_ABORTED}
+           /\ taskState[t] \in {TASK_COMPLETED, TASK_RETRIED, TASK_ABORTED}
+              => taskState'[t] = taskState[t]
+
+(**
+ * Lifted from Graph1: the inputs and the outputs of a known task are
+ * unchanged at every step.
+ *)
+LEMMA LemG1ImmutableTaskDependencies ==
+    ASSUME NEW t \in Task, TypeOk, G1!Inv, GraphStateIntegrity, [Next]_vars
+    PROVE  [t \notin UnknownTask
+            => /\ Predecessor(deps, t) = Predecessor(deps', t)
+               /\ Successor(deps, t) = Successor(deps', t)]_deps
+
+(**
+ * Lifted from Object2: completed and aborted objects keep their state at
+ * every step.
+ *)
+LEMMA LemO2PermanentFinalization ==
+    ASSUME NEW o \in Object, TypeOk, [Next]_vars
+    PROVE  /\ o \in CompletedObject => (o \in CompletedObject)'
+           /\ o \in AbortedObject => (o \in AbortedObject)'
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                                 INVARIANTS                                 *)
+(******************************************************************************)
+
+(**
+ * Graph1's invariant with the finer states. Not lifted from Graph1: its step
+ * simulation needs this invariant, and proving the conjuncts they share costs
+ * less than lifting Graph1's inductive step.
+ *)
+LEMMA LemGraphStateIntegrity == Init /\ [][Next]_vars => []GraphStateIntegrity
+
+(**
+ * Here rather than with the lifted safety: the step simulation of Graph1
+ * needs GraphStateIntegrity.
+ *)
+LEMMA LemG1Inv == Init /\ [][Next]_vars => []G1!Inv
+
+LEMMA LemRetryDataDependenciesValidity ==
+    Init /\ [][Next]_vars => []RetryDataDependenciesValidity
+
+LEMMA LemCompletedObjectHasDerivation ==
+    Init /\ [][Next]_vars => []CompletedObjectHasDerivation
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                            INDUCTIVE INVARIANT                             *)
+(******************************************************************************)
+
+(**
+ * The invariants used by the liveness proofs.
+ *)
+Inv ==
+    /\ TypeOk
+    /\ G1!Inv
+    /\ O2!Inv
+    /\ T2!Inv
+    /\ GraphStateIntegrity
+    /\ RetryDataDependenciesValidity
+    /\ CompletedObjectHasDerivation
+
+LEMMA LemInv == Init /\ [][Next]_vars => []Inv
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                          OTHER SAFETY PROPERTIES                           *)
+(******************************************************************************)
+
+(**
+ * A completed root object stays a completed root, and an aborted one an
+ * aborted root, at every step.
+ *)
+LEMMA LemPermanentFinalizedSource ==
+    ASSUME NEW o \in Object, Inv, [Next]_vars
+    PROVE  /\ o \in Source(deps) /\ o \in CompletedObject
+              => (o \in Source(deps) /\ o \in CompletedObject)'
+           /\ o \in Source(deps) /\ o \in AbortedObject
+              => (o \in Source(deps) /\ o \in AbortedObject)'
+
+(**
+ * The producers of an aborted object are unchanged at every step.
+ *)
+LEMMA LemAbortedObjectProducersFrozen ==
+    ASSUME NEW o \in Object, Inv, [Next]_vars
+    PROVE  [(o \in AbortedObject)
+            => Predecessor(deps, o) = Predecessor(deps', o)]_deps
+
+(**
+ * An underivable object stays underivable at a step that leaves its viable
+ * ancestry unchanged if it registers a graph.
+ *)
+LEMMA LemUnderivableQuiescence ==
+    ASSUME NEW o \in Object, Inv, [Next]_vars,
+           [RegistrationKeepsViableAncestry(o)]_vars
+    PROVE  G2Derivation(o) = {} => (G2Derivation(o) = {})'
+
+(**
+ * While an object is registered and its open ancestry does not grow, a step
+ * does not change its producers: a new producer would be a new open node of the
+ * open ancestry. Not a property: the step from which
+ * LemNoFailedProducersUnderQuiescence, LemCompleteAbortTasksEventuallyEnabled
+ * and LemPreserveG1WFFinalizeObjects freeze the producers of an object.
+ *)
+LEMMA LemProducersFrozenUnderQuiescence ==
+    ASSUME NEW o \in Object, Inv, [Next]_vars, (o \in RegisteredObject)',
+           (OA(o).node)' \subseteq OA(o).node
+    PROVE  Predecessor(deps, o)' = Predecessor(deps, o)
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                           ENABLED-FREE FAIRNESS                            *)
+(******************************************************************************)
+
+(**
+ * The fairness conditions restated without ENABLED, which a substitution does
+ * not distribute over: a refinement proves the instantiated restatements and
+ * recovers the instantiated Fairness through LemFairnessEnabledFree. Each
+ * Enabled predicate holds exactly when its fair action is enabled.
+ *)
+EnabledCompleteObjects(o) ==
+    /\ o \in RegisteredObject
+    /\ \/ o \in Source(deps)
+       \/ \E t \in Predecessor(deps, o) : t \in SucceededTask
+
+FairCompleteObjects(o) ==
+    <>[]EnabledCompleteObjects(o) => []<><<CompleteObjects({o})>>_vars
+
+EnabledAbortObjects(o) ==
+    /\ o \in RegisteredObject
+    /\ \/ o \in Source(deps)
+       \/ /\ Predecessor(deps, o)
+                \subseteq UNION {DiscardedTask, CompletedTask, RetriedTask,
+                                 AbortedTask}
+          /\ \E t \in Predecessor(deps, o) : t \in DiscardedTask
+
+FairAbortObjects(o) ==
+    <>[]EnabledAbortObjects(o) => []<><<AbortObjects({o})>>_vars
+
+EnabledSetTaskRetries(t) ==
+    /\ t \in FailedTask \ LinkedTask
+    /\ \E u \in UnknownTask : ~ \E w \in Task : nextAttemptOf[w] = u
+
+FairSetTaskRetries(t) ==
+    <>[]EnabledSetTaskRetries(t)
+        => []<><<\E u \in Task : SetTaskRetries({t}, {u})>>_vars
+
+EnabledRegisterRetryGraph(t) ==
+    LET
+        G == RetrySubgraph(deps, t, nextAttemptOf[t])
+    IN
+        /\ IsFiniteSet(G.node \intersect UnknownObject)
+        /\ IsFiniteSet(G.node \intersect Task)
+        /\ G.node \intersect Task \subseteq UnknownTask
+        /\ \A s \in G.node \intersect Task :
+            /\ Successor(G, s) \intersect AbortedObject = {}
+            /\ Successor(G, s) \intersect Source(deps)
+                    \intersect CompletedObject = {}
+        /\ IsDDGraph(GraphUnion(deps, G), Task, Object)
+        /\ \A s \in Task :
+            nextAttemptOf[s] /= NULL /\ nextAttemptOf[s] \in G.node
+                => /\ Predecessor(G, nextAttemptOf[s]) = Predecessor(deps, s)
+                   /\ Successor(G, nextAttemptOf[s]) = Successor(deps, s)
+        /\ \/ GraphUnion(deps, G) /= deps
+           \/ [o \in Object |->
+                  IF o \in G.node \intersect UnknownObject
+                      THEN OBJECT_REGISTERED
+                      ELSE objectState[o]]
+                /= objectState
+           \/ [s \in Task |->
+                  IF s \in G.node THEN TASK_REGISTERED ELSE taskState[s]]
+                /= taskState
+
+FairRegisterRetryGraph(t) ==
+    <>[]EnabledRegisterRetryGraph(t)
+        => []<><<RegisterGraph(RetrySubgraph(deps, t, nextAttemptOf[t]))>>_vars
+
+EnabledStageTasks(t) ==
+    /\ t \in RegisteredTask
+    /\ Predecessor(deps, t) \subseteq CompletedObject
+
+FairStageTasks(t) ==
+    <>[]EnabledStageTasks(t) => []<><<StageTasks({t})>>_vars
+
+EnabledProcessTasks(t) == t \in AssignedTask
+
+FairProcessTasks(t) ==
+    []<>EnabledProcessTasks(t)
+        => []<><<ProcessTasks({t}) /\ t \in SucceededTask'>>_vars
+
+EnabledCompleteTasks(t) ==
+    /\ t \in SucceededTask
+    /\ \A o \in Successor(deps, t) :
+        o \in RegisteredObject
+            => \E u \in (Predecessor(deps, o) \ {t}) :
+                u \notin UNION {FailedTask, CompletedTask, RetriedTask,
+                                AbortedTask}
+
+FairCompleteTasks(t) ==
+    <>[]EnabledCompleteTasks(t) => []<><<CompleteTasks({t})>>_vars
+
+EnabledAbortTasks(t) ==
+    /\ t \in DiscardedTask
+    /\ \A o \in Successor(deps, t) :
+        o \in RegisteredObject
+            => \E u \in (Predecessor(deps, o) \ {t}) :
+                u \notin UNION {FailedTask, CompletedTask, RetriedTask,
+                                AbortedTask}
+
+FairAbortTasks(t) ==
+    <>[]EnabledAbortTasks(t) => []<><<AbortTasks({t})>>_vars
+
+EnabledRetryTasks(t) ==
+    /\ t \in FailedTask \intersect LinkedTask
+    /\ nextAttemptOf[t] \notin UnknownTask
+
+FairRetryTasks(t) ==
+    <>[]EnabledRetryTasks(t) => []<><<RetryTasks({t})>>_vars
+
+EnabledDiscardOnAbortedInput(t, o) ==
+    /\ o \in objectTargets
+    /\ t \in OA(o).node
+    /\ Predecessor(deps, t) \intersect AbortedObject /= {}
+    /\ t \in RegisteredTask \union StagedTask
+
+FairDiscardOnAbortedInput(t, o) ==
+    <>[]EnabledDiscardOnAbortedInput(t, o)
+        => []<><<DiscardOnAbortedInput(t, o)>>_vars
+
+EnabledAssignForTarget(t, o) ==
+    /\ o \in objectTargets
+    /\ t \in OA(o).node
+    /\ t \in StagedTask
+
+FairAssignForTarget(t, o) ==
+    <>[]EnabledAssignForTarget(t, o) => []<><<AssignForTarget(t, o)>>_vars
+
+LEMMA LemFairnessEnabledFree ==
+    Fairness
+    <=> /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+        /\ \A t \in Task :
+               /\ FairSetTaskRetries(t)
+               /\ FairRegisterRetryGraph(t)
+               /\ FairStageTasks(t)
+               /\ FairProcessTasks(t)
+               /\ FairCompleteTasks(t)
+               /\ FairAbortTasks(t)
+               /\ FairRetryTasks(t)
+        /\ \A t \in Task, o \in Object :
+               FairDiscardOnAbortedInput(t, o) /\ FairAssignForTarget(t, o)
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                           FAIRNESS PRESERVATION                            *)
+(******************************************************************************)
+
+(**
+ * The strong fairness of the processing of a task in Graph1 holds under
+ * Graph2: it follows from the strong fairness of its successful processing.
+ *)
+LEMMA LemPreserveG1SFProcessTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  FairProcessTasks(t) => G1!FairProcessTasks(t)
+
+(**
+ * The weak fairness of the staging of a task in the open ancestry of a target
+ * in Graph1 holds under Graph2. Graph1 stages a task whose inputs are
+ * finalized, Graph2 one whose inputs are completed: a task with an aborted
+ * input that stays registered in the open ancestry of the target is
+ * discarded, so the task eventually has no aborted input.
+ *)
+LEMMA LemPreserveG1WFStageForTarget ==
+    ASSUME NEW t, t \in Task, NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ FairStageTasks(t)
+           /\ FairDiscardOnAbortedInput(t, o)
+           => G1!FairStageForTarget(t, o)
+
+(**
+ * The weak fairness of the assignment of a task in the open ancestry of a
+ * target in Graph1 holds under Graph2, where it is the same action.
+ *)
+LEMMA LemPreserveG1WFAssignForTarget ==
+    ASSUME NEW t, t \in Task, NEW o, o \in Object
+    PROVE  []Inv /\ FairAssignForTarget(t, o) => G1!FairAssignForTarget(t, o)
+
+(**
+ * The weak fairness of the linking of a failed task to a next attempt in
+ * Task2 holds under Graph2, where it is the same action.
+ *)
+LEMMA LemPreserveT2WFSetTaskRetries ==
+    ASSUME NEW t, t \in Task
+    PROVE  FairSetTaskRetries(t) => T2!FairSetTaskRetries(t)
+
+(**
+ * The weak fairness of the registration of the next attempt of a task in
+ * Task2 holds under Graph2: an unknown next attempt is eventually registered.
+ * While it is unknown, the retried task is failed, so none of its outputs is
+ * aborted, and its retry subgraph stays registrable.
+ *)
+LEMMA LemPreserveT2WFRegisterTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  []Inv /\ FairRegisterRetryGraph(t) => T2!FairRegisterTasks(t)
+
+(**
+ * The weak fairness of the staging of the next attempt of a task in Task2
+ * holds under Graph2. The next attempt is staged by the weak fairness of its
+ * own staging: once registered, it is frozen, and its inputs, those of the
+ * failed task, are completed.
+ *)
+LEMMA LemPreserveT2WFStageTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Task : FairStageTasks(x)
+           => T2!FairStageTasks(t)
+
+(**
+ * The strong fairness of the successful processing of a task in Task2 holds
+ * under Graph2, where it is the same action.
+ *)
+LEMMA LemPreserveT2SFProcessTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  FairProcessTasks(t) => T2!FairProcessTasks(t)
+
+(**
+ * The weak fairness of the retry of a task in Task2 holds under Graph2, where
+ * it is the same action.
+ *)
+LEMMA LemPreserveT2WFRetryTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  FairRetryTasks(t) => T2!FairRetryTasks(t)
+
+(**
+ * Lifted from Task2: a failed task is eventually retried. Here rather than
+ * with the helper lemmas: it is a liveness result, which assumes fairness
+ * restatements.
+ *)
+LEMMA LemT2EventualFinalizationFailed ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ FairSetTaskRetries(t)
+           /\ FairRegisterRetryGraph(t)
+           /\ FairRetryTasks(t)
+           => t \in FailedTask ~> t \in RetriedTask
+
+(**
+ * If an object eventually stays registered and its open ancestry eventually
+ * stops growing, eventually none of its producers is failed: the producers are
+ * eventually a fixed finite set, each of which is eventually retried. Not a
+ * property, and not a step of its citer LemCompleteAbortTasksEventuallyEnabled:
+ * both cite TL_EventuallyAlwaysForallStationary at its parameter names. Here
+ * rather than with the helper lemmas: it is a liveness result, which assumes
+ * fairness restatements.
+ *)
+LEMMA LemNoFailedProducersUnderQuiescence ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Task :
+                  /\ FairSetTaskRetries(x)
+                  /\ FairRegisterRetryGraph(x)
+                  /\ FairRetryTasks(x)
+           /\ <>[](o \in RegisteredObject)
+           /\ <>[][(OA(o).node)' \subseteq OA(o).node]_vars
+           => <>[](\A x \in Task :
+                       ~ (x \in Predecessor(deps, o) /\ x \in FailedTask))
+
+(**
+ * A task that is succeeded or discarded is eventually for good completable
+ * or abortable: each registered output keeps another producer that can still
+ * finalize it. The task eventually stays succeeded or discarded, or neither;
+ * in the first two cases its outputs are a fixed finite set, each of which
+ * is retained. Not a property: shared by LemPreserveT2WFCompleteTasks,
+ * LemPreserveT2WFAbortTasks, LemPreserveG1WFFinalizeObjects and
+ * LemPreserveG1WFFinalizeTasks, and lifted by Graph3. Here rather than with
+ * the helper lemmas: it is a liveness result, which assumes fairness
+ * restatements.
+ *)
+LEMMA LemCompleteAbortTasksEventuallyEnabled ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A x \in Task :
+                  /\ FairSetTaskRetries(x)
+                  /\ FairRegisterRetryGraph(x)
+                  /\ FairRetryTasks(x)
+           /\ UpstreamStabilization
+           => <>[](/\ t \in SucceededTask => EnabledCompleteTasks(t)
+                   /\ t \in DiscardedTask => EnabledAbortTasks(t))
+
+(**
+ * The weak fairness of the completion of a task in Task2 holds under
+ * Graph2: a succeeded task is eventually for good completable.
+ *)
+LEMMA LemPreserveT2WFCompleteTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A x \in Task :
+                  /\ FairSetTaskRetries(x)
+                  /\ FairRegisterRetryGraph(x)
+                  /\ FairRetryTasks(x)
+           /\ FairCompleteTasks(t)
+           /\ UpstreamStabilization
+           => T2!FairCompleteTasks(t)
+
+(**
+ * The weak fairness of the abortion of a task in Task2 holds under Graph2:
+ * a discarded task is eventually for good abortable.
+ *)
+LEMMA LemPreserveT2WFAbortTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A x \in Task :
+                  /\ FairSetTaskRetries(x)
+                  /\ FairRegisterRetryGraph(x)
+                  /\ FairRetryTasks(x)
+           /\ FairAbortTasks(t)
+           /\ UpstreamStabilization
+           => T2!FairAbortTasks(t)
+
+(**
+ * The weak fairness of the finalization of an object in Graph1 holds under
+ * Graph2: a finalizable object of Graph1 is a registered root, or a
+ * registered object with a succeeded, discarded or failed producer, and is
+ * then completed.
+ *)
+LEMMA LemPreserveG1WFFinalizeObjects ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A t \in Task :
+                  /\ FairSetTaskRetries(t)
+                  /\ FairRegisterRetryGraph(t)
+                  /\ FairCompleteTasks(t)
+                  /\ FairAbortTasks(t)
+                  /\ FairRetryTasks(t)
+           /\ UpstreamStabilization
+           => G1!FairFinalizeObjects(o)
+
+(**
+ * The weak fairness of the finalization of a task in Graph1 holds under
+ * Graph2: a finalizable task of Graph1 is succeeded, discarded or failed. A
+ * failed task is eventually retried, and a succeeded or discarded one is
+ * eventually for good completable or abortable.
+ *)
+LEMMA LemPreserveG1WFFinalizeTasks ==
+    ASSUME NEW t, t \in Task
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A x \in Task :
+                  /\ FairSetTaskRetries(x)
+                  /\ FairRegisterRetryGraph(x)
+                  /\ FairRetryTasks(x)
+           /\ FairCompleteTasks(t)
+           /\ FairAbortTasks(t)
+           /\ UpstreamStabilization
+           => G1!FairFinalizeTasks(t)
+
+(**
+ * The liveness assumption of Graph1 for an object holds under Graph2, where
+ * the open ancestries coincide and the assumption holds for every object,
+ * targeted or not.
+ *)
+LEMMA LemPreserveG1UpstreamStabilization ==
+    ASSUME NEW o, o \in Object
+    PROVE  []Inv /\ UpstreamStabilization!At(o)
+           => G1!UpstreamStabilization!At(o)
+
+(**
+ * The weak fairness of the completion of a target in Object2 holds under
+ * Graph2, lifted from Graph1: a target cannot stay registered forever.
+ *)
+LEMMA LemPreserveO2WFCompleteObjects ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A t \in Task :
+                  /\ FairSetTaskRetries(t)
+                  /\ FairRegisterRetryGraph(t)
+                  /\ FairStageTasks(t)
+                  /\ FairProcessTasks(t)
+                  /\ FairCompleteTasks(t)
+                  /\ FairAbortTasks(t)
+                  /\ FairRetryTasks(t)
+                  /\ FairDiscardOnAbortedInput(t, o)
+                  /\ FairAssignForTarget(t, o)
+           /\ UpstreamStabilization
+           => O2!FairCompleteObjects(o)
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                                  LIVENESS                                  *)
+(******************************************************************************)
+
+(**
+ * Lifted from Object2: a target eventually stays completed or stays aborted.
+ *)
+LEMMA LemO2EventualTargetFinalization ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A t \in Task :
+                  /\ FairSetTaskRetries(t)
+                  /\ FairRegisterRetryGraph(t)
+                  /\ FairStageTasks(t)
+                  /\ FairProcessTasks(t)
+                  /\ FairCompleteTasks(t)
+                  /\ FairAbortTasks(t)
+                  /\ FairRetryTasks(t)
+                  /\ FairDiscardOnAbortedInput(t, o)
+                  /\ FairAssignForTarget(t, o)
+           /\ UpstreamStabilization
+           => (<>[](o \in objectTargets)
+               => <>[](o \in CompletedObject) \/ <>[](o \in AbortedObject))
+
+(**
+ * A target that eventually stays derivable eventually stays completed: it is
+ * eventually completed or aborted for good, and an aborted object is
+ * underivable.
+ *)
+LEMMA LemDerivableObjectsEventualCompletion ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A t \in Task :
+                  /\ FairSetTaskRetries(t)
+                  /\ FairRegisterRetryGraph(t)
+                  /\ FairStageTasks(t)
+                  /\ FairProcessTasks(t)
+                  /\ FairCompleteTasks(t)
+                  /\ FairAbortTasks(t)
+                  /\ FairRetryTasks(t)
+                  /\ FairDiscardOnAbortedInput(t, o)
+                  /\ FairAssignForTarget(t, o)
+           /\ UpstreamStabilization
+           => DerivableObjectsEventualCompletion!At(o)
+
+(**
+ * A target that eventually stays underivable eventually stays aborted: it is
+ * eventually completed or aborted for good, and a completed object has a
+ * derivation.
+ *)
+LEMMA LemUnderivableObjectsEventualAbortion ==
+    ASSUME NEW o, o \in Object
+    PROVE  /\ []Inv
+           /\ [][Next]_vars
+           /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+           /\ \A t \in Task :
+                  /\ FairSetTaskRetries(t)
+                  /\ FairRegisterRetryGraph(t)
+                  /\ FairStageTasks(t)
+                  /\ FairProcessTasks(t)
+                  /\ FairCompleteTasks(t)
+                  /\ FairAbortTasks(t)
+                  /\ FairRetryTasks(t)
+                  /\ FairDiscardOnAbortedInput(t, o)
+                  /\ FairAssignForTarget(t, o)
+           /\ UpstreamStabilization
+           => UnderivableObjectsEventualAbortion!At(o)
+
+(**
+ * Lifted from Object2 and Task2: under user quiescence, a step of Graph2 is
+ * quiescent in both, and it registers no graph once the task states no
+ * longer change.
+ *)
+LEMMA LemEventualQuiescence ==
+    /\ []Inv
+    /\ [][Next]_vars
+    /\ \A x \in Object : FairCompleteObjects(x) /\ FairAbortObjects(x)
+    /\ \A t \in Task :
+           /\ FairSetTaskRetries(t)
+           /\ FairRegisterRetryGraph(t)
+           /\ FairStageTasks(t)
+           /\ FairProcessTasks(t)
+           /\ FairCompleteTasks(t)
+           /\ FairAbortTasks(t)
+           /\ FairRetryTasks(t)
+    /\ \A t \in Task, o \in Object :
+           FairDiscardOnAbortedInput(t, o) /\ FairAssignForTarget(t, o)
+    /\ UpstreamStabilization
+    => EventualQuiescence
+
+--------------------------------------------------------------------------------
+(******************************************************************************)
+(*                           SPECIFICATION THEOREMS                           *)
+(******************************************************************************)
+
+THEOREM ThmTypeOk == Spec => []TypeOk
+
+THEOREM ThmGraphStateIntegrity == Spec => []GraphStateIntegrity
+
+THEOREM ThmRetryDataDependenciesValidity ==
+    Spec => []RetryDataDependenciesValidity
+
+THEOREM ThmCompletedObjectHasDerivation ==
+    Spec => []CompletedObjectHasDerivation
+
+THEOREM ThmPermanentFinalizedSource == Spec => PermanentFinalizedSource
+
+THEOREM ThmAbortedObjectProducersFrozen == Spec => AbortedObjectProducersFrozen
+
+THEOREM ThmUnderivableQuiescence == Spec => UnderivableQuiescence
+
+THEOREM ThmRefineGraph1 == Spec => RefineGraph1
+
+THEOREM ThmRefineObject2 == Spec => RefineObject2
+
+THEOREM ThmRefineTask2 == Spec => RefineTask2
+
+THEOREM ThmDerivableObjectsEventualCompletion ==
+    Spec => DerivableObjectsEventualCompletion
+
+THEOREM ThmUnderivableObjectsEventualAbortion ==
+    Spec => UnderivableObjectsEventualAbortion
+
+THEOREM ThmEventualQuiescence == Spec => EventualQuiescence
+
+================================================================================
