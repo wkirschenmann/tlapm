@@ -1,0 +1,56 @@
+=== rerun do_soundness_tests on soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 16:19:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== rerun do_soundness_tests on soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 16:19:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== rerun do_soundness_tests on soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 16:19:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
+=== rerun do_soundness_tests on soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_hidden_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./soundness_tests; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 16:19:47 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
