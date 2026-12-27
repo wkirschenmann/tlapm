@@ -28,3 +28,4 @@ fffa59e6c3b340363f451aad8dd3968edd52898e build=0 tests=324/322/2 rc=3 soundness=
   9574d06 rerun alone: do_tests failing again 2/2, soundness failing again 6/6 (see 9574d066dd4a600e331b44f922d1da99eeff3c36.rerun.txt)
 a5542b7ccd9108b41e65ffdbda11c8c99008ada5 build=1 tests=324/324/0 rc=0 soundness=+++ known: 0, fail code: 1 rc=1 (soundness cases with fail code!=0: 4)
 4108613976817e9d234fd685d3ba42dbf2450f30 build=1 tests=324/324/0 rc=0 soundness=+++ known: 0, fail code: 1 rc=1 (soundness cases with fail code!=0: 4)
+1f864a34129d0f06a752c910f96ccc033791f649 build=1 tests=324/324/0 rc=0 soundness=+++ known: 0, fail code: 1 rc=1 (soundness cases with fail code!=0: 4)
