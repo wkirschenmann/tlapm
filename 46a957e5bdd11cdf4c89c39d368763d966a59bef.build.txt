@@ -1,0 +1,87 @@
+File "src/fingerprint_budget.t/run.t", line 1, characters 0-0:
+------ src/fingerprint_budget.t/run.t
+++++++ src/fingerprint_budget.t/run.t.corrected
+File "src/fingerprint_budget.t/run.t", line 11, characters 0-1:
+ |A failure under a Z3 resource budget says nothing about a time budget, and
+ |conversely (doc/issues/issue-rlimit-cache.md).  `already:true` marks a result
+ |taken from the fingerprints instead of a run of the prover.
+ |  $ prove () {
+ |  >   printf '%s\n' '---- MODULE Budget ----' 'EXTENDS Naturals, TLAPS' \
+ |  >     "THEOREM $1" "BY $2" '====' > Budget.tla
+ |  >   tlapm --toolbox 0 0 Budget.tla 2>&1 \
+ |  >     | grep -o -e 'status:proved' -e 'status:failed' -e 'already:true'
+ |  > }
+ |  $ prove '\A n \in Nat : n < n + 1' 'Z3T("r0.00001")'
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 1' 'Z3T("r0.00001")'
+-|  status:failed
+-|  already:true
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 1' 'Z3T(5)'
+-|  status:proved
++|  [1]
+ |A failure still stands for a smaller budget of the same kind.
+ |  $ prove '\A n \in Nat : n < n' 'Z3T(5)'
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' 'Z3T(2)'
+-|  status:failed
+-|  already:true
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' 'Z3T(6)'
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' 'Z3T("r1")'
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' 'Z3T("r0.5")'
+-|  status:failed
+-|  already:true
++|  [1]
+File "src/fingerprint_prune.t/run.t", line 1, characters 0-0:
+------ src/fingerprint_prune.t/run.t
+++++++ src/fingerprint_prune.t/run.t.corrected
+File "src/fingerprint_prune.t/run.t", line 12, characters 0-1:
+ |A failure with `--prune` says nothing about a run without it, and conversely.
+ |A proof holds in both cases.  `already:true` marks a result taken from the
+ |fingerprints instead of a run of the prover.
+ |  $ prove () {
+ |  >   formula=$1; shift
+ |  >   printf '%s\n' '---- MODULE Prune ----' 'EXTENDS Naturals, TLAPS' \
+ |  >     "THEOREM $formula" 'BY Z3T(5)' '====' > Prune.tla
+ |  >   tlapm --toolbox 0 0 "$@" Prune.tla 2>&1 \
+ |  >     | grep -o -e 'status:proved' -e 'status:failed' -e 'already:true'
+ |  > }
+ |  $ prove '\A n \in Nat : n < n' --prune
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' --prune
+-|  status:failed
+-|  already:true
++|  [1]
+ |  $ prove '\A n \in Nat : n < n'
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n'
+-|  status:failed
+-|  already:true
++|  [1]
+ |  $ prove '\A n \in Nat : n < n' --prune
+-|  status:failed
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 1' --prune
+-|  status:proved
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 1'
+-|  status:proved
+-|  already:true
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 2'
+-|  status:proved
++|  [1]
+ |  $ prove '\A n \in Nat : n < n + 2' --prune
+-|  status:proved
+-|  already:true
++|  [1]
+rc=1
