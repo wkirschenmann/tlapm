@@ -9,3 +9,5 @@ Setup notes (test runner)
   $HOME/backends/Isabelle-install (cp -a keeps exec bits); the full Isabelle dir was also copied to $HOME/backends/Isabelle as asked.
 - Smoke test fast/basic/isa_true_test.tla: "All 2 obligations proved"; --toolbox output shows `prover:isabelle`, status proved.
 - Per commit: exact command block of the task; <sha>.tests.log is test/tests.log copied after the run.
+
+Rev11 (claude/rev11-tests): container was replaced; setup redone identically from source (same versions, Isabelle2025 SHA-256 OK, isa_true_test proved by isabelle).
