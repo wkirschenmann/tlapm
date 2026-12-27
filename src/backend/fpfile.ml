@@ -135,8 +135,11 @@ module V13 = struct
 
 end
 
+(* FP14 has the types of FP13, but a resource budget is stored as a negative
+   number.  FP13 stored it as a positive one, like a number of seconds. *)
 type fp =
   | FP13 of V13.tbl
+  | FP14 of V13.tbl
   | FPunknown of unit
 
 
@@ -158,7 +161,7 @@ let magic_number = 20241112
 
 let write_fp_table oc =
   output_value oc magic_number;
-  output_value oc (FP13 !fptbl)
+  output_value oc (FP14 !fptbl)
 
 
 let get_date month_offset =
@@ -229,14 +232,11 @@ and meth_to_Vx m =
   | M.Cvc3T tmo -> Cvc3T (floatomega_to_Vx tmo)
   | M.Smt2lib tmo -> Smt2lib (floatomega_to_Vx tmo)
   | M.Smt2z3 tmo -> Smt2z3 (floatomega_to_Vx tmo)
-  (* Fingerprint an `rlimit` budget by the resource count itself (not the
-     disabled wall-clock timeout, which is `infinity` for every rlimit
-     budget). This keeps the existing "a larger budget re-attempts an
-     obligation that failed under a smaller one" logic working for rlimit
-     budgets, so raising `SMTT("rN")` is not skipped by a prior failure with a
-     smaller N (see issue #281). *)
-  | M.Smt3 (_, Some r) -> Smt3 (F (float_of_int r))
-  | M.Z33 (_, Some r) -> Z33 (F (float_of_int r))
+  (* An `rlimit` budget is stored as the opposite of its resource count, to
+     tell it from a number of seconds (see `dominates`).  The disabled
+     wall-clock timeout is `infinity` for every such budget (issue #281). *)
+  | M.Smt3 (_, Some r) -> Smt3 (F (-. float_of_int r))
+  | M.Z33 (_, Some r) -> Z33 (F (-. float_of_int r))
   | M.Smt3 (tmo, None) -> Smt3 (floatomega_to_Vx tmo)
   | M.Z33 (tmo, None) -> Z33 (floatomega_to_Vx tmo)
   | M.Cvc33 tmo -> Cvc33 (floatomega_to_Vx tmo)
@@ -379,6 +379,14 @@ let get_timeout m =
   | _ -> infinity
 
 
+(* A failure says nothing about a run with another kind of budget. *)
+let same_budget m1 m2 = (get_timeout m1 < 0.) = (get_timeout m2 < 0.)
+
+let dominates m1 m2 =
+  same_budget m1 m2
+  && Float.abs (get_timeout m1) >= Float.abs (get_timeout m2)
+
+
 (* Arbitrary order on the methods, and inside each method the best result
    is greater. *)
 (* FIXME this is slightly broken (as was the previous code) because
@@ -387,8 +395,8 @@ let get_timeout m =
    of a record.
  *)
 let order st1 st2 =
-  let (r1, _, _, _, _) = st1 in
-  let (r2, _, _, _, _) = st2 in
+  let (r1, d1, _, _, _) = st1 in
+  let (r2, d2, _, _, _) = st2 in
   match r1, r2 with
   | Triv, Triv -> 0
   | Triv, _ -> 1
@@ -401,7 +409,9 @@ let order st1 st2 =
      | RInt, _ -> -1
      | _, RInt -> 1
      | RSucc, RSucc -> compare (get_timeout m2) (get_timeout m1)
-     | RFail _, RFail _ -> compare (get_timeout m1) (get_timeout m2)
+     | RFail _, RFail _ when same_budget m1 m2 ->
+        compare (Float.abs (get_timeout m1)) (Float.abs (get_timeout m2))
+     | RFail _, RFail _ -> compare d1 d2  (* keep the latest *)
      end
   | NTriv (_, m1), NTriv (_, m2) -> compare (normalize m1) (normalize m2)
 
@@ -566,9 +576,20 @@ let iter_file f ic =
   | Failure _ -> ()  (* truncated object *)
 
 
+(* The failures of FP13 do not tell the kind of their budget. *)
+let forget_failures _ r =
+  let keep (st, _, _, _, _) =
+    match st with NTriv (RFail _, _) -> false | _ -> true
+  in
+  Some (list_to_record (List.filter keep (record_to_list r)))
+
+
 let translate v ic =
   match v with
-  | FP13 fps -> fptbl := fps; iter_file (fun x -> add_v13l x []) ic;
+  | FP13 fps ->
+     fptbl := fps; iter_file (fun x -> add_v13l x []) ic;
+     Hashtbl.filter_map_inplace forget_failures !fptbl
+  | FP14 fps -> fptbl := fps; iter_file (fun x -> add_v13l x []) ic;
   | _ -> assert false
 
 
@@ -683,6 +704,7 @@ let load_fingerprints file =
 let print_sti_13 (st, d, pv, zv, iv) =
     let print_floatomega x =
         match x with
+        | V13.F f when f < 0. -> printf "rlimit %g" (-. f);
         | V13.F f -> printf "%g" f;
         | V13.Omega -> printf "infinity";
     in
@@ -886,8 +908,9 @@ let print file =
       stop ();
     end;
     begin match v with
-    | FP13 tbl ->
-       printf "Fingerprints version = 13\n";
+    | FP13 tbl | FP14 tbl ->
+       printf "Fingerprints version = %d\n"
+              (match v with FP13 _ -> 13 | _ -> 14);
        printf "=========== Hashtable\n";
        Hashtbl.iter print_fp_line_13r tbl;
        printf "=========== Incremental lines\n";
@@ -958,6 +981,10 @@ and vx_to_meth m =
   | Cvc3T tmo -> Some (M.Cvc3T (vx_to_floatomega tmo))
   | Smt2lib tmo -> Some (M.Smt2lib (vx_to_floatomega tmo))
   | Smt2z3 tmo -> Some (M.Smt2z3 (vx_to_floatomega tmo))
+  | Smt3 (F r) when r < 0. ->
+     Some (M.Smt3 (infinity, Some (int_of_float (-. r))))
+  | Z33 (F r) when r < 0. ->
+     Some (M.Z33 (infinity, Some (int_of_float (-. r))))
   | Smt3 tmo -> Some (M.Smt3 (vx_to_floatomega tmo, None))
   | Z33 tmo -> Some (M.Z33 (vx_to_floatomega tmo, None))
   | Cvc33 tmo -> Some (M.Cvc33 (vx_to_floatomega tmo))
@@ -998,7 +1025,7 @@ let query fp meth =
       | NTriv (RSucc, m2) -> (* FIXME success dominates shorter timeout *)
          (st :: dom, others)
       | NTriv (RFail _, m2) ->
-         if get_timeout m2 >= get_timeout m
+         if dominates m2 m
          then (st :: dom, others)
          else (dom, others)
       | NTriv (RInt, _) -> (dom, others)
