@@ -13,3 +13,4 @@ d2d9421b68296d540ce1018a0308f2827f687a1b build=0 tests=324/322/2 rc=3 soundness=
   d2d9421 failures detail: see notes-rev10.txt (2 do_tests 'known bug no longer reproduces'; soundness: 2 known-no-longer-reproduce + 4 --parser sany cases failing on 'TLAPS standard library cannot be found', env)
 64adc57951d37bc0470ef4cd24ceb7e81245dffb build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
 3647f62c6fd4eb49fc5458d21372773f4a849d8f build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+3931cfdc448125446b48f5432d6885adbfc6a7fe build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
