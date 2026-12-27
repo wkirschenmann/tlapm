@@ -9,3 +9,4 @@ ad691f7fa597490b0d59b39227b124cf00a2c6a2 build=0 tests=299/299/0 rc=0 soundness=
 a26a219d29114c64a83cf19e58c53ed6ffdb418e build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
 # series claude/rev10-tests (based on upstream b02ff33), tested 2026-12-27, same setup
 867cbaff77052a5a4f2cac171d6d69167a6937dc build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+f699eba5ec07126f9d345237a507fa135a986eb5 build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
