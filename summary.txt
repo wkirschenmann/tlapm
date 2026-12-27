@@ -7,8 +7,83 @@ ad691f7fa597490b0d59b39227b124cf00a2c6a2 build=0 tests=299/299/0 rc=0 soundness=
 66bbc1f186450b14bf812cb680890aa0386206b5 build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
 562490254d4ddc69c0113e491948695914cee97f build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
 a26a219d29114c64a83cf19e58c53ed6ffdb418e build=0 tests=299/299/0 rc=0 soundness=+++ known: 0, fail code: 0 rc=0
-# series claude/rev10-tests (based on upstream b02ff33), tested 2026-12-27, same setup
+# series claude/rev10-tests (based on upstream b02ff33), tested 2026-12-27, same setup as above
+# Every failure below was rerun alone on the same commit (see <sha>.rerun.txt) and reproduced.
+# Causes, from the logs (nothing was changed to make them pass):
+#  - "known bug no longer reproduces": the test file carries a "known: <issue URL>" line; the harness fails a
+#    known test once its checks pass (do_tests: "known bug no longer reproduces, remove the known: line";
+#    do_soundness_tests inverts the fail code for known cases). Here the obligations are proved (do_tests)
+#    or the false theorem is no longer proved (soundness): issues #310, #376 and #355 behave as fixed.
+#  - coalescing_escaped_quotes_*_stest.tla (4 cases) use "flags: --parser sany". tlapm stops with
+#    Failure("Error parsing module using SANY backend: TLAPS standard library cannot be found"), exit 3:
+#    the stdlib link from the per-commit block points to _build/default/library, which the given build
+#    commands do not create; and the SANY backend also needs tla2tools.jar in the backends dir, which these
+#    instructions exclude (deps/tla2tools.jar downloads a prebuilt jar). Environment limit, not a verdict.
 867cbaff77052a5a4f2cac171d6d69167a6937dc build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+    do_tests FAIL ./fast/regression/issue310_mixed_arity_smt_test.tla: known bug no longer reproduces, remove the known: line
+    do_tests FAIL ./fast/regression/issue376_arg_order_test.tla: known bug no longer reproduces, remove the known: line
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL issue355_substitutivity_lambda_prime_constant_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL issue376_arg_order_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T11:10:39Z) -> rc=3
+    rerun alone: do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T11:10:40Z) -> rc=3
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T11:10:40Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T11:10:40Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T11:10:40Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:10:40Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:10:42Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:10:48Z) -> rc=1
 f699eba5ec07126f9d345237a507fa135a986eb5 build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+    do_tests FAIL ./fast/regression/issue310_mixed_arity_smt_test.tla: known bug no longer reproduces, remove the known: line
+    do_tests FAIL ./fast/regression/issue376_arg_order_test.tla: known bug no longer reproduces, remove the known: line
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL issue355_substitutivity_lambda_prime_constant_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL issue376_arg_order_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T11:10:49Z) -> rc=3
+    rerun alone: do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T11:10:49Z) -> rc=3
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T11:10:49Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T11:10:49Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T11:10:49Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:10:50Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:10:52Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:10:57Z) -> rc=1
 36fc6f29eac70e09a999eb73e210a837ed7c3157 build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+    do_tests FAIL ./fast/regression/issue310_mixed_arity_smt_test.tla: known bug no longer reproduces, remove the known: line
+    do_tests FAIL ./fast/regression/issue376_arg_order_test.tla: known bug no longer reproduces, remove the known: line
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL issue355_substitutivity_lambda_prime_constant_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL issue376_arg_order_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T11:10:58Z) -> rc=3
+    rerun alone: do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T11:10:58Z) -> rc=3
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T11:10:58Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T11:10:58Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T11:10:59Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:10:59Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:11:01Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:11:06Z) -> rc=1
 de00cb9ca0bd83b11f0dcfb6650a3aa719035ffa build=0 tests=324/322/2 rc=3 soundness=+++ known: 0, fail code: 1 rc=1
+    do_tests FAIL ./fast/regression/issue310_mixed_arity_smt_test.tla: known bug no longer reproduces, remove the known: line
+    do_tests FAIL ./fast/regression/issue376_arg_order_test.tla: known bug no longer reproduces, remove the known: line
+    soundness FAIL coalescing_escaped_quotes_box_ptl_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_zenon_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_box_smt_stest.tla (exit 3, known 0, fail code 1)
+    soundness FAIL issue355_substitutivity_lambda_prime_constant_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL issue376_arg_order_stest.tla (exit 0, known 1, fail code 1)
+    soundness FAIL coalescing_escaped_quotes_hidden_smt_stest.tla (exit 3, known 0, fail code 1)
+    rerun alone: do_tests rerun: ./fast/regression/issue310_mixed_arity_smt_test.tla (2026-12-27T11:11:07Z) -> rc=3
+    rerun alone: do_tests rerun: ./fast/regression/issue376_arg_order_test.tla (2026-12-27T11:11:07Z) -> rc=3
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_ptl_stest.tla (2026-12-27T11:11:08Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_zenon_stest.tla (2026-12-27T11:11:08Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_box_smt_stest.tla (2026-12-27T11:11:08Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue355_substitutivity_lambda_prime_constant_stest.tla (2026-12-27T11:11:08Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/issue376_arg_order_stest.tla (2026-12-27T11:11:10Z) -> rc=1
+    rerun alone: do_soundness_tests rerun: soundness_tests/coalescing_escaped_quotes_hidden_smt_stest.tla (2026-12-27T11:11:15Z) -> rc=1
