@@ -1,0 +1,6 @@
+###### 2026-12-27 10:37:18 ./TOOLS/do_tests ./rerun_tmp
+    ./rerun_tmp/issue376_arg_order_test.tla
+known bug no longer reproduces, remove the known: line
+Command exited with non-zero status 3
+0.09user 0.03system 0:00.11elapsed 110%CPU (0avgtext+0avgdata 29396maxresident)k
+0inputs+152outputs (0major+14442minor)pagefaults 0swaps

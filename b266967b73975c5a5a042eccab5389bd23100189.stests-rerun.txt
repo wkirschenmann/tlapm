@@ -1,0 +1,144 @@
++++ Removing old junit reports from: /home/user/tlapm/test/test_reports/tmp 
+
++++ Running case: coalescing_escaped_quotes_box_ptl_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:18 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_ptl_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+
++++ Running case: coalescing_escaped_quotes_hidden_zenon_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:18 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_zenon_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_lambda_enabled_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_enabled_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:18 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_enabled_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_enabled_stest.tlaps/issue355_substitutivity_lambda_enabled_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_enabled_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_lambda_diamond_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_diamond_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:19 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_diamond_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_diamond_stest.tlaps/issue355_substitutivity_lambda_diamond_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_diamond_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_forwarded_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:19 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_forwarded_flex_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/issue355_substitutivity_forwarded_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_forwarded_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_lambda_same_scope_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_same_scope_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_same_scope_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_same_scope_stest.tlaps/issue355_substitutivity_lambda_same_scope_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_same_scope_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_lambda_operator_second_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_operator_second_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_lambda_operator_second_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_lambda_operator_second_stest.tlaps/issue355_substitutivity_lambda_operator_second_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_lambda_operator_second_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: issue355_substitutivity_congruence_flex_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue355_substitutivity_congruence_flex_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/issue355_substitutivity_congruence_flex_stest.thy" *)
+(* fingerprints written in ".tlacache/issue355_substitutivity_congruence_flex_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 0, fail code: 1
+
++++ Running case: coalescing_escaped_quotes_box_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:20 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_box_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+
++++ Running case: issue376_arg_order_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:21 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp issue376_arg_order_stest.tla
+
+Zenon error: exhausted search space without finding a proof
+(* created new ".tlacache/issue376_arg_order_stest.tlaps/issue376_arg_order_stest.thy" *)
+(* fingerprints written in ".tlacache/issue376_arg_order_stest.tlaps/fingerprints" *)
++++ exit code: 0
++++ known: 1, fail code: 1
+
++++ Running case: coalescing_escaped_quotes_hidden_smt_stest.tla 
++++ working dir: /home/user/tlapm/test
++++ command: cd ./rerun_tmp; /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
+\* TLAPM version development
+\* launched at 2026-12-27 10:37:26 with command line:
+\* /home/user/tlapm/_build/default/src/tlapm.exe --threads 4 -I /home/user/tlapm/library --toolbox 0 0 --nofp --parser sany coalescing_escaped_quotes_hidden_smt_stest.tla
+
++++ exit code: 3
++++ known: 0, fail code: 1
+rc=1
