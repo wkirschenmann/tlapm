@@ -127,7 +127,17 @@ jobs:
         curl -sS --fail-with-body -X POST -H "Content-Type: application/zip" -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" "https://uploads.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE/assets?name=$TLAPM_ZIP" --upload-file "${{ env.DUNE_BUILD_DIR }}/$TLAPM_ZIP"
         ## Refresh published_at so the releases page shows a current date (https://github.com/tlaplus/tlaplus/issues/1211).
         curl -sS -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE -X PATCH --header "Content-Type: application/json" -d '{"draft": true}'
-        curl -sS -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE -X PATCH --header "Content-Type: application/json" -d '{"draft": false, "prerelease": true}'
+        ## A draft can lose its tag, and the download URLs with it: give the tag again, and check the result.
+        for ((attempt = 1; attempt <= 5; attempt++)); do
+          if curl -sS -H "Authorization: token ${{secrets.GITHUB_TOKEN}}" https://api.github.com/repos/${{ github.repository }}/releases/$DRAFT_RELEASE -X PATCH --header "Content-Type: application/json" -d '{"tag_name": "${{ needs.prepare.outputs.version }}", "draft": false, "prerelease": true}' \
+            | jq -e '.draft == false and .tag_name == "${{ needs.prepare.outputs.version }}"'; then
+            exit 0
+          fi
+          echo "Attempt $attempt: the release is not published under its tag"
+          sleep 5
+        done
+        echo "::error::The release is still a draft, or has lost its tag"
+        exit 1
     - name: "Update release tag"
       if: matrix.os == 'ubuntu-24.04'
       run: |
